@@ -168,3 +168,35 @@ class AddSubjectFromSetupTests(TestCase):
         self.assertNotContains(self.client.get(reverse('private_teaching:teacher_settings')), 'name="return_to"')
         response = self.client.post(reverse('private_teaching:subject_create'), {'subject': 'Flute', 'base_price_60min': '30', 'is_active': 'on'})
         self.assertRedirects(response, reverse('private_teaching:teacher_settings'), fetch_redirect_response=False)
+
+
+class FindTeacherTests(TestCase):
+    def test_student_with_a_teacher_sees_every_public_teacher(self):
+        mine = make_teacher('mina')
+        other = make_teacher('olly')
+        hidden = make_teacher('nina', approved=False)
+        student = User.objects.create_user('sam', 'sam@example.com', 'pw')
+        student.profile.profile_completed = True
+        student.profile.save()
+        TeacherStudentApplication.objects.create(
+            applicant=student, teacher=mine, status=TeacherStudentApplication.Status.ACCEPTED
+        )
+        self.client.force_login(student)
+
+        # The home page sends students who have a teacher to their dashboard...
+        self.assertEqual(self.client.get(reverse('private_teaching:home')).status_code, 302)
+        # ...so My Teachers' browse button must go to the teacher list instead
+        my_teachers = self.client.get(reverse('private_teaching:my_teachers'))
+        self.assertContains(my_teachers, reverse('private_teaching:find_teacher'))
+
+        response = self.client.get(reverse('private_teaching:find_teacher'))
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(list(response.context['teachers']), [mine, other])
+        self.assertNotIn(hidden, response.context['teachers'])
+        self.assertContains(response, reverse('private_teaching:apply_to_teacher', args=[other.id]))
+        self.assertContains(response, reverse('private_teaching:book_with_teacher', args=[mine.id]))
+        self.assertNotContains(response, reverse('private_teaching:apply_to_teacher', args=[mine.id]))
+
+    def test_page_is_public(self):
+        make_teacher('olly')
+        self.assertContains(self.client.get(reverse('private_teaching:find_teacher')), 'Olly')

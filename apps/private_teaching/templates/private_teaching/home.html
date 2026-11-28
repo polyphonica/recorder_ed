@@ -57,64 +57,14 @@
         <h2 class="text-3xl font-bold mb-6">Meet Your Teachers</h2>
         <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
             {% for teacher in teachers %}
-                <div class="card card-section shadow-xl hover:shadow-2xl transition-shadow">
-                    <div class="card-body">
-                        <div class="flex items-center gap-4 mb-4">
-                            <div class="avatar">
-                                {% if teacher.profile.profile_image %}
-                                    <div class="w-16 rounded-full">
-                                        <img src="{{ teacher.profile.profile_image.url }}" alt="{{ teacher.get_full_name }}" />
-                                    </div>
-                                {% else %}
-                                    <div class="placeholder">
-                                        <div class="bg-primary text-primary-content rounded-full w-16">
-                                            <span class="text-2xl font-bold">{{ teacher.first_name|first|upper|default:teacher.username|first|upper }}</span>
-                                        </div>
-                                    </div>
-                                {% endif %}
-                            </div>
-                            <div>
-                                <h3 class="font-bold text-lg">{{ teacher.get_full_name|default:teacher.username }}</h3>
-                                <div class="text-sm text-base-content/70">
-                                    Private Teacher
-                                    {% if teacher.profile.accepting_new_private_students %}
-                                        <span class="badge badge-success badge-xs ml-1 tooltip" data-tip="This teacher is currently accepting new students">Accepting Students</span>
-                                    {% else %}
-                                        <span class="badge badge-error badge-xs ml-1 tooltip" data-tip="This teacher's student list is full">Not Accepting</span>
-                                    {% endif %}
-                                </div>
-                            </div>
-                        </div>
-                        {% if teacher.profile.instruments_taught %}
-                            <div class="mb-3">
-                                <p class="text-xs font-semibold text-base-content/60 mb-1">Teaches:</p>
-                                <p class="text-sm text-base-content/80 line-clamp-3">
-                                    <i class="fas fa-music text-primary mr-1"></i>{{ teacher.profile.instruments_taught }}
-                                </p>
-                            </div>
-                        {% elif teacher.profile.specializations %}
-                            <p class="text-sm text-base-content/80 line-clamp-2 mb-3">
-                                <i class="fas fa-star text-primary mr-1"></i>{{ teacher.profile.specializations|truncatewords:15 }}
-                            </p>
-                        {% endif %}
-                        <div class="card-actions justify-between mt-2">
-                            <a href="{% url 'accounts:teacher_profile' teacher.id %}" class="btn btn-ghost btn-sm tooltip tooltip-top" data-tip="View teacher's full profile and teaching information">
-                                <i class="fas fa-info-circle mr-1"></i>View Profile
-                            </a>
-                            {% if user.is_authenticated %}
-                                {% if user.profile.profile_completed %}
-                                    {% if user.profile.is_student or user.profile.is_guardian %}
-                                        <a href="{% url 'private_teaching:apply_to_teacher' teacher.id %}" class="btn btn-primary btn-sm tooltip tooltip-top" data-tip="Request to become this teacher's student">
-                                            <i class="fas fa-user-plus mr-1"></i>Apply to Study
-                                        </a>
-                                    {% endif %}
-                                {% endif %}
-                            {% endif %}
-                        </div>
-                    </div>
-                </div>
+                {% include "private_teaching/partials/teacher_card.html" %}
             {% endfor %}
         </div>
+        {% if more_teachers %}
+        <div class="text-center mt-6">
+            <a href="{% url 'private_teaching:find_teacher' %}" class="btn btn-outline">See all teachers</a>
+        </div>
+        {% endif %}
     </div>
     {% endif %}
 

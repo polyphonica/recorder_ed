@@ -81,6 +81,7 @@ urlpatterns = [
     path('my-applications/', views.StudentApplicationsListView.as_view(), name='student_applications'),
     path('my-applications/<uuid:application_id>/', views.StudentApplicationDetailView.as_view(), name='student_application_detail'),
     path('my-teachers/', views.MyTeachersView.as_view(), name='my_teachers'),
+    path('teachers/', views.FindTeacherView.as_view(), name='find_teacher'),
 
     # Teacher Application Management Views
     path('teacher/applications/', views.TeacherApplicationsListView.as_view(), name='teacher_applications'),

@@ -1,0 +1,32 @@
+{% extends 'base.html' %}
+
+{% block title %}Find a teacher - Private Teaching | Recorder-ed{% endblock %}
+
+{% block content %}
+<div class="section-private-teaching">
+<div class="container mx-auto px-4 py-8">
+    <div class="mb-6">
+        <h1 class="text-3xl font-bold mb-2">Find a teacher</h1>
+        <p class="text-base-content/70">View a teacher's profile to find out more, then apply to study with them.</p>
+    </div>
+
+    {% if teachers %}
+    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+        {% for teacher in teachers %}
+            {% include "private_teaching/partials/teacher_card.html" %}
+        {% endfor %}
+    </div>
+    {% else %}
+    <div class="alert">
+        <span>No teachers are taking students on the platform right now. Please check back soon.</span>
+    </div>
+    {% endif %}
+
+    {% if user.is_authenticated and my_teacher_ids %}
+    <div class="text-center mt-8">
+        <a href="{% url 'private_teaching:my_teachers' %}" class="btn btn-ghost btn-sm">Back to my teachers</a>
+    </div>
+    {% endif %}
+</div>
+</div>
+{% endblock %}

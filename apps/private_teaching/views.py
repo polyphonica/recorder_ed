@@ -273,7 +273,9 @@ class PrivateTeachingHomeView(TemplateView):
         context['subjects'] = Subject.objects.all()
 
         # Get teachers offering private lessons
-        context['teachers'] = public_teachers()[:6]  # Featured order first, set in the admin portal
+        teachers = list(public_teachers()[:7])  # Featured order first, set in the admin portal
+        context['teachers'] = teachers[:6]
+        context['more_teachers'] = len(teachers) > 6
 
         if self.request.user.is_authenticated and hasattr(self.request.user, 'profile'):
             context['user_profile'] = self.request.user.profile
@@ -284,6 +286,25 @@ class PrivateTeachingHomeView(TemplateView):
                     student=self.request.user
                 ).prefetch_related('lessons__subject').order_by('-created_at')[:3]
 
+        return context
+
+
+class FindTeacherView(TemplateView):
+    """Every teacher students can find, for browsing beyond the home page's first six.
+
+    Unlike the home page, this never redirects, so students who already have a
+    teacher can look for another one.
+    """
+    template_name = 'private_teaching/find_teacher.html'
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        context['teachers'] = public_teachers()
+        user = self.request.user
+        if user.is_authenticated:
+            context['my_teacher_ids'] = set(TeacherStudentApplication.objects.filter(
+                applicant=user, child_profile=None, status=TeacherStudentApplication.Status.ACCEPTED,
+            ).values_list('teacher_id', flat=True))
         return context
 
 
