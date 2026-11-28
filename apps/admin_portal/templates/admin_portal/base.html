@@ -96,6 +96,13 @@
             </li>
 
             <li>
+                <a href="{% url 'admin_portal:teachers_list' %}" class="{% if '/admin-portal/teachers/' in request.path %}active{% endif %}">
+                    <i class="fas fa-chalkboard-teacher"></i>
+                    Teachers
+                </a>
+            </li>
+
+            <li>
                 <a href="{% url 'admin_portal:applications_list' %}" class="{% if 'applications' in request.path %}active{% endif %}">
                     <i class="fas fa-user-check"></i>
                     Teacher Applications

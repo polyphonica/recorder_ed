@@ -1,0 +1,116 @@
+{% extends 'admin_portal/base.html' %}
+
+{% block title %}Teachers{% endblock %}
+{% block page_title %}Teachers{% endblock %}
+
+{% block content %}
+    <!-- Filters -->
+    <div class="card bg-base-100 shadow-xl mb-6">
+        <div class="card-body">
+            <form method="get" id="filterForm" class="grid grid-cols-1 md:grid-cols-5 gap-4">
+                <div class="form-control">
+                    <label class="label" for="filter-q"><span class="label-text font-semibold">Search</span></label>
+                    <input type="text" id="filter-q" name="q" value="{{ search_query }}"
+                           placeholder="Name, email or instrument..." class="input input-bordered input-sm">
+                </div>
+
+                <div class="form-control">
+                    <label class="label" for="filter-profile"><span class="label-text font-semibold">Profile</span></label>
+                    <select id="filter-profile" name="profile" class="select select-bordered select-sm" onchange="this.form.submit()">
+                        <option value="" {% if not profile_filter %}selected{% endif %}>All</option>
+                        <option value="complete" {% if profile_filter == 'complete' %}selected{% endif %}>Complete (public)</option>
+                        <option value="incomplete" {% if profile_filter == 'incomplete' %}selected{% endif %}>Incomplete (not public)</option>
+                    </select>
+                </div>
+
+                <div class="form-control">
+                    <label class="label" for="filter-dbs"><span class="label-text font-semibold">DBS (self-declared)</span></label>
+                    <select id="filter-dbs" name="dbs" class="select select-bordered select-sm" onchange="this.form.submit()">
+                        <option value="" {% if not dbs_filter %}selected{% endif %}>All</option>
+                        {% for value, label in dbs_choices %}
+                        <option value="{{ value }}" {% if dbs_filter == value %}selected{% endif %}>{{ label }}</option>
+                        {% endfor %}
+                        <option value="unset" {% if dbs_filter == 'unset' %}selected{% endif %}>Not stated</option>
+                    </select>
+                </div>
+
+                <div class="form-control">
+                    <label class="label" for="filter-sort"><span class="label-text font-semibold">Sort by</span></label>
+                    <select id="filter-sort" name="sort" class="select select-bordered select-sm" onchange="this.form.submit()">
+                        <option value="name" {% if sort_by == 'name' %}selected{% endif %}>Name (A-Z)</option>
+                        <option value="joined" {% if sort_by == 'joined' %}selected{% endif %}>Newest first</option>
+                        <option value="last_login" {% if sort_by == 'last_login' %}selected{% endif %}>Last login</option>
+                    </select>
+                </div>
+
+                <div class="form-control">
+                    <label class="label"><span class="label-text font-semibold">&nbsp;</span></label>
+                    <button type="submit" class="btn btn-primary btn-sm">Apply</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Teachers table -->
+    <div class="card bg-base-100 shadow-xl">
+        <div class="card-body p-0">
+            <div class="overflow-x-auto">
+                <table class="table table-zebra w-full">
+                    <thead>
+                        <tr>
+                            <th>Teacher</th>
+                            <th>Profile</th>
+                            <th>DBS</th>
+                            <th class="text-right">Students</th>
+                            <th class="text-right">Upcoming lessons</th>
+                            <th class="text-right">Live listings</th>
+                            <th class="text-right">Earned in {{ month_start|date:"F" }}</th>
+                            <th>Last login</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for row in rows %}
+                        {% with t=row.teacher %}
+                        <tr class="hover">
+                            <td>
+                                <div class="flex flex-col">
+                                    <a href="{% url 'admin_portal:teachers_detail' t.id %}" class="link link-primary font-medium">
+                                        {{ t.get_full_name|default:t.username }}
+                                    </a>
+                                    <span class="text-xs text-base-content/60">{{ t.email }}</span>
+                                    {% if t.profile.instruments_taught %}
+                                    <span class="text-xs text-base-content/60 max-w-xs truncate">{{ t.profile.instruments_taught }}</span>
+                                    {% endif %}
+                                </div>
+                            </td>
+                            <td>
+                                {% if t.profile.profile_completed %}
+                                    <span class="badge badge-success badge-sm">Public</span>
+                                {% else %}
+                                    <span class="badge badge-ghost badge-sm">Incomplete</span>
+                                {% endif %}
+                            </td>
+                            <td class="text-sm">{{ t.profile.get_dbs_check_status_display|default:"Not stated" }}</td>
+                            <td class="text-right">{{ row.students }}</td>
+                            <td class="text-right">{{ row.upcoming_lessons }}</td>
+                            <td class="text-right">{{ row.live_listings }}</td>
+                            <td class="text-right">£{{ row.earnings_month|floatformat:2 }}</td>
+                            <td class="text-sm">{% if t.last_login %}{{ t.last_login|timesince }} ago{% else %}Never{% endif %}</td>
+                        </tr>
+                        {% endwith %}
+                        {% empty %}
+                        <tr>
+                            <td colspan="8" class="text-center py-8 text-base-content/60">No teachers match these filters.</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <p class="text-center mt-6 text-sm text-base-content/60">
+        Showing {{ rows|length }} of {{ total_teachers }} teacher{{ total_teachers|pluralize }}.
+        Earnings are the teacher's share after platform commission.
+    </p>
+{% endblock %}

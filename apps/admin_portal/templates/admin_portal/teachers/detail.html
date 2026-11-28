@@ -1,0 +1,189 @@
+{% extends 'admin_portal/base.html' %}
+
+{% block title %}{{ teacher.get_full_name|default:teacher.username }} - Teachers{% endblock %}
+{% block page_title %}{{ teacher.get_full_name|default:teacher.username }}{% endblock %}
+
+{% block content %}
+    <div class="mb-4">
+        <a href="{% url 'admin_portal:teachers_list' %}" class="btn btn-ghost btn-sm">
+            <i class="fas fa-arrow-left mr-1" aria-hidden="true"></i>All teachers
+        </a>
+    </div>
+
+    <!-- Summary stats -->
+    <div class="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">
+        <div class="stat bg-base-100 shadow rounded-lg">
+            <div class="stat-title">Students</div>
+            <div class="stat-value">{{ students|length }}</div>
+            <div class="stat-desc">Private teaching</div>
+        </div>
+        <div class="stat bg-base-100 shadow rounded-lg">
+            <div class="stat-title">Upcoming lessons</div>
+            <div class="stat-value">{{ upcoming_lessons_total }}</div>
+            <div class="stat-desc">Accepted, from today</div>
+        </div>
+        <div class="stat bg-base-100 shadow rounded-lg">
+            <div class="stat-title">Earned in {{ month_start|date:"F" }}</div>
+            <div class="stat-value text-2xl">£{{ earnings_month.total_revenue|floatformat:2 }}</div>
+            <div class="stat-desc">After commission</div>
+        </div>
+        <div class="stat bg-base-100 shadow rounded-lg">
+            <div class="stat-title">Earned all time</div>
+            <div class="stat-value text-2xl">£{{ earnings_all_time.total_revenue|floatformat:2 }}</div>
+            <div class="stat-desc">£{{ earnings_all_time.total_gross|floatformat:2 }} gross</div>
+        </div>
+    </div>
+
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <!-- Left column: profile and application -->
+        <div class="space-y-6">
+            <div class="card bg-base-100 shadow-xl">
+                <div class="card-body">
+                    <h2 class="card-title">Profile</h2>
+                    <dl class="space-y-2 text-sm">
+                        <div><dt class="text-base-content/60">Email</dt><dd>{{ teacher.email }}</dd></div>
+                        <div>
+                            <dt class="text-base-content/60">Public profile</dt>
+                            <dd>
+                                {% if profile.profile_completed %}
+                                    <span class="badge badge-success badge-sm">Public</span>
+                                    <a href="{% url 'accounts:teacher_profile' teacher.id %}" class="link link-primary ml-1" target="_blank" rel="noopener">View</a>
+                                {% else %}
+                                    <span class="badge badge-ghost badge-sm">Incomplete, not public</span>
+                                {% endif %}
+                            </dd>
+                        </div>
+                        <div><dt class="text-base-content/60">DBS (self-declared)</dt><dd>{{ profile.get_dbs_check_status_display|default:"Not stated" }}</dd></div>
+                        {% if profile.instruments_taught %}<div><dt class="text-base-content/60">Instruments</dt><dd>{{ profile.instruments_taught|linebreaksbr }}</dd></div>{% endif %}
+                        {% if profile.age_groups_taught %}<div><dt class="text-base-content/60">Age groups</dt><dd>{{ profile.age_groups_taught }}</dd></div>{% endif %}
+                        {% if profile.exam_boards_offered %}<div><dt class="text-base-content/60">Exam boards</dt><dd>{{ profile.exam_boards_offered }}</dd></div>{% endif %}
+                        <div>
+                            <dt class="text-base-content/60">Taking new students</dt>
+                            <dd>{{ profile.accepting_new_private_students|yesno:"Yes,No" }}{% if profile.max_private_students %} (limit {{ profile.max_private_students }}){% endif %}</dd>
+                        </div>
+                        <div><dt class="text-base-content/60">Joined</dt><dd>{{ teacher.date_joined|date:"j M Y" }}</dd></div>
+                        <div><dt class="text-base-content/60">Last login</dt><dd>{% if teacher.last_login %}{{ teacher.last_login|date:"j M Y, H:i" }}{% else %}Never{% endif %}</dd></div>
+                    </dl>
+                </div>
+            </div>
+
+            <div class="card bg-base-100 shadow-xl">
+                <div class="card-body">
+                    <h2 class="card-title">Application</h2>
+                    {% if application %}
+                        <p class="text-sm">
+                            {{ application.get_status_display }}{% if application.reviewed_at %} on {{ application.reviewed_at|date:"j M Y" }}{% endif %}{% if application.reviewed_by %} by {{ application.reviewed_by.get_full_name|default:application.reviewed_by.username }}{% endif %}
+                        </p>
+                        {% if application.admin_notes %}
+                        <div class="text-sm bg-base-200 p-2 rounded">{{ application.admin_notes|linebreaksbr }}</div>
+                        {% endif %}
+                        <a href="{% url 'admin_portal:applications_detail' application.id %}" class="btn btn-sm btn-outline mt-2">View application</a>
+                    {% else %}
+                        <p class="text-sm text-base-content/60">No application on record. This teacher was set up directly.</p>
+                    {% endif %}
+                </div>
+            </div>
+
+            <div class="card bg-base-100 shadow-xl">
+                <div class="card-body">
+                    <h2 class="card-title">Earnings by type</h2>
+                    <table class="table table-sm">
+                        <thead><tr><th>Type</th><th class="text-right">{{ month_start|date:"M" }}</th><th class="text-right">All time</th></tr></thead>
+                        <tbody>
+                            <tr><td>Private lessons</td><td class="text-right">£{{ earnings_month.by_domain.private_teaching.breakdown.lessons.revenue|floatformat:2 }}</td><td class="text-right">£{{ earnings_all_time.by_domain.private_teaching.breakdown.lessons.revenue|floatformat:2 }}</td></tr>
+                            <tr><td>Exams</td><td class="text-right">£{{ earnings_month.by_domain.private_teaching.breakdown.exams.revenue|floatformat:2 }}</td><td class="text-right">£{{ earnings_all_time.by_domain.private_teaching.breakdown.exams.revenue|floatformat:2 }}</td></tr>
+                            <tr><td>Workshops</td><td class="text-right">£{{ earnings_month.by_domain.workshops.revenue|floatformat:2 }}</td><td class="text-right">£{{ earnings_all_time.by_domain.workshops.revenue|floatformat:2 }}</td></tr>
+                            <tr><td>Courses</td><td class="text-right">£{{ earnings_month.by_domain.courses.revenue|floatformat:2 }}</td><td class="text-right">£{{ earnings_all_time.by_domain.courses.revenue|floatformat:2 }}</td></tr>
+                            <tr><td>Digital products</td><td class="text-right">£{{ earnings_month.by_domain.digital_products.revenue|floatformat:2 }}</td><td class="text-right">£{{ earnings_all_time.by_domain.digital_products.revenue|floatformat:2 }}</td></tr>
+                        </tbody>
+                    </table>
+                    <p class="text-xs text-base-content/60">Teacher's share after platform commission, before Stripe fees.</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Right columns: teaching activity -->
+        <div class="lg:col-span-2 space-y-6">
+            {% if pending_cancellations or open_tickets %}
+            <div class="card bg-base-100 shadow-xl border-l-4 border-warning">
+                <div class="card-body">
+                    <h2 class="card-title">Needs attention</h2>
+                    <ul class="text-sm space-y-1">
+                        {% for c in pending_cancellations %}
+                        <li><i class="fas fa-calendar-times text-warning mr-1" aria-hidden="true"></i>Cancellation request from {{ c.student.get_full_name|default:c.student.username }} for the lesson on {{ c.lesson.lesson_date|date:"j M" }}, waiting since {{ c.created_at|date:"j M" }}</li>
+                        {% endfor %}
+                        {% for t in open_tickets %}
+                        <li><i class="fas fa-headset text-warning mr-1" aria-hidden="true"></i><a href="{% url 'admin_portal:support:detail' t.ticket_number %}" class="link">{{ t.ticket_number }}</a>: {{ t.subject }} ({{ t.get_status_display }})</li>
+                        {% endfor %}
+                    </ul>
+                </div>
+            </div>
+            {% endif %}
+
+            <div class="card bg-base-100 shadow-xl">
+                <div class="card-body">
+                    <h2 class="card-title">Upcoming lessons</h2>
+                    {% if upcoming_lessons %}
+                    <div class="overflow-x-auto">
+                        <table class="table table-sm table-zebra">
+                            <thead><tr><th>Date</th><th>Time</th><th>Student</th><th>Subject</th><th>Paid</th></tr></thead>
+                            <tbody>
+                                {% for lesson in upcoming_lessons %}
+                                <tr>
+                                    <td>{{ lesson.lesson_date|date:"D j M" }}</td>
+                                    <td>{{ lesson.lesson_time|time:"H:i" }}</td>
+                                    <td>{{ lesson.student.get_full_name|default:lesson.student.username }}</td>
+                                    <td>{{ lesson.subject }}</td>
+                                    <td>{% if lesson.payment_status == 'completed' %}<span class="badge badge-success badge-sm">Paid</span>{% else %}<span class="badge badge-ghost badge-sm">Not paid</span>{% endif %}</td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                    {% if upcoming_lessons_total > upcoming_lessons|length %}
+                    <p class="text-xs text-base-content/60">Showing the next {{ upcoming_lessons|length }} of {{ upcoming_lessons_total }}.</p>
+                    {% endif %}
+                    {% else %}
+                    <p class="text-sm text-base-content/60">No upcoming lessons.</p>
+                    {% endif %}
+                </div>
+            </div>
+
+            <div class="card bg-base-100 shadow-xl">
+                <div class="card-body">
+                    <h2 class="card-title">Students</h2>
+                    {% if students %}
+                    <ul class="text-sm grid grid-cols-1 md:grid-cols-2 gap-1">
+                        {% for s in students %}
+                        <li>
+                            {% if s.child_profile %}
+                                {{ s.child_profile.full_name }} <span class="text-base-content/60">(child of {{ s.applicant.get_full_name|default:s.applicant.username }})</span>
+                            {% else %}
+                                {{ s.applicant.get_full_name|default:s.applicant.username }}
+                            {% endif %}
+                        </li>
+                        {% endfor %}
+                    </ul>
+                    {% else %}
+                    <p class="text-sm text-base-content/60">No private-teaching students.</p>
+                    {% endif %}
+                </div>
+            </div>
+
+            <div class="card bg-base-100 shadow-xl">
+                <div class="card-body">
+                    <h2 class="card-title">Live listings</h2>
+                    {% if workshops or courses or products %}
+                    <ul class="text-sm space-y-1">
+                        {% for w in workshops %}<li><span class="badge badge-sm badge-outline mr-1">Workshop</span><a href="{% url 'workshops:detail' w.slug %}" class="link" target="_blank" rel="noopener">{{ w.title }}</a></li>{% endfor %}
+                        {% for c in courses %}<li><span class="badge badge-sm badge-outline mr-1">Course</span><a href="{% url 'courses:detail' c.slug %}" class="link" target="_blank" rel="noopener">{{ c.title }}</a></li>{% endfor %}
+                        {% for p in products %}<li><span class="badge badge-sm badge-outline mr-1">Digital product</span><a href="{{ p.get_absolute_url }}" class="link" target="_blank" rel="noopener">{{ p.title }}</a></li>{% endfor %}
+                    </ul>
+                    {% else %}
+                    <p class="text-sm text-base-content/60">Nothing published.</p>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+{% endblock %}
