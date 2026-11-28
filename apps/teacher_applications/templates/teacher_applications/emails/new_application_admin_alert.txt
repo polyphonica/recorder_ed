@@ -1,0 +1,13 @@
+{% autoescape off %}Subject: New teacher application: {{ application.name }}
+
+A new teacher application is waiting for review.
+
+Name: {{ application.name }}
+Email: {{ application.email }}
+Subjects: {{ application.subjects }}
+DBS check: {{ application.get_dbs_check_status_display }}
+Account: {% if application.user %}Logged in as {{ application.user.email }}{% else %}No account yet (will get a signup link if approved){% endif %}
+
+Review it here:
+{{ review_url }}
+{% endautoescape %}

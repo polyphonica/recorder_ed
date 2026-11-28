@@ -1,0 +1,16 @@
+{% extends "emails/base.html" %}
+{% block title %}New teacher application{% endblock %}
+{% block header_subtitle %}New teacher application{% endblock %}
+{% block content %}
+<p style="margin: 0 0 20px 0; font-size: 16px; color: #374151;">A new teacher application is waiting for review.</p>
+<table role="presentation" cellspacing="0" cellpadding="0" border="0" style="margin: 0 0 20px 0; font-size: 15px; color: #374151;">
+    <tr><td style="padding: 4px 16px 4px 0; color: #6b7280;">Name</td><td style="padding: 4px 0;">{{ application.name }}</td></tr>
+    <tr><td style="padding: 4px 16px 4px 0; color: #6b7280;">Email</td><td style="padding: 4px 0;">{{ application.email }}</td></tr>
+    <tr><td style="padding: 4px 16px 4px 0; color: #6b7280;">Subjects</td><td style="padding: 4px 0;">{{ application.subjects }}</td></tr>
+    <tr><td style="padding: 4px 16px 4px 0; color: #6b7280;">DBS check</td><td style="padding: 4px 0;">{{ application.get_dbs_check_status_display }}</td></tr>
+    <tr><td style="padding: 4px 16px 4px 0; color: #6b7280;">Account</td><td style="padding: 4px 0;">{% if application.user %}Logged in as {{ application.user.email }}{% else %}No account yet (will get a signup link if approved){% endif %}</td></tr>
+</table>
+<p style="margin: 0;">
+    <a href="{{ review_url }}" style="display: inline-block; background-color: #4f46e5; color: #ffffff; padding: 12px 24px; border-radius: 6px; text-decoration: none; font-weight: 600;">Review the application</a>
+</p>
+{% endblock %}

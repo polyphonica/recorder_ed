@@ -1,0 +1,15 @@
+{% extends "emails/base.html" %}
+{% block title %}Application received{% endblock %}
+{% block header_subtitle %}Application received{% endblock %}
+{% block content %}
+<p style="margin: 0 0 20px 0; font-size: 16px; color: #111827;">Dear <strong>{{ application.name }}</strong>,</p>
+<p style="margin: 0 0 20px 0; font-size: 16px; color: #374151;">
+    Thank you for applying to teach on {{ site_name }}. Your application has arrived and is waiting for review.
+</p>
+<p style="margin: 0 0 20px 0; font-size: 16px; color: #374151;">
+    We aim to reply within 3&ndash;5 business days. We'll email you at this address once we've made a decision.
+</p>
+<p style="margin: 0; font-size: 14px; color: #6b7280;">
+    If you'd like to add anything to your application in the meantime, please contact us through the Help Centre.
+</p>
+{% endblock %}

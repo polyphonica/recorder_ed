@@ -97,6 +97,13 @@
                             <span class="label-text">{{ label }}</span>
                         </label>
                         {% endfor %}
+                        <a href="{% url 'support:apply_to_teach' %}" class="flex items-start gap-4 p-3 bg-base-200 rounded-lg hover:bg-base-300 transition-colors no-underline">
+                            <i class="fas fa-chalkboard-teacher text-primary mt-1 w-5 text-center" aria-hidden="true"></i>
+                            <span>
+                                <span class="label-text block">I want to teach on Recorder-ed <i class="fas fa-arrow-right text-xs ml-1" aria-hidden="true"></i></span>
+                                <span class="label-text-alt text-base-content/60 block mt-1">Teachers apply first. Once you're approved, we'll email you a link to create your teacher account.</span>
+                            </span>
+                        </a>
                     </div>
                     {% if form.account_type.errors %}
                         <label class="label">

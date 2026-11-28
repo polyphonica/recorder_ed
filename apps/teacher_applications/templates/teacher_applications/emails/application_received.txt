@@ -1,0 +1,10 @@
+{% autoescape off %}Subject: We've received your application to teach on {{ site_name }}
+
+Dear {{ application.name }},
+
+Thank you for applying to teach on {{ site_name }}. Your application has arrived and is waiting for review.
+
+We aim to reply within 3-5 business days. We'll email you at this address once we've made a decision.
+
+If you'd like to add anything to your application in the meantime, please contact us through the Help Centre.
+{% endautoescape %}

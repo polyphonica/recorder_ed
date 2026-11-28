@@ -1,0 +1,13 @@
+{% autoescape off %}Subject: Your application to teach on {{ site_name }} has been approved
+
+Dear {{ application.name }},
+
+Good news: your application to teach on {{ site_name }} has been approved.
+
+Your existing account now has teacher access. Next time you log in you'll see the teacher menu, where you can set up your private teaching, workshops and courses.
+
+Go to your dashboard:
+{{ dashboard_url }}
+
+If you have any questions, please contact us through the Help Centre.
+{% endautoescape %}

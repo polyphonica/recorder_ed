@@ -1,0 +1,16 @@
+{% extends "emails/base.html" %}
+{% block title %}Your application{% endblock %}
+{% block header_subtitle %}Your application to teach{% endblock %}
+{% block content %}
+<p style="margin: 0 0 20px 0; font-size: 16px; color: #111827;">Dear <strong>{{ application.name }}</strong>,</p>
+<p style="margin: 0 0 20px 0; font-size: 16px; color: #374151;">
+    Thank you for your interest in teaching on {{ site_name }} and for the time you spent on your application.
+</p>
+<p style="margin: 0 0 20px 0; font-size: 16px; color: #374151;">
+    After careful review, we're unable to accept your application at this time.
+</p>
+<p style="margin: 0 0 20px 0; padding: 12px 16px; font-size: 16px; color: #374151; background-color: #f9fafb; border-left: 4px solid #d1d5db;">
+    {{ application.rejection_reason|linebreaksbr }}
+</p>
+<p style="margin: 0; font-size: 14px; color: #6b7280;">If you have any questions about this decision, please contact us through the Help Centre.</p>
+{% endblock %}

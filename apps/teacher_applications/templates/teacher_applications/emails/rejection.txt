@@ -1,0 +1,12 @@
+{% autoescape off %}Subject: Your application to teach on {{ site_name }}
+
+Dear {{ application.name }},
+
+Thank you for your interest in teaching on {{ site_name }} and for the time you spent on your application.
+
+After careful review, we're unable to accept your application at this time.
+
+{{ application.rejection_reason }}
+
+If you have any questions about this decision, please contact us through the Help Centre.
+{% endautoescape %}

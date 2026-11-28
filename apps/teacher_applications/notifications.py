@@ -105,3 +105,79 @@ def send_approval_email(request, application):
     except Exception as e:
         logger.error(f"Failed to send approval email for application {application.id}: {e}")
         return False
+
+
+def _admin_emails():
+    """Superuser emails, falling back to staff if no superuser has one."""
+    from django.contrib.auth.models import User
+
+    for flag in ('is_superuser', 'is_staff'):
+        emails = list(
+            User.objects.filter(**{flag: True, 'is_active': True})
+            .exclude(email='')
+            .values_list('email', flat=True)
+        )
+        if emails:
+            return emails
+    return []
+
+
+def _send(template, application, recipients, log_description, **extra):
+    from apps.core.notifications import BaseNotificationService
+
+    context = BaseNotificationService.build_base_context(application=application, **extra)
+    return BaseNotificationService.send_templated_email(
+        template_path=f'teacher_applications/emails/{template}.txt',
+        context=context,
+        recipient_list=recipients,
+        log_description=log_description,
+    )
+
+
+def send_application_received_email(application):
+    """Confirm to the applicant that their application arrived."""
+    return _send(
+        'application_received', application, [application.email],
+        f'Application received to {application.email} (application {application.id})',
+    )
+
+
+def send_new_application_admin_alert(application):
+    """Tell the admins a new application is waiting for review."""
+    from apps.core.notifications import BaseNotificationService
+
+    recipients = _admin_emails()
+    if not recipients:
+        logger.warning(f'No admin emails found for teacher application {application.id}')
+        return False
+    review_url = BaseNotificationService.build_absolute_url(
+        'admin_portal:applications_detail', kwargs={'application_id': application.id},
+        use_https=not settings.DEBUG,  # staging runs on plain HTTP
+    )
+    return _send(
+        'new_application_admin_alert', application, recipients,
+        f'New teacher application alert (application {application.id})',
+        review_url=review_url,
+    )
+
+
+def send_approved_existing_account_email(application):
+    """Tell an applicant who already has an account that they are now a teacher."""
+    from apps.core.notifications import BaseNotificationService
+
+    dashboard_url = BaseNotificationService.build_absolute_url(
+        'domain_selector', use_https=not settings.DEBUG
+    )
+    return _send(
+        'approved_existing_account', application, [application.email],
+        f'Approval (existing account) to {application.email} (application {application.id})',
+        dashboard_url=dashboard_url,
+    )
+
+
+def send_rejection_email(application):
+    """Tell the applicant their application was not accepted, with the reason."""
+    return _send(
+        'rejection', application, [application.email],
+        f'Rejection to {application.email} (application {application.id})',
+    )

@@ -7,7 +7,9 @@ from django.contrib.auth.decorators import login_required
 from django.db.models import Q, Count
 from apps.admin_portal.decorators import admin_required
 from .models import TeacherApplication, TeacherOnboarding
-from .notifications import send_approval_email
+from .notifications import (
+    send_approval_email, send_approved_existing_account_email, send_rejection_email,
+)
 
 
 @admin_required
@@ -89,11 +91,18 @@ def approve_application(request, application_id):
             user=application.user,
             defaults={'application': application}
         )
-        messages.success(
-            request,
-            f'Application from {application.name} has been approved! '
-            f'Teacher status has been granted and onboarding created.'
-        )
+        if send_approved_existing_account_email(application):
+            messages.success(
+                request,
+                f'Application from {application.name} has been approved! '
+                f'Teacher status has been granted and an approval email has been sent to {application.email}.'
+            )
+        else:
+            messages.warning(
+                request,
+                f'Application from {application.name} has been approved and teacher status granted, '
+                f'but there was an error sending the email. Please contact them at {application.email}.'
+            )
     else:
         # Send approval email with signup link for applicants without accounts
         email_sent = send_approval_email(request, application)
@@ -133,13 +142,18 @@ def reject_application(request, application_id):
     # Reject the application
     application.reject(reviewed_by_user=request.user, reason=rejection_reason)
 
-    # TODO: Send rejection email to applicant
-
-    messages.success(
-        request,
-        f'Application from {application.name} has been rejected. '
-        f'Rejection email will be sent to {application.email}.'
-    )
+    if send_rejection_email(application):
+        messages.success(
+            request,
+            f'Application from {application.name} has been rejected. '
+            f'A rejection email has been sent to {application.email}.'
+        )
+    else:
+        messages.warning(
+            request,
+            f'Application from {application.name} has been rejected, but there was an error sending the email. '
+            f'Please contact them at {application.email}.'
+        )
 
     return redirect('admin_portal:applications_list')
 

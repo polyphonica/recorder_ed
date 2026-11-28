@@ -17,6 +17,9 @@ from .notifications import TicketNotificationService
 # Import teacher application from new app
 from apps.teacher_applications.models import TeacherApplication
 from apps.teacher_applications.forms import TeacherApplicationForm
+from apps.teacher_applications.notifications import (
+    send_application_received_email, send_new_application_admin_alert,
+)
 
 
 def public_contact(request):
@@ -324,6 +327,9 @@ def apply_to_teach(request):
             if request.user.is_authenticated:
                 application.user = request.user
             application.save()
+
+            send_application_received_email(application)
+            send_new_application_admin_alert(application)
 
             django_messages.success(
                 request,

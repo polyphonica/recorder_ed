@@ -1,0 +1,17 @@
+{% extends "emails/base.html" %}
+{% block title %}Application approved{% endblock %}
+{% block header_subtitle %}Your application has been approved{% endblock %}
+{% block content %}
+<p style="margin: 0 0 20px 0; font-size: 16px; color: #111827;">Dear <strong>{{ application.name }}</strong>,</p>
+<p style="margin: 0 0 20px 0; font-size: 16px; color: #374151;">
+    Good news: your application to teach on {{ site_name }} has been approved.
+</p>
+<p style="margin: 0 0 20px 0; font-size: 16px; color: #374151;">
+    Your existing account now has teacher access. Next time you log in you'll see the teacher menu,
+    where you can set up your private teaching, workshops and courses.
+</p>
+<p style="margin: 0 0 20px 0;">
+    <a href="{{ dashboard_url }}" style="display: inline-block; background-color: #4f46e5; color: #ffffff; padding: 12px 24px; border-radius: 6px; text-decoration: none; font-weight: 600;">Go to your dashboard</a>
+</p>
+<p style="margin: 0; font-size: 14px; color: #6b7280;">If you have any questions, please contact us through the Help Centre.</p>
+{% endblock %}
