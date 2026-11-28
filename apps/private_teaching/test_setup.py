@@ -143,3 +143,28 @@ class SetupCardTests(TestCase):
         TeacherAvailabilitySettings.objects.create(teacher=teacher, booking_method_confirmed=True)
         # Only the admin's approval is left: the card goes away
         self.assertNotContains(self.client.get(reverse('domain_selector')), 'Continue setup')
+
+
+class AddSubjectFromSetupTests(TestCase):
+    def setUp(self):
+        self.teacher = make_teacher()
+        self.client.force_login(self.teacher)
+
+    def test_subject_form_opened_from_setup_returns_to_setup(self):
+        settings_url = steps(self.teacher)['subjects'].url.split('#')[0]
+        self.assertContains(self.client.get(settings_url), 'name="return_to" value="setup"')
+        response = self.client.post(reverse('private_teaching:subject_create'), {
+            'subject': 'Recorder', 'base_price_60min': '40', 'is_active': 'on', 'return_to': 'setup',
+        })
+        self.assertRedirects(response, reverse('private_teaching:teacher_setup'), fetch_redirect_response=False)
+        self.assertTrue(steps(self.teacher)['subjects'].done)
+
+    def test_failed_save_from_setup_goes_back_to_the_form(self):
+        response = self.client.post(reverse('private_teaching:subject_create'), {'subject': '', 'return_to': 'setup'})
+        self.assertRedirects(response, reverse('private_teaching:teacher_settings') + '?from=setup#add-subject',
+                             fetch_redirect_response=False)
+
+    def test_settings_page_without_setup_keeps_old_behaviour(self):
+        self.assertNotContains(self.client.get(reverse('private_teaching:teacher_settings')), 'name="return_to"')
+        response = self.client.post(reverse('private_teaching:subject_create'), {'subject': 'Flute', 'base_price_60min': '30', 'is_active': 'on'})
+        self.assertRedirects(response, reverse('private_teaching:teacher_settings'), fetch_redirect_response=False)

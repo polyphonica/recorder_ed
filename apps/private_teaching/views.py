@@ -74,14 +74,20 @@ class PrivateTeachingCreateView(TeacherProfileCompletedMixin, View):
         """Override to customize the object name in success message"""
         return self.form_class._meta.model._meta.verbose_name
 
+    def get_redirect_after_post(self, saved):
+        """Where to go after the POST. Override to send people somewhere else."""
+        return redirect(self.redirect_url_name)
+
     def post(self, request, *args, **kwargs):
         form_kwargs = {'data': request.POST}
         form_kwargs.update(self.get_form_kwargs())
         form = self.form_class(**form_kwargs)
+        saved = False
 
         if form.is_valid():
             try:
                 obj = form.save()
+                saved = True
                 object_name = self.get_object_name(form)
                 messages.success(request, self.success_message.format(object_name=object_name))
             except Exception as e:
@@ -100,7 +106,7 @@ class PrivateTeachingCreateView(TeacherProfileCompletedMixin, View):
                 for error in errors:
                     messages.error(request, f'{field}: {error}')
 
-        return redirect(self.redirect_url_name)
+        return self.get_redirect_after_post(saved)
 
 
 class PrivateTeachingUpdateView(TeacherProfileCompletedMixin, View):
@@ -1120,6 +1126,14 @@ class SubjectCreateView(PrivateTeachingCreateView):
 
     def get_object_name(self, form):
         return f'Subject "{form.cleaned_data["subject"]}"'
+
+    def get_redirect_after_post(self, saved):
+        # Opened from the setup checklist: carry on there once it's saved
+        if self.request.POST.get('return_to') == 'setup':
+            if saved:
+                return redirect('private_teaching:teacher_setup')
+            return redirect(reverse('private_teaching:teacher_settings') + '?from=setup#add-subject')
+        return super().get_redirect_after_post(saved)
 
 
 class SubjectUpdateView(PrivateTeachingUpdateView):
