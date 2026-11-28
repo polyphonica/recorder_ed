@@ -6,8 +6,8 @@
 {% block content %}
 <div class="container mx-auto px-4 py-8">
     <div class="mb-8">
-        <a href="{% url 'private_teaching:home' %}" class="btn btn-ghost btn-sm mb-4">
-            <i class="fas fa-arrow-left mr-2"></i>Back
+        <a href="{% url 'private_teaching:find_teacher' %}" class="btn btn-ghost btn-sm mb-4">
+            <i class="fas fa-arrow-left mr-2"></i>All teachers
         </a>
         <h1 class="text-4xl font-bold mb-2">Apply to Study with {{ teacher.get_full_name }}</h1>
         <p class="text-base-content/70">Submit your application to become a student</p>
@@ -153,7 +153,7 @@
                     </div>
 
                     <div class="card-actions justify-end mt-6">
-                        <a href="{% url 'private_teaching:home' %}" class="btn btn-ghost">Cancel</a>
+                        <a href="{% url 'private_teaching:find_teacher' %}" class="btn btn-ghost">Cancel</a>
                         <button type="submit" id="submitBtn" class="btn btn-primary btn-disabled" disabled>
                             <i class="fas fa-paper-plane mr-2"></i>
                             Submit Application

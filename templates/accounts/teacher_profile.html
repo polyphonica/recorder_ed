@@ -279,9 +279,15 @@
                     </h2>
                     <p class="mb-6">{{ teacher.get_full_name }} offers one-on-one private lessons tailored to your needs.</p>
                     <div class="card-actions justify-center">
-                        <a href="{% url 'private_teaching:home' %}" class="btn btn-accent btn-lg">
-                            <i class="fas fa-calendar-check mr-2"></i>Request a Lesson
+                        {% if is_my_teacher %}
+                        <a href="{% url 'private_teaching:book_with_teacher' teacher.id %}" class="btn btn-accent btn-lg">
+                            <i class="fas fa-calendar-check mr-2"></i>Book a lesson
                         </a>
+                        {% else %}
+                        <a href="{% url 'private_teaching:apply_to_teacher' teacher.id %}" class="btn btn-accent btn-lg">
+                            <i class="fas fa-user-plus mr-2"></i>Apply to Study
+                        </a>
+                        {% endif %}
                     </div>
                 </div>
             </div>

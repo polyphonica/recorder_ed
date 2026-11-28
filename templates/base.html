@@ -430,6 +430,7 @@
                             <!-- Student Navigation -->
                             <li><a href="{% url 'private_teaching:student_dashboard' %}" class="{% if request.resolver_match.url_name == 'student_dashboard' %}bg-primary text-primary-content{% endif %}">Dashboard</a></li>
                             <li><a href="{% url 'private_teaching:my_teachers' %}" class="{% if request.resolver_match.url_name == 'my_teachers' %}bg-primary text-primary-content{% endif %}">My Teachers</a></li>
+                            <li><a href="{% url 'private_teaching:find_teacher' %}" class="{% if request.resolver_match.url_name == 'find_teacher' %}bg-primary text-primary-content{% endif %}">Find a Teacher</a></li>
                             <li><a href="{% url 'private_teaching:my_requests' %}" class="{% if request.resolver_match.url_name == 'my_requests' %}bg-primary text-primary-content{% endif %}">My Requests</a></li>
                             <li><a href="{% url 'private_teaching:my_lessons' %}" class="{% if request.resolver_match.url_name == 'my_lessons' %}bg-primary text-primary-content{% endif %}">My Lessons</a></li>
                             <li><a href="{% url 'assignments:student_library' %}" class="{% if request.resolver_match.namespace == 'assignments' %}bg-primary text-primary-content{% endif %}"><i class="fas fa-tasks mr-1"></i>Assignments</a></li>

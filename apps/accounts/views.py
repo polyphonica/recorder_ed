@@ -308,6 +308,11 @@ class TeacherPublicProfileView(DetailView):
 
         # Check if teacher offers private lessons
         context['offers_private_lessons'] = teacher.profile.is_teacher
+        from apps.private_teaching.models import TeacherStudentApplication
+        user = self.request.user
+        context['is_my_teacher'] = user.is_authenticated and TeacherStudentApplication.objects.filter(
+            applicant=user, teacher=teacher, child_profile=None, status=TeacherStudentApplication.Status.ACCEPTED,
+        ).exists()
 
         return context
 

@@ -39,7 +39,12 @@
                         {% endif %}
                     </div>
                 </div>
-                <a href="{% url 'private_teaching:student_applications' %}" class="btn btn-sm">View Applications</a>
+                <div class="flex flex-col gap-2">
+                    <a href="{% url 'private_teaching:student_applications' %}" class="btn btn-sm">View Applications</a>
+                    {% if declined_applications or waitlist_applications %}
+                    <a href="{% url 'private_teaching:find_teacher' %}" class="btn btn-sm btn-primary">Find another teacher</a>
+                    {% endif %}
+                </div>
             </div>
         </div>
     {% endif %}
@@ -127,6 +132,9 @@
                     <i class="fas fa-bolt mr-2"></i>Quick Actions
                 </h2>
                 <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                    <a href="{% url 'private_teaching:find_teacher' %}" class="btn btn-outline btn-lg">
+                        <i class="fas fa-search mr-2"></i>Find a Teacher
+                    </a>
                     <a href="{% url 'private_teaching:my_lessons' %}" class="btn btn-outline btn-lg">
                         <i class="fas fa-chalkboard-teacher mr-2"></i>My Lessons
                     </a>

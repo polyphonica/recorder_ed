@@ -206,3 +206,39 @@ class FindTeacherTests(TestCase):
         response = self.client.get(reverse('private_teaching:find_teacher'))
         self.assertContains(response, '<span>Recorder: Beginner to Grade 8</span>', html=False)
         self.assertContains(response, '<span>Flute: Grade 1 to 5</span>', html=False)
+
+
+class FindTeacherLinkTests(TestCase):
+    def setUp(self):
+        self.mine = make_teacher('mina')
+        self.other = make_teacher('olly')
+        self.student = User.objects.create_user('sam', 'sam@example.com', 'pw')
+        self.student.profile.profile_completed = True
+        self.student.profile.save()
+        TeacherStudentApplication.objects.create(
+            applicant=self.student, teacher=self.mine, status=TeacherStudentApplication.Status.ACCEPTED
+        )
+        self.client.force_login(self.student)
+        self.find_url = reverse('private_teaching:find_teacher')
+
+    def test_dashboard_and_nav_link_to_find_a_teacher(self):
+        response = self.client.get(reverse('private_teaching:student_dashboard'))
+        self.assertContains(response, 'Find a Teacher')
+        self.assertContains(response, f'href="{self.find_url}"')
+
+    def test_declined_student_is_offered_another_teacher(self):
+        TeacherStudentApplication.objects.create(
+            applicant=self.student, teacher=self.other, status=TeacherStudentApplication.Status.DECLINED
+        )
+        self.assertContains(self.client.get(reverse('private_teaching:student_dashboard')), 'Find another teacher')
+
+    def test_profile_button_applies_or_books(self):
+        own = self.client.get(reverse('accounts:teacher_profile', args=[self.mine.id]))
+        self.assertContains(own, reverse('private_teaching:book_with_teacher', args=[self.mine.id]))
+        other = self.client.get(reverse('accounts:teacher_profile', args=[self.other.id]))
+        self.assertContains(other, reverse('private_teaching:apply_to_teacher', args=[self.other.id]))
+
+    def test_apply_page_goes_back_to_find_a_teacher(self):
+        response = self.client.get(reverse('private_teaching:apply_to_teacher', args=[self.other.id]))
+        self.assertContains(response, f'href="{self.find_url}"')
+        self.assertNotContains(response, f'href="{reverse("private_teaching:home")}"')
