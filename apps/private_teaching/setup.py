@@ -68,7 +68,7 @@ def setup_steps(teacher):
         'subjects', 'Add what you teach, with prices', subjects > 0,
         f'{subjects} subject{"s" if subjects != 1 else ""} with a price.' if subjects
         else 'Students choose a subject when they book, so you need at least one with a price.',
-        reverse('private_teaching:subject_create'), 'Add a subject',
+        reverse('private_teaching:teacher_settings') + '#add-subject', 'Add a subject',
     ))
 
     # 3. How you teach, and the online link if teaching online

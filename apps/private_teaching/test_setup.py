@@ -88,6 +88,10 @@ class SetupPageTests(TestCase):
         response = self.client.get(self.url)
         self.assertContains(response, 'Set up your teaching')
         self.assertContains(response, "I'll take lesson requests")
+        # Links in the checklist must open as pages (the subject form lives on Teacher Settings)
+        for step in response.context['setup']['steps']:
+            if step.url:
+                self.assertEqual(self.client.get(step.url.split('#')[0]).status_code, 200, step.url)
 
     def test_choosing_requests_completes_availability_with_calendar_off(self):
         self.client.post(self.url, {'action': 'use_requests'})
