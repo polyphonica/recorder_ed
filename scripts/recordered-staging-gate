@@ -1,0 +1,38 @@
+#!/bin/bash
+# SSH gate for the recordered-deploy key on the staging server.
+# Installed (copied, not linked) to /usr/local/bin/recordered-staging-gate and
+# named in root's authorized_keys as command="...", so that key can only run
+# the actions below. Re-copy after changing this file.
+set -euo pipefail
+cd /var/www/recorder_ed
+for v in venv virtenv; do [ -x "$v/bin/python" ] && VENV="/var/www/recorder_ed/$v" && break; done
+: "${VENV:?No virtualenv found in /var/www/recorder_ed}"
+DJ="$VENV/bin/python manage.py"
+SETTINGS="--settings=recordered.settings_staging"
+
+case "${SSH_ORIGINAL_COMMAND:-}" in
+  deploy)
+    git pull --ff-only origin staging
+    "$VENV/bin/pip" install -q -r requirements.txt
+    $DJ migrate --noinput $SETTINGS
+    $DJ collectstatic --noinput -v 0 $SETTINGS
+    systemctl restart gunicorn_recordered
+    sleep 2
+    systemctl --no-pager status gunicorn_recordered | head -5
+    git log --oneline -1
+    ;;
+  status)
+    git log --oneline -1
+    systemctl --no-pager status gunicorn_recordered | head -5
+    ;;
+  pending-migrations)
+    $DJ showmigrations $SETTINGS | grep '\[ \]' || echo "All migrations applied"
+    ;;
+  logs)
+    journalctl -u gunicorn_recordered -n 150 --no-pager
+    ;;
+  *)
+    echo "Not allowed: ${SSH_ORIGINAL_COMMAND:-<none>}" >&2
+    exit 1
+    ;;
+esac
