@@ -27,7 +27,8 @@ class DigitalProductCartManager(BaseCartManager):
 
         # Check if product exists and is published
         try:
-            product = DigitalProduct.objects.get(id=product_id, status='published')
+            from apps.teacher_applications.standing import SUSPENDED_TEACHER
+            product = DigitalProduct.objects.exclude(**SUSPENDED_TEACHER).get(id=product_id, status='published')
         except DigitalProduct.DoesNotExist:
             return False, "Product not found or not available"
 

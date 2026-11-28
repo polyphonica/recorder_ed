@@ -1077,6 +1077,8 @@ class CourseListView(SearchableListViewMixin, ListView):
                 Q(expected_launch_date__gte=thirty_days_ago)  # Launch date within last 30 days
             )
         )
+        from apps.teacher_applications.standing import SUSPENDED_INSTRUCTOR
+        queryset = queryset.exclude(**SUSPENDED_INSTRUCTOR)
 
         # Apply search, filters, and sorting from mixin
         queryset = self.filter_queryset(queryset)
@@ -1187,6 +1189,10 @@ class CourseEnrollView(LoginRequiredMixin, View):
     def get(self, request, slug):
         """Show child selection page for guardians"""
         course = get_object_or_404(Course, slug=slug, status=Course.Status.PUBLISHED)
+        from apps.teacher_applications.standing import is_suspended
+        if is_suspended(course.instructor):
+            messages.error(request, 'This course is not taking new enrolments.')
+            return redirect('courses:detail', slug=slug)
 
         # If not a guardian, redirect to POST (direct enrollment)
         if not request.user.profile.is_guardian:
@@ -1212,6 +1218,10 @@ class CourseEnrollView(LoginRequiredMixin, View):
         from apps.payments.voucher_service import VoucherService, VoucherValidationError
 
         course = get_object_or_404(Course, slug=slug, status=Course.Status.PUBLISHED)
+        from apps.teacher_applications.standing import is_suspended
+        if is_suspended(course.instructor):
+            messages.error(request, 'This course is not taking new enrolments.')
+            return redirect('courses:detail', slug=slug)
         child_id = request.POST.get('child_id')
         terms_accepted = request.POST.get('terms_accepted')
         voucher_code = request.POST.get('voucher_code', '').strip().upper()

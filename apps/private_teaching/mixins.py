@@ -3,7 +3,7 @@ from django.shortcuts import redirect
 from django.urls import reverse
 from django.contrib import messages
 
-from apps.core.mixins import ProfileCompletionMixin
+from apps.core.mixins import ProfileCompletionMixin, SuspendedTeacherReadOnlyMixin
 
 
 class PrivateTeachingLoginRequiredMixin(LoginRequiredMixin):
@@ -74,7 +74,7 @@ class TeacherProfileNotCompletedMixin(ProfileCompletionMixin):
     wrong_type_message = 'This section is only available to teachers.'
 
 
-class TeacherProfileCompletedMixin(ProfileCompletionMixin):
+class TeacherProfileCompletedMixin(SuspendedTeacherReadOnlyMixin, ProfileCompletionMixin):
     """
     Mixin that requires the teacher's profile to be completed.
     Used for main teacher views to enforce profile completion.

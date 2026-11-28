@@ -1,0 +1,11 @@
+{% autoescape off %}Subject: Your teacher profile on {{ site_name }} is now live
+
+Dear {{ teacher.get_full_name|default:teacher.username }},
+
+We've reviewed and approved your teacher profile. It now appears in our public listings, and new students can find you and apply.
+
+See your public profile:
+{{ profile_url }}
+
+If you have any questions, please contact us through the Help Centre.
+{% endautoescape %}

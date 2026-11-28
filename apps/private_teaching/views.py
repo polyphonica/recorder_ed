@@ -3,6 +3,9 @@ from django.views.generic import TemplateView, CreateView, ListView, View, Updat
 from django.contrib.auth.views import LoginView
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.models import User
+from apps.teacher_applications.standing import (
+    PROFILE_AWAITING_APPROVAL_MESSAGE, bookable_teachers, public_teachers,
+)
 from django.contrib import messages
 from django.urls import reverse_lazy, reverse
 from django.http import JsonResponse, Http404
@@ -264,11 +267,7 @@ class PrivateTeachingHomeView(TemplateView):
         context['subjects'] = Subject.objects.all()
 
         # Get teachers offering private lessons
-        from django.contrib.auth.models import User
-        context['teachers'] = User.objects.filter(
-            profile__is_teacher=True,
-            profile__profile_completed=True
-        ).select_related('profile')[:6]  # Limit to 6 teachers
+        context['teachers'] = public_teachers()[:6]  # Featured order first, set in the admin portal
 
         if self.request.user.is_authenticated and hasattr(self.request.user, 'profile'):
             context['user_profile'] = self.request.user.profile
@@ -343,6 +342,8 @@ class TeacherProfileCompleteView(TeacherProfileNotCompletedMixin, TemplateView):
         if form.is_valid():
             form.save()
             messages.success(request, 'Teacher profile completed successfully!')
+            if request.user.profile.profile_approved_at is None:
+                messages.info(request, PROFILE_AWAITING_APPROVAL_MESSAGE)
             return redirect('private_teaching:teacher_dashboard')
         
         return render(request, self.template_name, {'form': form})
@@ -3113,7 +3114,7 @@ class ApplyToTeacherView(StudentProfileCompletedMixin, StudentOnlyMixin, Templat
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
         teacher_id = self.kwargs.get('teacher_id')
-        teacher = get_object_or_404(User, id=teacher_id, profile__is_teacher=True)
+        teacher = get_object_or_404(public_teachers(), id=teacher_id)
 
         # Check if already applied
         from apps.private_teaching.models import TeacherStudentApplication
@@ -3151,7 +3152,7 @@ class ApplyToTeacherView(StudentProfileCompletedMixin, StudentOnlyMixin, Templat
         from apps.private_teaching.models import TeacherStudentApplication, ApplicationMessage
 
         teacher_id = kwargs.get('teacher_id')
-        teacher = get_object_or_404(User, id=teacher_id, profile__is_teacher=True)
+        teacher = get_object_or_404(public_teachers(), id=teacher_id)
 
         # Check if teacher is accepting applications
         if not teacher.profile.accepting_new_private_students:
@@ -3288,7 +3289,8 @@ class BookWithTeacherView(StudentProfileCompletedMixin, StudentOnlyMixin, Templa
     def dispatch(self, request, *args, **kwargs):
         """Check if student has accepted application with this teacher"""
         teacher_id = kwargs.get('teacher_id')
-        teacher = get_object_or_404(User, id=teacher_id, profile__is_teacher=True)
+        # Existing students can keep booking with a hidden teacher, not a suspended one
+        teacher = get_object_or_404(bookable_teachers(), id=teacher_id)
 
         # Check for accepted application
         accepted_application = TeacherStudentApplication.objects.filter(

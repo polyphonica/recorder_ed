@@ -1,0 +1,7 @@
+{% autoescape off %}Subject: Teacher profile ready for review: {{ teacher.get_full_name|default:teacher.username }}
+
+{{ teacher.get_full_name|default:teacher.username }} ({{ teacher.email }}) has completed their teacher profile. It won't appear publicly until you approve it.
+
+Review and approve it here:
+{{ review_url }}
+{% endautoescape %}

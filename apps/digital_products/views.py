@@ -7,6 +7,7 @@ from django.contrib.auth.mixins import LoginRequiredMixin, UserPassesTestMixin
 from django.contrib import messages
 
 from apps.core.mixins import InstructorRequiredMixin
+from apps.teacher_applications.standing import is_suspended
 from django.views.generic import ListView, DetailView, CreateView, UpdateView, View
 from django.urls import reverse, reverse_lazy
 from django.http import FileResponse, HttpResponseForbidden, Http404
@@ -47,7 +48,8 @@ class ProductCatalogView(ListView):
     paginate_by = 12
 
     def get_queryset(self):
-        queryset = DigitalProduct.objects.filter(status='published').select_related(
+        from apps.teacher_applications.standing import SUSPENDED_TEACHER
+        queryset = DigitalProduct.objects.filter(status='published').exclude(**SUSPENDED_TEACHER).select_related(
             'teacher',
             'category',
             'composer',
@@ -286,6 +288,9 @@ class ProductCheckoutView(LoginRequiredMixin, View):
         if product_id:
             # Single product checkout
             product = get_object_or_404(DigitalProduct, id=product_id, status='published')
+            if is_suspended(product.teacher):
+                messages.error(request, "This product is not currently available")
+                return redirect('digital_products:catalog')
 
             # Check if already purchased
             if ProductPurchase.objects.filter(student=request.user, product=product, payment_status='completed').exists():
@@ -319,6 +324,14 @@ class ProductCheckoutView(LoginRequiredMixin, View):
             product_ids = []
             products = []
             cart_items = cart.digital_product_items.select_related('product__teacher').all()
+            unavailable = [item.product.title for item in cart_items if is_suspended(item.product.teacher)]
+            if unavailable:
+                messages.error(
+                    request,
+                    f"Please remove {', '.join(unavailable)} from your cart: "
+                    f"{'it is' if len(unavailable) == 1 else 'they are'} not currently available."
+                )
+                return redirect('digital_products:cart')
 
             for item in cart_items:
                 line_items.append({

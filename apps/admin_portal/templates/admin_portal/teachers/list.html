@@ -7,7 +7,7 @@
     <!-- Filters -->
     <div class="card bg-base-100 shadow-xl mb-6">
         <div class="card-body">
-            <form method="get" id="filterForm" class="grid grid-cols-1 md:grid-cols-5 gap-4">
+            <form method="get" id="filterForm" class="grid grid-cols-1 md:grid-cols-6 gap-4">
                 <div class="form-control">
                     <label class="label" for="filter-q"><span class="label-text font-semibold">Search</span></label>
                     <input type="text" id="filter-q" name="q" value="{{ search_query }}"
@@ -18,8 +18,19 @@
                     <label class="label" for="filter-profile"><span class="label-text font-semibold">Profile</span></label>
                     <select id="filter-profile" name="profile" class="select select-bordered select-sm" onchange="this.form.submit()">
                         <option value="" {% if not profile_filter %}selected{% endif %}>All</option>
-                        <option value="complete" {% if profile_filter == 'complete' %}selected{% endif %}>Complete (public)</option>
-                        <option value="incomplete" {% if profile_filter == 'incomplete' %}selected{% endif %}>Incomplete (not public)</option>
+                        <option value="awaiting" {% if profile_filter == 'awaiting' %}selected{% endif %}>Awaiting approval ({{ awaiting_count }})</option>
+                        <option value="complete" {% if profile_filter == 'complete' %}selected{% endif %}>Complete</option>
+                        <option value="incomplete" {% if profile_filter == 'incomplete' %}selected{% endif %}>Incomplete</option>
+                    </select>
+                </div>
+
+                <div class="form-control">
+                    <label class="label" for="filter-status"><span class="label-text font-semibold">Status</span></label>
+                    <select id="filter-status" name="status" class="select select-bordered select-sm" onchange="this.form.submit()">
+                        <option value="" {% if not status_filter %}selected{% endif %}>All</option>
+                        {% for value, label in status_choices %}
+                        <option value="{{ value }}" {% if status_filter == value %}selected{% endif %}>{{ label }}</option>
+                        {% endfor %}
                     </select>
                 </div>
 
@@ -59,7 +70,7 @@
                     <thead>
                         <tr>
                             <th>Teacher</th>
-                            <th>Profile</th>
+                            <th>Status</th>
                             <th>DBS</th>
                             <th class="text-right">Students</th>
                             <th class="text-right">Upcoming lessons</th>
@@ -84,11 +95,18 @@
                                 </div>
                             </td>
                             <td>
-                                {% if t.profile.profile_completed %}
-                                    <span class="badge badge-success badge-sm">Public</span>
-                                {% else %}
+                                {% if t.profile.teacher_status == 'suspended' %}
+                                    <span class="badge badge-error badge-sm">Suspended</span>
+                                {% elif t.profile.teacher_status == 'hidden' %}
+                                    <span class="badge badge-ghost badge-sm">Hidden</span>
+                                {% elif not t.profile.profile_completed %}
                                     <span class="badge badge-ghost badge-sm">Incomplete</span>
+                                {% elif not t.profile.profile_approved_at %}
+                                    <span class="badge badge-warning badge-sm">Awaiting approval</span>
+                                {% else %}
+                                    <span class="badge badge-success badge-sm">Public</span>
                                 {% endif %}
+                                {% if t.profile.featured_order %}<span class="badge badge-info badge-sm" title="Featured position">#{{ t.profile.featured_order }}</span>{% endif %}
                             </td>
                             <td class="text-sm">{{ t.profile.get_dbs_check_status_display|default:"Not stated" }}</td>
                             <td class="text-right">{{ row.students }}</td>

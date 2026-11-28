@@ -1,0 +1,81 @@
+{% extends 'admin_portal/base.html' %}
+
+{% block title %}Refunds to process{% endblock %}
+{% block page_title %}Refunds to process{% endblock %}
+
+{% block content %}
+    <p class="mb-4 text-base-content/70">
+        Paid bookings cancelled because their teacher was suspended. Refund each one in the
+        <a href="https://dashboard.stripe.com/payments" class="link link-primary" target="_blank" rel="noopener">Stripe dashboard</a>,
+        then mark it refunded here with the refund reference. Stripe's webhook updates the finance figures by itself.
+    </p>
+
+    <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
+        <div class="stat bg-base-100 shadow rounded-lg">
+            <div class="stat-title">To refund</div>
+            <div class="stat-value text-error">{{ to_refund_count }}</div>
+            <div class="stat-desc">£{{ to_refund_total|floatformat:2 }} in total</div>
+        </div>
+        <div class="md:col-span-2 flex items-end">
+            <form method="get" class="form-control">
+                <label class="label" for="refund-status"><span class="label-text font-semibold">Show</span></label>
+                <select id="refund-status" name="status" class="select select-bordered select-sm" onchange="this.form.submit()">
+                    {% for value, label in status_choices %}
+                    <option value="{{ value }}" {% if status_filter == value %}selected{% endif %}>{{ label }}</option>
+                    {% endfor %}
+                    <option value="all" {% if status_filter == 'all' %}selected{% endif %}>All</option>
+                </select>
+            </form>
+        </div>
+    </div>
+
+    <div class="card bg-base-100 shadow-xl">
+        <div class="card-body p-0">
+            <div class="overflow-x-auto">
+                <table class="table table-zebra w-full">
+                    <thead>
+                        <tr>
+                            <th>Booking</th>
+                            <th>Student</th>
+                            <th>Teacher</th>
+                            <th class="text-right">Amount</th>
+                            <th>Flagged</th>
+                            <th>Status</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for refund in refunds %}
+                        <tr>
+                            <td>{{ refund.description }}<div class="text-xs text-base-content/60">{% if refund.lesson %}Private lesson{% else %}Workshop{% endif %}</div></td>
+                            <td>{{ refund.student.get_full_name|default:refund.student.username }}<div class="text-xs text-base-content/60">{{ refund.student.email }}</div></td>
+                            <td><a href="{% url 'admin_portal:teachers_detail' refund.teacher.id %}" class="link">{{ refund.teacher.get_full_name|default:refund.teacher.username }}</a></td>
+                            <td class="text-right">£{{ refund.amount|floatformat:2 }}</td>
+                            <td class="text-sm">{{ refund.created_at|date:"j M Y" }}</td>
+                            <td>
+                                {% if refund.status == 'to_refund' %}
+                                <form method="post" action="{% url 'admin_portal:refunds_resolve' refund.id %}" class="flex flex-col gap-1 min-w-56">
+                                    {% csrf_token %}
+                                    <input type="hidden" name="return_status" value="{{ status_filter }}">
+                                    <label class="sr-only" for="note-{{ refund.id }}">Refund reference or note</label>
+                                    <input id="note-{{ refund.id }}" type="text" name="note" placeholder="Stripe refund ref or note" class="input input-bordered input-xs">
+                                    <div class="flex gap-1">
+                                        <button type="submit" name="status" value="refunded" class="btn btn-success btn-xs">Refunded</button>
+                                        <button type="submit" name="status" value="dismissed" class="btn btn-ghost btn-xs">No refund needed</button>
+                                    </div>
+                                </form>
+                                {% else %}
+                                <span class="badge {% if refund.status == 'refunded' %}badge-success{% else %}badge-ghost{% endif %} badge-sm">{{ refund.get_status_display }}</span>
+                                <div class="text-xs text-base-content/60">{{ refund.resolved_at|date:"j M Y" }}{% if refund.resolved_by %} by {{ refund.resolved_by.get_full_name|default:refund.resolved_by.username }}{% endif %}</div>
+                                {% if refund.note %}<div class="text-xs">{{ refund.note }}</div>{% endif %}
+                                {% endif %}
+                            </td>
+                        </tr>
+                        {% empty %}
+                        <tr><td colspan="6" class="text-center py-8 text-base-content/60">Nothing here.</td></tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+{% endblock %}

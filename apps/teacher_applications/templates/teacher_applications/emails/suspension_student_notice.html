@@ -1,0 +1,26 @@
+{% extends "emails/base.html" %}
+{% block title %}Booking cancelled{% endblock %}
+{% block header_subtitle %}Your booking has been cancelled{% endblock %}
+{% block content %}
+<p style="margin: 0 0 20px 0; font-size: 16px; color: #111827;">Dear <strong>{{ student_name }}</strong>,</p>
+<p style="margin: 0 0 12px 0; font-size: 16px; color: #374151;">
+    {{ teacher_name }} is no longer teaching on {{ site_name }}, so the following {% if booking_count > 1 %}bookings have{% else %}booking has{% endif %} been cancelled:
+</p>
+<ul style="margin: 0 0 20px 0; padding-left: 20px; font-size: 16px; color: #374151;">
+    {% for lesson in lessons %}<li>{{ lesson.subject }} lesson on {{ lesson.lesson_date|date:"l j F Y" }} at {{ lesson.lesson_time|time:"H:i" }}</li>{% endfor %}
+    {% for session in sessions %}<li>{{ session.workshop.title }}, {{ session.start_datetime|date:"l j F Y, H:i" }}</li>{% endfor %}
+</ul>
+{% if message_to_students %}
+<p style="margin: 0 0 20px 0; padding: 12px 16px; font-size: 16px; color: #374151; background-color: #f9fafb; border-left: 4px solid #d1d5db;">{{ message_to_students|linebreaksbr }}</p>
+{% endif %}
+{% if refund %}
+<p style="margin: 0 0 20px 0; font-size: 16px; color: #374151;">
+    You will receive a <strong>full refund of £{{ refund|floatformat:2 }}</strong>. We'll process it shortly, and it usually reaches your account within 5&ndash;10 working days.
+</p>
+{% endif %}
+<p style="margin: 0 0 20px 0; font-size: 16px; color: #374151;">We're sorry for the disruption.</p>
+<p style="margin: 0 0 20px 0;">
+    <a href="{{ browse_url }}" style="display: inline-block; background-color: #4f46e5; color: #ffffff; padding: 12px 24px; border-radius: 6px; text-decoration: none; font-weight: 600;">Find another teacher</a>
+</p>
+<p style="margin: 0; font-size: 14px; color: #6b7280;">If you have any questions, please contact us through the Help Centre.</p>
+{% endblock %}

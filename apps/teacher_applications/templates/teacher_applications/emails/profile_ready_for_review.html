@@ -1,0 +1,12 @@
+{% extends "emails/base.html" %}
+{% block title %}Profile ready for review{% endblock %}
+{% block header_subtitle %}Teacher profile ready for review{% endblock %}
+{% block content %}
+<p style="margin: 0 0 20px 0; font-size: 16px; color: #374151;">
+    <strong>{{ teacher.get_full_name|default:teacher.username }}</strong> ({{ teacher.email }}) has completed their teacher profile.
+    It won't appear publicly until you approve it.
+</p>
+<p style="margin: 0;">
+    <a href="{{ review_url }}" style="display: inline-block; background-color: #4f46e5; color: #ffffff; padding: 12px 24px; border-radius: 6px; text-decoration: none; font-weight: 600;">Review the profile</a>
+</p>
+{% endblock %}

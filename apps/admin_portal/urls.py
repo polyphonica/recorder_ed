@@ -15,6 +15,13 @@ urlpatterns = [
     # Teacher directory
     path('teachers/', teacher_views.teacher_list, name='teachers_list'),
     path('teachers/<int:user_id>/', teacher_views.teacher_detail, name='teachers_detail'),
+    path('teachers/<int:user_id>/approve-profile/', teacher_views.teacher_approve_profile, name='teachers_approve_profile'),
+    path('teachers/<int:user_id>/hidden/', teacher_views.teacher_set_hidden, name='teachers_set_hidden'),
+    path('teachers/<int:user_id>/featured/', teacher_views.teacher_set_featured, name='teachers_set_featured'),
+    path('teachers/<int:user_id>/suspend/', teacher_views.teacher_suspend, name='teachers_suspend'),
+    path('teachers/<int:user_id>/reactivate/', teacher_views.teacher_reactivate, name='teachers_reactivate'),
+    path('refunds/', teacher_views.refund_list, name='refunds_list'),
+    path('refunds/<int:refund_id>/resolve/', teacher_views.refund_resolve, name='refunds_resolve'),
 
     # Teacher applications admin - inline to avoid namespace issues
     path('applications/', app_views.application_list, name='applications_list'),

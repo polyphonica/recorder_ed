@@ -92,3 +92,24 @@ class ChildProfileAdmin(admin.ModelAdmin):
         """Display child's full name"""
         return obj.full_name
     full_name.short_description = 'Child Name'
+
+# Deleting a teacher's account would also delete their workshops, courses and
+# the student records attached to them, so teachers can't be deleted here.
+# Suspend them in the admin portal instead.
+from django.contrib.auth.admin import UserAdmin as BaseUserAdmin
+from django.contrib.auth.models import User
+
+admin.site.unregister(User)
+
+
+@admin.register(User)
+class UserAdmin(BaseUserAdmin):
+    def get_deleted_objects(self, objs, request):
+        deleted, model_count, perms_needed, protected = super().get_deleted_objects(objs, request)
+        teachers = [u for u in objs if getattr(getattr(u, 'profile', None), 'is_teacher', False)]
+        protected = list(protected) + [
+            f"{u.get_full_name() or u.username} is a teacher: suspend them in the admin portal "
+            f"instead, so their students' records are kept"
+            for u in teachers
+        ]
+        return deleted, model_count, perms_needed, protected

@@ -181,3 +181,60 @@ def send_rejection_email(application):
         'rejection', application, [application.email],
         f'Rejection to {application.email} (application {application.id})',
     )
+
+
+def send_suspension_notice_to_student(email, notice, teacher_name, message_to_students=''):
+    """
+    Tell a student their upcoming lessons/sessions with a suspended teacher are
+    cancelled. `notice` = {'name', 'lessons', 'sessions', 'refund'}.
+    """
+    from apps.core.notifications import BaseNotificationService
+
+    return _send(
+        'suspension_student_notice', None, [email],
+        f'Suspension notice to {email} ({len(notice["lessons"])} lessons, {len(notice["sessions"])} sessions)',
+        student_name=notice['name'],
+        teacher_name=teacher_name,
+        lessons=notice['lessons'],
+        sessions=notice['sessions'],
+        booking_count=len(notice['lessons']) + len(notice['sessions']),
+        refund=notice['refund'],
+        message_to_students=message_to_students,
+        browse_url=BaseNotificationService.build_absolute_url(
+            'private_teaching:home', use_https=not settings.DEBUG
+        ),
+    )
+
+
+def send_profile_ready_for_review_alert(teacher):
+    """Tell admins a teacher has completed their profile and is waiting for approval."""
+    from apps.core.notifications import BaseNotificationService
+
+    recipients = _admin_emails()
+    if not recipients:
+        logger.warning(f'No admin emails found for profile review of teacher {teacher.id}')
+        return False
+    return _send(
+        'profile_ready_for_review', None, recipients,
+        f'Profile ready for review (teacher {teacher.id})',
+        teacher=teacher,
+        review_url=BaseNotificationService.build_absolute_url(
+            'admin_portal:teachers_detail', kwargs={'user_id': teacher.id}, use_https=not settings.DEBUG
+        ),
+    )
+
+
+def send_profile_approved_email(teacher):
+    """Tell a teacher their profile has been approved and is now public."""
+    from apps.core.notifications import BaseNotificationService
+
+    if not teacher.email:
+        return False
+    return _send(
+        'profile_approved', None, [teacher.email],
+        f'Profile approved to {teacher.email} (teacher {teacher.id})',
+        teacher=teacher,
+        profile_url=BaseNotificationService.build_absolute_url(
+            'accounts:teacher_profile', kwargs={'teacher_id': teacher.id}, use_https=not settings.DEBUG
+        ),
+    )

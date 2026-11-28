@@ -91,6 +91,32 @@ class UserProfile(models.Model):
     # Profile completion tracking
     profile_completed = models.BooleanField(default=False)
 
+    # Teacher standing, set by admins (see apps/teacher_applications/standing.py)
+    TEACHER_ACTIVE = 'active'
+    TEACHER_HIDDEN = 'hidden'
+    TEACHER_SUSPENDED = 'suspended'
+    TEACHER_STATUS_CHOICES = [
+        (TEACHER_ACTIVE, 'Active'),
+        (TEACHER_HIDDEN, 'Hidden from listings'),
+        (TEACHER_SUSPENDED, 'Suspended'),
+    ]
+    teacher_status = models.CharField(
+        max_length=20, choices=TEACHER_STATUS_CHOICES, default=TEACHER_ACTIVE, db_index=True,
+        help_text="Hidden: keeps teaching existing students but isn't listed. "
+                  "Suspended: not listed, no new bookings, teacher area read-only."
+    )
+    profile_approved_at = models.DateTimeField(
+        null=True, blank=True,
+        help_text="When an admin approved this teacher's profile to appear publicly"
+    )
+    profile_approved_by = models.ForeignKey(
+        User, on_delete=models.SET_NULL, null=True, blank=True, related_name='+',
+    )
+    featured_order = models.PositiveSmallIntegerField(
+        null=True, blank=True,
+        help_text="Position on the private-teaching home page (1 = first). Blank = not featured."
+    )
+
     # Notification preferences
     email_on_new_message = models.BooleanField(
         default=True,

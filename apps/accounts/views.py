@@ -212,6 +212,9 @@ def profile_setup_view(request):
             user.save()
 
             messages.success(request, 'Profile completed successfully!')
+            if profile.is_teacher and profile.profile_approved_at is None:
+                from apps.teacher_applications.standing import PROFILE_AWAITING_APPROVAL_MESSAGE
+                messages.info(request, PROFILE_AWAITING_APPROVAL_MESSAGE)
 
             # Check for stored 'next' URL from signup
             next_url = safe_next_url(request, request.session.pop('signup_next', None))
@@ -269,11 +272,9 @@ class TeacherPublicProfileView(DetailView):
     pk_url_kwarg = 'teacher_id'
 
     def get_queryset(self):
-        # Only show teachers who have completed profiles and are marked as teachers
-        return User.objects.filter(
-            profile__is_teacher=True,
-            profile__profile_completed=True
-        ).select_related('profile')
+        # Only teachers listed publicly: completed, approved, not hidden or suspended
+        from apps.teacher_applications.standing import public_teachers
+        return public_teachers()
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)

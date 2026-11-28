@@ -8,7 +8,32 @@ from django.shortcuts import redirect
 from django.contrib import messages
 
 
-class InstructorRequiredMixin(UserPassesTestMixin):
+SUSPENDED_TEACHER_MESSAGE = (
+    'Your teaching account is suspended, so you can view your records but not make changes. '
+    'Please contact us through the Help Centre.'
+)
+
+
+class SuspendedTeacherReadOnlyMixin:
+    """
+    Lets a suspended teacher look around their teacher area but refuses any
+    change (POST, PUT, PATCH, DELETE), sending them back where they came from.
+    """
+
+    def dispatch(self, request, *args, **kwargs):
+        if request.method not in ('GET', 'HEAD', 'OPTIONS') and request.user.is_authenticated:
+            from apps.teacher_applications.standing import is_suspended
+            if is_suspended(request.user):
+                from django.utils.http import url_has_allowed_host_and_scheme
+                messages.error(request, SUSPENDED_TEACHER_MESSAGE)
+                back = request.META.get('HTTP_REFERER', '')
+                if not url_has_allowed_host_and_scheme(back, {request.get_host()}, request.is_secure()):
+                    back = 'domain_selector'
+                return redirect(back)
+        return super().dispatch(request, *args, **kwargs)
+
+
+class InstructorRequiredMixin(SuspendedTeacherReadOnlyMixin, UserPassesTestMixin):
     """
     Mixin to require instructor status for accessing views.
 

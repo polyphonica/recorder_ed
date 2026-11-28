@@ -93,7 +93,8 @@ def published_workshops_queryset():
     Used by WorkshopListView; keeps the "which workshops are publicly listed,
     and when do they next run" logic in one place.
     """
-    return Workshop.objects.filter(status=Workshop.Status.PUBLISHED).select_related(
+    from apps.teacher_applications.standing import SUSPENDED_INSTRUCTOR
+    return Workshop.objects.filter(status=Workshop.Status.PUBLISHED).exclude(**SUSPENDED_INSTRUCTOR).select_related(
         'instructor', 'category'
     ).prefetch_related('sessions').annotate(
         next_session_date=Min(

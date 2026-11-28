@@ -310,3 +310,91 @@ class TeacherOnboarding(models.Model):
             self.step_4_payment_setup,
             self.step_5_first_listing_created,
         ])
+
+
+class TeacherStandingChange(models.Model):
+    """Audit log of admin actions on a teacher's standing (approve, hide, suspend...)."""
+
+    APPROVED_PROFILE = 'approved_profile'
+    HIDDEN = 'hidden'
+    UNHIDDEN = 'unhidden'
+    SUSPENDED = 'suspended'
+    REACTIVATED = 'reactivated'
+    FEATURED = 'featured'
+    ACTION_CHOICES = [
+        (APPROVED_PROFILE, 'Profile approved'),
+        (HIDDEN, 'Hidden from listings'),
+        (UNHIDDEN, 'Shown in listings again'),
+        (SUSPENDED, 'Suspended'),
+        (REACTIVATED, 'Reactivated'),
+        (FEATURED, 'Featured order changed'),
+    ]
+
+    teacher = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='standing_changes'
+    )
+    action = models.CharField(max_length=30, choices=ACTION_CHOICES)
+    reason = models.TextField(blank=True)
+    changed_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, related_name='+'
+    )
+    details = models.JSONField(default=dict, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ['-created_at']
+
+    def __str__(self):
+        return f"{self.get_action_display()} - {self.teacher} ({self.created_at:%Y-%m-%d})"
+
+
+class SuspensionRefund(models.Model):
+    """
+    A paid booking cancelled because its teacher was suspended, waiting for an
+    admin to refund it. Exactly one of lesson / workshop_registration is set.
+    """
+
+    TO_REFUND = 'to_refund'
+    REFUNDED = 'refunded'
+    DISMISSED = 'dismissed'
+    STATUS_CHOICES = [
+        (TO_REFUND, 'To refund'),
+        (REFUNDED, 'Refunded'),
+        (DISMISSED, 'No refund needed'),
+    ]
+
+    teacher = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='suspension_refunds'
+    )
+    student = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='suspension_refunds_due'
+    )
+    lesson = models.ForeignKey(
+        'lessons.Lesson', on_delete=models.CASCADE, null=True, blank=True, related_name='suspension_refunds'
+    )
+    workshop_registration = models.ForeignKey(
+        'workshops.WorkshopRegistration', on_delete=models.CASCADE, null=True, blank=True,
+        related_name='suspension_refunds'
+    )
+    description = models.CharField(max_length=300)
+    amount = models.DecimalField(max_digits=10, decimal_places=2)
+    status = models.CharField(max_length=20, choices=STATUS_CHOICES, default=TO_REFUND, db_index=True)
+    resolved_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True, related_name='+'
+    )
+    resolved_at = models.DateTimeField(null=True, blank=True)
+    note = models.TextField(blank=True, help_text='e.g. the Stripe refund reference')
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ['status', '-created_at']
+
+    def __str__(self):
+        return f"{self.description} - £{self.amount} ({self.get_status_display()})"
+
+    def resolve(self, status, user, note=''):
+        self.status = status
+        self.resolved_by = user
+        self.resolved_at = timezone.now()
+        self.note = note
+        self.save(update_fields=['status', 'resolved_by', 'resolved_at', 'note'])

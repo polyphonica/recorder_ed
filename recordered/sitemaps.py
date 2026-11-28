@@ -34,7 +34,8 @@ class WorkshopSitemap(Sitemap):
     priority = 0.8
 
     def items(self):
-        return Workshop.objects.filter(status='published')
+        from apps.teacher_applications.standing import SUSPENDED_INSTRUCTOR
+        return Workshop.objects.filter(status='published').exclude(**SUSPENDED_INSTRUCTOR)
 
     def lastmod(self, obj):
         return obj.updated_at
@@ -49,7 +50,8 @@ class CourseSitemap(Sitemap):
     priority = 0.8
 
     def items(self):
-        return Course.objects.filter(status='published')
+        from apps.teacher_applications.standing import SUSPENDED_INSTRUCTOR
+        return Course.objects.filter(status='published').exclude(**SUSPENDED_INSTRUCTOR)
 
     def lastmod(self, obj):
         return obj.updated_at

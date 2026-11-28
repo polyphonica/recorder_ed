@@ -99,6 +99,19 @@
                 <a href="{% url 'admin_portal:teachers_list' %}" class="{% if '/admin-portal/teachers/' in request.path %}active{% endif %}">
                     <i class="fas fa-chalkboard-teacher"></i>
                     Teachers
+                    {% if profiles_awaiting_approval > 0 %}
+                    <span class="badge badge-sm badge-warning" title="Profiles awaiting approval">{{ profiles_awaiting_approval }}</span>
+                    {% endif %}
+                </a>
+            </li>
+
+            <li>
+                <a href="{% url 'admin_portal:refunds_list' %}" class="{% if '/admin-portal/refunds/' in request.path %}active{% endif %}">
+                    <i class="fas fa-undo"></i>
+                    Refunds to process
+                    {% if refunds_to_process > 0 %}
+                    <span class="badge badge-sm badge-error">{{ refunds_to_process }}</span>
+                    {% endif %}
                 </a>
             </li>
 
