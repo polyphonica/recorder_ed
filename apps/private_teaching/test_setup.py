@@ -200,3 +200,9 @@ class FindTeacherTests(TestCase):
     def test_page_is_public(self):
         make_teacher('olly')
         self.assertContains(self.client.get(reverse('private_teaching:find_teacher')), 'Olly')
+
+    def test_card_lists_each_instrument_on_its_own_line(self):
+        make_teacher('olly', instruments_taught='Recorder: Beginner to Grade 8\r\n\r\nFlute: Grade 1 to 5')
+        response = self.client.get(reverse('private_teaching:find_teacher'))
+        self.assertContains(response, '<span>Recorder: Beginner to Grade 8</span>', html=False)
+        self.assertContains(response, '<span>Flute: Grade 1 to 5</span>', html=False)
