@@ -273,6 +273,35 @@ class CustomUserCreationForm(UserCreationForm):
             user.save()
         return user
 
+class TeacherSignupForm(UserCreationForm):
+    """
+    Account creation from an approved teacher application's signup link.
+    Name, email and phone come from the application, so only a password is asked for.
+    """
+    turnstile = TurnstileField()
+
+    class Meta:
+        model = User
+        fields = ()
+
+    def __init__(self, *args, application, **kwargs):
+        self.application = application
+        super().__init__(*args, **kwargs)
+        for name, placeholder in (('password1', 'Enter your password'), ('password2', 'Confirm your password')):
+            self.fields[name].widget.attrs.update({'class': 'input input-bordered', 'placeholder': placeholder})
+
+    def save(self, commit=True):
+        user = super().save(commit=False)
+        user.username = self.application.email
+        user.email = self.application.email
+        name_parts = (self.application.name or '').split()
+        user.first_name = name_parts[0] if name_parts else ''
+        user.last_name = ' '.join(name_parts[1:])
+        if commit:
+            user.save()
+        return user
+
+
 class ChildProfileForm(forms.ModelForm):
     """Form for guardians to add/edit child profiles"""
     class Meta:

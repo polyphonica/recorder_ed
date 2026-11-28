@@ -89,3 +89,42 @@ class SignupPageTeachOptionTests(TestCase):
         response = self.client.get(reverse('accounts:signup'))
         self.assertContains(response, reverse('support:apply_to_teach'))
         self.assertContains(response, 'I want to teach on Recorder-ed')
+
+
+@override_settings(
+    EMAIL_BACKEND='django.core.mail.backends.locmem.EmailBackend',
+    CELERY_TASK_ALWAYS_EAGER=True,
+    TURNSTILE_SITE_KEY='',
+    TURNSTILE_SECRET_KEY='',
+)
+class TeacherSignupLinkTests(TestCase):
+    """The emailed signup link only asks for a password; the rest comes from the application."""
+
+    def setUp(self):
+        from .notifications import teacher_signup_token
+        self.application = TeacherApplication.objects.create(
+            name='Dee Actyl Jones', email='dee@example.com', phone='07700 900123',
+            teaching_biography='Bio', qualifications='ARCM', subjects='Recorder',
+            dbs_check_status='yes', teaching_formats='online', availability='Weekdays',
+            terms_agreed=True, status='approved',
+        )
+        self.url = reverse('accounts:teacher_signup', args=[teacher_signup_token.make_token(self.application)])
+
+    def test_password_alone_creates_teacher_account(self):
+        self.assertEqual(self.client.get(self.url).status_code, 200)
+        response = self.client.post(self.url, {
+            'email': 'dee@example.com', 'password1': 'Str0ng-Passw0rd!', 'password2': 'Str0ng-Passw0rd!',
+        })
+        self.assertRedirects(response, reverse('accounts:profile_setup'), fetch_redirect_response=False)
+        user = User.objects.get(email='dee@example.com')
+        self.assertEqual((user.username, user.first_name, user.last_name), ('dee@example.com', 'Dee', 'Actyl Jones'))
+        self.assertTrue(user.profile.is_teacher)
+        self.assertEqual(user.profile.phone, '07700 900123')
+        self.application.refresh_from_db()
+        self.assertEqual(self.application.user, user)
+
+    def test_mismatched_passwords_show_an_error(self):
+        response = self.client.post(self.url, {'password1': 'Str0ng-Passw0rd!', 'password2': 'different'})
+        self.assertEqual(response.status_code, 200)
+        self.assertFalse(User.objects.filter(email='dee@example.com').exists())
+        self.assertIn('password2', response.context['form'].errors)

@@ -9,7 +9,7 @@ from django.contrib import messages
 from django.urls import reverse_lazy, reverse
 from django.views.generic import CreateView, DetailView
 from django.contrib.auth.views import LoginView
-from .forms import CustomUserCreationForm, UserProfileForm, ChildProfileForm, AccountTransferForm
+from .forms import CustomUserCreationForm, TeacherSignupForm, UserProfileForm, ChildProfileForm, AccountTransferForm
 from .models import UserProfile, ChildProfile
 from .email_verification import send_verification_email
 from apps.core.turnstile import ERROR_MESSAGE as TURNSTILE_ERROR_MESSAGE, verify_turnstile
@@ -676,21 +676,15 @@ def teacher_signup_view(request, token):
         return redirect('accounts:login')
 
     if request.method == 'POST':
-        form = CustomUserCreationForm(request.POST)
+        form = TeacherSignupForm(request.POST, application=application)
 
         if not form.is_valid():
             # Form validation failed - show errors
             messages.error(request, 'Please correct the errors below.')
         else:
             try:
-                # Override email with the one from application
+                # Email, username and name come from the application
                 user = form.save(commit=False)
-                user.email = application.email
-
-                # Parse name safely
-                name_parts = application.name.split() if application.name else []
-                user.first_name = name_parts[0] if len(name_parts) > 0 else ''
-                user.last_name = ' '.join(name_parts[1:]) if len(name_parts) > 1 else ''
 
                 try:
                     with transaction.atomic():
@@ -704,6 +698,8 @@ def teacher_signup_view(request, token):
                         # Grant teacher status (refresh user to get profile created by signal)
                         user.refresh_from_db()
                         user.profile.is_teacher = True
+                        if application.phone and not user.profile.phone:
+                            user.profile.phone = application.phone
                         user.profile.save()
 
                 except Exception as e:
@@ -741,11 +737,7 @@ def teacher_signup_view(request, token):
                 import traceback
                 print(f"Teacher signup error: {traceback.format_exc()}")
     else:
-        # Pre-fill form with application data
-        initial_data = {
-            'email': application.email,
-        }
-        form = CustomUserCreationForm(initial=initial_data)
+        form = TeacherSignupForm(application=application)
 
     context = {
         'form': form,
