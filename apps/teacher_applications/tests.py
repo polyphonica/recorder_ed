@@ -120,6 +120,7 @@ class TeacherSignupLinkTests(TestCase):
         self.assertEqual((user.username, user.first_name, user.last_name), ('dee@example.com', 'Dee', 'Actyl Jones'))
         self.assertTrue(user.profile.is_teacher)
         self.assertEqual(user.profile.phone, '07700 900123')
+        self.assertEqual(user.profile.lesson_formats, 'online')  # from the application
         self.application.refresh_from_db()
         self.assertEqual(self.application.user, user)
 

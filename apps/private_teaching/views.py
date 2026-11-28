@@ -344,7 +344,7 @@ class TeacherProfileCompleteView(TeacherProfileNotCompletedMixin, TemplateView):
             messages.success(request, 'Teacher profile completed successfully!')
             if request.user.profile.profile_approved_at is None:
                 messages.info(request, PROFILE_AWAITING_APPROVAL_MESSAGE)
-            return redirect('private_teaching:teacher_dashboard')
+            return redirect('private_teaching:teacher_setup')
         
         return render(request, self.template_name, {'form': form})
 
@@ -1323,19 +1323,85 @@ class VoucherToggleStatusView(TeacherProfileCompletedMixin, View):
 
 
 class UpdateZoomLinkView(TeacherProfileCompletedMixin, View):
-    """Update teacher's default Zoom link"""
+    """Update teacher's default online lesson link (Zoom, Teams, Meet...)"""
 
     def post(self, request, *args, **kwargs):
-        default_zoom_link = request.POST.get('default_zoom_link', '').strip()
-        request.user.profile.default_zoom_link = default_zoom_link
-        request.user.profile.save()
+        from .setup import add_link_to_upcoming_online_lessons, clean_meeting_link
 
-        if default_zoom_link:
-            messages.success(request, 'Default Zoom link saved successfully!')
+        link, error = clean_meeting_link(request.POST.get('default_zoom_link'))
+        if error:
+            messages.error(request, error)
+            return redirect('private_teaching:teacher_settings')
+
+        request.user.profile.default_zoom_link = link
+        request.user.profile.save(update_fields=['default_zoom_link'])
+
+        if link:
+            added = add_link_to_upcoming_online_lessons(request.user, link) if request.POST.get('apply_to_upcoming') else 0
+            messages.success(
+                request,
+                'Default online lesson link saved.'
+                + (f' Added to {added} upcoming online lesson{"s" if added != 1 else ""}.' if added else '')
+            )
         else:
-            messages.success(request, 'Default Zoom link cleared successfully!')
+            messages.success(request, 'Default online lesson link cleared.')
 
         return redirect('private_teaching:teacher_settings')
+
+
+class TeacherSetupView(TeacherProfileCompletedMixin, TemplateView):
+    """
+    The setup checklist: what a teacher still needs to do before students can
+    book. New teachers land here after profile setup.
+    """
+    template_name = 'private_teaching/teacher_setup.html'
+
+    def get_context_data(self, **kwargs):
+        from apps.accounts.models import UserProfile
+        from .setup import setup_summary
+
+        context = super().get_context_data(**kwargs)
+        context['setup'] = setup_summary(self.request.user)
+        context['format_choices'] = UserProfile.LESSON_FORMAT_CHOICES
+        return context
+
+    def post(self, request, *args, **kwargs):
+        from apps.accounts.models import UserProfile
+        from apps.scheduling.models import TeacherAvailabilitySettings
+        from .setup import add_link_to_upcoming_online_lessons, clean_meeting_link
+
+        action = request.POST.get('action')
+        profile = request.user.profile
+
+        if action == 'format':
+            formats = request.POST.get('lesson_formats', '')
+            if formats not in dict(UserProfile.LESSON_FORMAT_CHOICES):
+                messages.error(request, 'Please choose online, in person, or both.')
+                return redirect('private_teaching:teacher_setup')
+            link, error = clean_meeting_link(request.POST.get('default_zoom_link'))
+            if error:
+                messages.error(request, error)
+                return redirect('private_teaching:teacher_setup')
+            profile.lesson_formats = formats
+            if link:  # blank keeps any link already saved
+                profile.default_zoom_link = link
+            profile.save(update_fields=['lesson_formats', 'default_zoom_link'])
+            if profile.teaches_online and not profile.default_zoom_link:
+                messages.warning(request, 'Saved. Add your online lesson link so students know where to join.')
+            else:
+                added = add_link_to_upcoming_online_lessons(request.user, profile.default_zoom_link) if link else 0
+                messages.success(
+                    request, 'Saved.' + (f' Link added to {added} upcoming online lesson{"s" if added != 1 else ""}.' if added else '')
+                )
+
+        elif action == 'use_requests':
+            settings, _ = TeacherAvailabilitySettings.objects.get_or_create(teacher=request.user)
+            settings.use_availability_calendar = False
+            settings.booking_method_confirmed = True
+            settings.save(update_fields=['use_availability_calendar', 'booking_method_confirmed'])
+            messages.success(request, 'Students will send you lesson requests. You can switch to a calendar at any time.')
+
+        return redirect('private_teaching:teacher_setup')
 
 
 # Cart Views
@@ -3325,11 +3391,10 @@ class BookWithTeacherView(StudentProfileCompletedMixin, StudentOnlyMixin, Templa
             is_active=True
         )
 
-        # Check if teacher has availability calendar enabled
-        context['calendar_enabled'] = (
-            hasattr(self.teacher, 'availability_settings') and
-            self.teacher.availability_settings.use_availability_calendar
-        )
+        # Book from the calendar only if it's on AND has times to book; a calendar
+        # switched on with no weekly times would leave students no way to book at all
+        from .setup import has_open_calendar
+        context['calendar_enabled'] = has_open_calendar(self.teacher)
 
         return context
 

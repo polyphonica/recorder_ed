@@ -159,6 +159,22 @@
 
             <div class="card bg-base-100 shadow-xl">
                 <div class="card-body">
+                    <h2 class="card-title">Setup {% if setup.complete %}<span class="badge badge-success">Ready</span>{% else %}<span class="badge badge-ghost">{{ setup.done }}/{{ setup.total }}</span>{% endif %}</h2>
+                    <ul class="text-sm space-y-2">
+                        {% for step in setup.steps %}
+                        <li class="flex gap-2">
+                            <span aria-hidden="true">{% if step.done %}<i class="fas fa-check-circle text-success"></i>{% elif step.waiting_on_admin %}<i class="fas fa-hourglass-half text-warning"></i>{% else %}<i class="far fa-circle text-base-content/40"></i>{% endif %}</span>
+                            <span>{{ step.title }}<span class="sr-only"> ({% if step.done %}done{% elif step.waiting_on_admin %}waiting for you{% else %}to do{% endif %})</span>
+                                {% if step.warning %}<span class="badge badge-warning badge-xs">{{ step.warning }}</span>{% endif %}</span>
+                        </li>
+                        {% endfor %}
+                    </ul>
+                    {% if profile.default_zoom_link %}<p class="text-xs text-base-content/60 break-all">Online link: {{ profile.default_zoom_link }}</p>{% endif %}
+                </div>
+            </div>
+
+            <div class="card bg-base-100 shadow-xl">
+                <div class="card-body">
                     <h2 class="card-title">Application</h2>
                     {% if application %}
                         <p class="text-sm">

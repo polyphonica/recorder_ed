@@ -283,6 +283,13 @@ class TeacherAvailabilitySettings(models.Model):
         help_text="Enable availability calendar (if False, uses old request system)"
     )
 
+    # Set when a teacher deliberately chooses lesson requests over the calendar
+    # during setup, so the setup checklist doesn't keep asking.
+    booking_method_confirmed = models.BooleanField(
+        default=False,
+        help_text="Teacher has chosen how students book (calendar or requests)"
+    )
+
     # Auto-approval
     auto_approve_bookings = models.BooleanField(
         default=True,

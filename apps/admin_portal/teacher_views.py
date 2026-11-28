@@ -15,6 +15,7 @@ from django.urls import reverse
 from django.utils import timezone
 from django.views.decorators.http import require_POST
 
+from apps.private_teaching.setup import setup_summary
 from apps.teacher_applications import standing
 from apps.teacher_applications.models import SuspensionRefund
 
@@ -131,6 +132,7 @@ def teacher_list(request):
             'upcoming_lessons': upcoming.get(teacher.id, 0),
             'live_listings': listings.get(teacher.id, 0),
             'earnings_month': month['total_revenue'],
+            'setup': setup_summary(teacher),
         })
 
     from apps.accounts.models import UserProfile
@@ -201,6 +203,7 @@ def teacher_detail(request, user_id):
         'standing_changes': teacher.standing_changes.select_related('changed_by')[:20],
         'refunds_to_process': SuspensionRefund.objects.filter(teacher=teacher, status=SuspensionRefund.TO_REFUND),
         'is_public': standing.public_teachers().filter(id=teacher.id).exists(),
+        'setup': setup_summary(teacher),
     }
     return render(request, 'admin_portal/teachers/detail.html', context)
 

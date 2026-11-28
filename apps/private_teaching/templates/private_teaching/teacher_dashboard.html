@@ -1,5 +1,5 @@
 {% extends 'base.html' %}
-{% load static %}
+{% load static teacher_setup_tags %}
 
 {% block title %}Teacher Dashboard - Private Teaching{% endblock %}
 
@@ -13,6 +13,8 @@
             </div>
         </div>
     </div>
+
+    {% teacher_setup_card %}
 
     <!-- Priority Actions -->
     <div class="card bg-base-100 shadow-lg mb-8">

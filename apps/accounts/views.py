@@ -220,6 +220,9 @@ def profile_setup_view(request):
             next_url = safe_next_url(request, request.session.pop('signup_next', None))
             if next_url:
                 return redirect(next_url)
+            if profile.is_teacher:
+                # New teachers carry on to the setup checklist (subjects, link, availability)
+                return redirect('private_teaching:teacher_setup')
             if profile.signup_source == 'playalongs':
                 # Verified in a different browser: still take them back to the library
                 return redirect('playalongs:library')
@@ -700,6 +703,8 @@ def teacher_signup_view(request, token):
                         user.profile.is_teacher = True
                         if application.phone and not user.profile.phone:
                             user.profile.phone = application.phone
+                        from apps.private_teaching.setup import lesson_formats_from_application
+                        user.profile.lesson_formats = lesson_formats_from_application(application)
                         user.profile.save()
 
                 except Exception as e:

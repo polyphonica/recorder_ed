@@ -163,31 +163,35 @@
         </div>
     </div>
 
-    <!-- Default Zoom Link -->
+    <!-- Default online lesson link -->
     <div class="card card-section shadow-xl mb-6">
         <div class="card-body">
-            <h2 class="card-title text-2xl mb-4">Default Zoom Link</h2>
-            <p class="text-base-content/70 mb-4">Set your default Zoom link that will be automatically applied to all online lessons</p>
+            <h2 class="card-title text-2xl mb-4">Default Online Lesson Link</h2>
+            <p class="text-base-content/70 mb-4">Your Zoom, Teams, Google Meet or similar link. It is added automatically to new online lessons.</p>
 
             <form method="post" action="{% url 'private_teaching:update_zoom_link' %}">
                 {% csrf_token %}
                 <div class="grid grid-cols-1 lg:grid-cols-3 gap-4 items-end">
                     <div class="form-control lg:col-span-2">
-                        <label class="label">
-                            <span class="label-text font-medium">Zoom Link URL</span>
+                        <label class="label" for="default-link">
+                            <span class="label-text font-medium">Meeting link</span>
                         </label>
-                        <input type="url" name="default_zoom_link"
+                        <input id="default-link" type="url" name="default_zoom_link"
                                value="{{ request.user.profile.default_zoom_link }}"
                                class="input input-bordered w-full"
-                               placeholder="https://us05web.zoom.us/j/...">
+                               placeholder="https://zoom.us/j/123456789">
                         <label class="label">
-                            <span class="label-text-alt">This link will be used for all new online lessons</span>
+                            <span class="label-text-alt">Used for all new online lessons</span>
+                        </label>
+                        <label class="label cursor-pointer justify-start gap-2">
+                            <input type="checkbox" name="apply_to_upcoming" value="1" class="checkbox checkbox-sm">
+                            <span class="label-text">Also add it to my upcoming online lessons that don't have a link yet</span>
                         </label>
                     </div>
 
                     <div class="form-control">
                         <button type="submit" class="btn btn-section-primary">
-                            <i class="fas fa-save mr-2"></i>Save Zoom Link
+                            <i class="fas fa-save mr-2"></i>Save Link
                         </button>
                     </div>
                 </div>

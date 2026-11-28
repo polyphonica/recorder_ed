@@ -150,8 +150,12 @@ class TeacherApplication(models.Model):
             # Refresh to ensure profile relationship is loaded
             self.user.refresh_from_db()
             if hasattr(self.user, 'profile'):
-                self.user.profile.is_teacher = True
-                self.user.profile.save()
+                profile = self.user.profile
+                profile.is_teacher = True
+                if not profile.lesson_formats:
+                    from apps.private_teaching.setup import lesson_formats_from_application
+                    profile.lesson_formats = lesson_formats_from_application(self)
+                profile.save()
 
     def reject(self, reviewed_by_user, reason=''):
         """

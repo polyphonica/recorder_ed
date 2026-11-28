@@ -1,0 +1,102 @@
+{% extends 'base.html' %}
+
+{% block title %}Set up your teaching - Private Teaching{% endblock %}
+
+{% block content %}
+<div class="container mx-auto px-4 py-8 max-w-3xl">
+    <div class="mb-6">
+        <h1 class="text-3xl font-bold mb-2">Set up your teaching</h1>
+        <p class="text-base-content/70">
+            {% if setup.complete %}
+                You're all set: students can find you and book lessons.
+            {% elif setup.teacher_complete %}
+                You've done your part. Students can book as soon as we've approved your profile.
+            {% else %}
+                A few things to do before students can book lessons with you. {{ setup.done }} of {{ setup.total }} done.
+            {% endif %}
+        </p>
+        <progress class="progress progress-primary w-full mt-3" value="{{ setup.done }}" max="{{ setup.total }}"
+                  aria-label="Setup progress: {{ setup.done }} of {{ setup.total }} done"></progress>
+    </div>
+
+    <ol class="space-y-4">
+        {% for step in setup.steps %}
+        <li class="card bg-base-100 shadow {% if not step.done and not step.waiting_on_admin %}border-l-4 border-primary{% endif %}">
+            <div class="card-body">
+                <div class="flex items-start gap-3">
+                    <span class="mt-1 text-xl" aria-hidden="true">
+                        {% if step.done %}<i class="fas fa-check-circle text-success"></i>
+                        {% elif step.waiting_on_admin %}<i class="fas fa-hourglass-half text-warning"></i>
+                        {% else %}<i class="far fa-circle text-base-content/40"></i>{% endif %}
+                    </span>
+                    <div class="flex-1">
+                        <h2 class="text-lg font-semibold">
+                            {{ step.title }}
+                            <span class="sr-only">({% if step.done %}done{% elif step.waiting_on_admin %}waiting for review{% else %}to do{% endif %})</span>
+                        </h2>
+                        {% if step.warning %}<span class="badge badge-warning badge-sm my-1">{{ step.warning }}</span>{% endif %}
+                        <p class="text-sm text-base-content/70">{{ step.detail }}</p>
+
+                        {% if step.key == 'format' and not step.done %}
+                        <form method="post" class="mt-3 space-y-3">
+                            {% csrf_token %}
+                            <input type="hidden" name="action" value="format">
+                            <fieldset>
+                                <legend class="label-text font-medium mb-1">I teach private lessons</legend>
+                                <div class="flex flex-wrap gap-4">
+                                    {% for value, label in format_choices %}
+                                    <label class="label cursor-pointer gap-2">
+                                        <input type="radio" name="lesson_formats" value="{{ value }}" class="radio radio-primary radio-sm"
+                                               {% if user.profile.lesson_formats == value %}checked{% endif %} required>
+                                        <span class="label-text">{{ label }}</span>
+                                    </label>
+                                    {% endfor %}
+                                </div>
+                            </fieldset>
+                            <div class="form-control">
+                                <label class="label" for="setup-link"><span class="label-text font-medium">Online lesson link (if you teach online)</span></label>
+                                <input id="setup-link" type="url" name="default_zoom_link" value="{{ user.profile.default_zoom_link }}"
+                                       placeholder="https://zoom.us/j/123456789" class="input input-bordered input-sm">
+                                <label class="label"><span class="label-text-alt">Zoom, Teams, Google Meet or similar. A personal meeting room you reuse works best.</span></label>
+                            </div>
+                            <button type="submit" class="btn btn-primary btn-sm">Save</button>
+                        </form>
+
+                        {% elif step.key == 'availability' and not step.done and not step.warning %}
+                        <div class="mt-3 flex flex-wrap gap-2">
+                            <a href="{{ step.url }}" class="btn btn-primary btn-sm">
+                                <i class="fas fa-calendar-alt mr-1" aria-hidden="true"></i>Set up my calendar
+                            </a>
+                            <form method="post">
+                                {% csrf_token %}
+                                <input type="hidden" name="action" value="use_requests">
+                                <button type="submit" class="btn btn-outline btn-sm">I'll take lesson requests</button>
+                            </form>
+                        </div>
+                        <p class="text-xs text-base-content/60 mt-2">With the calendar, switch it on and add the weekly times you're free; students then book those times directly.</p>
+
+                        {% elif step.url and step.action_label %}
+                        <a href="{{ step.url }}" class="btn {% if step.done %}btn-ghost{% else %}btn-primary{% endif %} btn-sm mt-3">{{ step.action_label }}</a>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+        </li>
+        {% endfor %}
+    </ol>
+
+    <div class="card bg-base-200 mt-6">
+        <div class="card-body">
+            <h2 class="text-lg font-semibold">Optional</h2>
+            <ul class="text-sm space-y-1">
+                <li><a href="{% url 'scheduling:teacher_availability' %}" class="link">Booking rules</a>: notice needed before a lesson, gaps between lessons, how far ahead students can book</li>
+                <li><a href="{% url 'private_teaching:teacher_settings' %}" class="link">Student limit and reminders</a>: how many students you take, and lesson reminder emails</li>
+            </ul>
+        </div>
+    </div>
+
+    <div class="mt-6 text-center">
+        <a href="{% url 'domain_selector' %}" class="btn btn-ghost btn-sm">Go to my dashboard</a>
+    </div>
+</div>
+{% endblock %}

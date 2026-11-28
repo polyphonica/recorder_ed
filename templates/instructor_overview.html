@@ -1,5 +1,5 @@
 {% extends 'base.html' %}
-{% load static %}
+{% load static teacher_setup_tags %}
 
 {% block title %}Instructor Overview - RECORDER-ED{% endblock %}
 
@@ -18,6 +18,8 @@
                 </a>
             </div>
         </div>
+
+        {% teacher_setup_card %}
 
         <!-- Tasks: today -->
         <div class="card bg-base-100 shadow-lg border-l-4 border-primary mb-6">

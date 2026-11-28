@@ -1,0 +1,17 @@
+{% if setup %}
+<div class="card bg-base-100 shadow-lg border-l-4 border-primary mb-6">
+    <div class="card-body">
+        <div class="flex flex-col md:flex-row md:items-center justify-between gap-3">
+            <div>
+                <h2 class="card-title"><i class="fas fa-clipboard-list text-primary mr-2" aria-hidden="true"></i>Set up your teaching: {{ setup.done }} of {{ setup.total }} done</h2>
+                <ul class="text-sm mt-1 space-y-0.5">
+                    {% for step in setup.steps %}{% if not step.done and not step.waiting_on_admin %}
+                    <li><i class="far fa-circle text-base-content/40 mr-1" aria-hidden="true"></i>{{ step.title }}{% if step.warning %} <span class="badge badge-warning badge-xs">{{ step.warning }}</span>{% endif %}</li>
+                    {% endif %}{% endfor %}
+                </ul>
+            </div>
+            <a href="{% url 'private_teaching:teacher_setup' %}" class="btn btn-primary btn-sm">Continue setup</a>
+        </div>
+    </div>
+</div>
+{% endif %}

@@ -26,6 +26,7 @@ urlpatterns = [
     path('teacher/settings/', views.TeacherSettingsView.as_view(), name='teacher_settings'),
     path('teacher/settings/reminders/', views.ReminderSettingsView.as_view(), name='reminder_settings'),
     path('teacher/settings/zoom-link/', views.UpdateZoomLinkView.as_view(), name='update_zoom_link'),
+    path('teacher/setup/', views.TeacherSetupView.as_view(), name='teacher_setup'),
     path('teacher/subjects/create/', views.SubjectCreateView.as_view(), name='subject_create'),
     path('teacher/subjects/<int:subject_id>/update/', views.SubjectUpdateView.as_view(), name='subject_update'),
     path('teacher/subjects/<int:subject_id>/delete/', views.SubjectDeleteView.as_view(), name='subject_delete'),

@@ -75,7 +75,27 @@ class UserProfile(models.Model):
     teaching_experience = models.TextField(blank=True, help_text="Teaching experience and qualifications (legacy)")
     specializations = models.TextField(blank=True, help_text="Musical specializations and expertise (legacy)")
 
-    default_zoom_link = models.URLField(blank=True, help_text="Default Zoom link for online lessons")
+    default_zoom_link = models.URLField(
+        blank=True, verbose_name='Default online lesson link',
+        help_text="Zoom, Teams, Google Meet or similar. Added to new online lessons automatically."
+    )
+
+    LESSON_FORMAT_ONLINE = 'online'
+    LESSON_FORMAT_IN_PERSON = 'in_person'
+    LESSON_FORMAT_BOTH = 'both'
+    LESSON_FORMAT_CHOICES = [
+        (LESSON_FORMAT_ONLINE, 'Online'),
+        (LESSON_FORMAT_IN_PERSON, 'In person'),
+        (LESSON_FORMAT_BOTH, 'Online and in person'),
+    ]
+    lesson_formats = models.CharField(
+        max_length=20, choices=LESSON_FORMAT_CHOICES, blank=True,
+        help_text="How this teacher gives private lessons. Blank = not chosen yet."
+    )
+
+    @property
+    def teaches_online(self):
+        return self.lesson_formats in (self.LESSON_FORMAT_ONLINE, self.LESSON_FORMAT_BOTH)
 
     # Private teaching capacity management
     max_private_students = models.PositiveIntegerField(
