@@ -277,9 +277,7 @@ class ExamRegistration(PayableModel):
 
     @property
     def has_results(self):
-        return self.status == self.RESULTS_RECEIVED and (
-            self.mark_achieved is not None or self.grade_achieved
-        )
+        return self.mark_achieved is not None or bool(self.grade_achieved)
 
 
 class ExamPiece(models.Model):

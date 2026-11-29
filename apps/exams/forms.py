@@ -268,7 +268,9 @@ class ExamResultsForm(forms.ModelForm):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         self._old_certificate = self.instance.certificate_file.name or None
-        self.fields['status'].initial = ExamRegistration.RESULTS_RECEIVED
+        # Entering results normally means they've arrived; an existing exam's
+        # own status would otherwise win over a field initial.
+        self.initial['status'] = ExamRegistration.RESULTS_RECEIVED
         self.fields['mark_total'].label = 'Out of'
         if self.instance.mark_total is None:
             self.initial['mark_total'] = self.instance.default_mark_total

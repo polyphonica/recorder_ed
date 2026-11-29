@@ -71,6 +71,22 @@ class ExamResultsTests(TestCase):
         response = self.client.get(self.results_url)
         self.assertEqual(response.context['form']['mark_total'].value(), 150)
 
+    def test_results_form_preselects_results_received_for_existing_exam(self):
+        self.client.force_login(self.teacher)
+        response = self.client.get(self.results_url)
+        self.assertEqual(response.context['form']['status'].value(), ExamRegistration.RESULTS_RECEIVED)
+
+    def test_teacher_list_shows_result(self):
+        self.post_results()
+        response = self.client.get(reverse('exams:exam_list'))
+        self.assertContains(response, '126/150')
+        self.assertContains(response, 'Merit')
+
+    def test_result_shown_even_if_status_left_unchanged(self):
+        self.post_results(status=ExamRegistration.REGISTERED)
+        self.exam.refresh_from_db()
+        self.assertTrue(self.exam.has_results)
+
     def test_mark_over_maximum_is_rejected(self):
         response = self.post_results(mark_total=100)
         self.assertEqual(response.status_code, 200)
