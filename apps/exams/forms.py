@@ -1,7 +1,18 @@
+import os
+
 from django import forms
 from django.forms import inlineformset_factory
 
 from .models import ExamBoard, ExamRegistration, ExamPiece
+
+CERTIFICATE_MAX_MB = 10
+# Extension -> the bytes such a file must start with
+CERTIFICATE_SIGNATURES = {
+    '.pdf': (b'%PDF',),
+    '.jpg': (b'\xff\xd8\xff',),
+    '.jpeg': (b'\xff\xd8\xff',),
+    '.png': (b'\x89PNG\r\n\x1a\n',),
+}
 
 
 class ExamRegistrationForm(forms.ModelForm):
@@ -218,7 +229,7 @@ class ExamResultsForm(forms.ModelForm):
         model = ExamRegistration
         fields = [
             'status', 'mark_achieved', 'mark_total', 'grade_achieved',
-            'examiner_comments', 'certificate_received_date'
+            'examiner_comments', 'certificate_received_date', 'certificate_file'
         ]
         widgets = {
             'status': forms.Select(attrs={'class': 'select select-bordered w-full'}),
@@ -241,10 +252,22 @@ class ExamResultsForm(forms.ModelForm):
                 'class': 'input input-bordered w-full',
                 'type': 'date'
             }),
+            # Plain FileInput: the clearable widget would try to link to the
+            # file's URL, which private storage doesn't have.
+            'certificate_file': forms.FileInput(attrs={
+                'class': 'file-input file-input-bordered w-full',
+                'accept': '.pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png',
+            }),
         }
+
+    remove_certificate = forms.BooleanField(
+        required=False, label='Remove the current certificate',
+        widget=forms.CheckboxInput(attrs={'class': 'checkbox checkbox-sm'}),
+    )
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
+        self._old_certificate = self.instance.certificate_file.name or None
         self.fields['status'].initial = ExamRegistration.RESULTS_RECEIVED
         self.fields['mark_total'].label = 'Out of'
         if self.instance.mark_total is None:
@@ -257,3 +280,29 @@ class ExamResultsForm(forms.ModelForm):
         if mark is not None and total and mark > total:
             self.add_error('mark_achieved', f'Mark cannot be more than the maximum ({total}).')
         return cleaned
+
+    def clean_certificate_file(self):
+        f = self.cleaned_data.get('certificate_file')
+        if not f or f.name == self._old_certificate:
+            return f  # nothing new uploaded
+        ext = os.path.splitext(f.name)[1].lower()
+        if ext not in CERTIFICATE_SIGNATURES:
+            raise forms.ValidationError('Upload the certificate as a PDF, JPEG or PNG.')
+        if f.size > CERTIFICATE_MAX_MB * 1024 * 1024:
+            raise forms.ValidationError(f'The file is too large (maximum {CERTIFICATE_MAX_MB} MB).')
+        head = f.read(8)
+        f.seek(0)
+        if not head.startswith(CERTIFICATE_SIGNATURES[ext]):
+            raise forms.ValidationError("That file doesn't look like a valid PDF, JPEG or PNG.")
+        return f
+
+    def save(self, commit=True):
+        exam = super().save(commit=False)
+        new_upload = exam.certificate_file.name != self._old_certificate
+        if self.cleaned_data.get('remove_certificate') and not new_upload:
+            exam.certificate_file = None
+        if commit:
+            exam.save()
+            if self._old_certificate and exam.certificate_file.name != self._old_certificate:
+                exam.certificate_file.storage.delete(self._old_certificate)
+        return exam

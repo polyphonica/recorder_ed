@@ -293,6 +293,13 @@
                                 <div class="font-semibold">{{ exam.certificate_received_date|date:"F j, Y" }}</div>
                             </div>
                         {% endif %}
+                        {% if exam.certificate_file %}
+                            <div>
+                                <a href="{% url 'exams:exam_certificate' exam.id %}" target="_blank" rel="noopener" class="btn btn-outline btn-sm">
+                                    <i class="fas fa-certificate mr-2"></i>View certificate
+                                </a>
+                            </div>
+                        {% endif %}
                     </div>
                 </div>
             </div>

@@ -1,10 +1,14 @@
 from django.db import models
 from django.contrib.auth import get_user_model
 from django.core.exceptions import ValidationError
+from django.db.models.signals import post_delete
+from django.dispatch import receiver
 from django.urls import reverse
+import os
 import uuid
 
 from apps.core.models import PayableModel
+from apps.practice.models import private_storage
 from simple_history.models import HistoricalRecords
 
 User = get_user_model()
@@ -50,6 +54,11 @@ class ExamBoard(models.Model):
 
     def __str__(self):
         return self.get_name_display()
+
+
+def certificate_upload_path(instance, filename):
+    ext = os.path.splitext(filename)[1].lower()[:6]
+    return f'exam_certificates/{instance.pk}/{uuid.uuid4()}{ext}'
 
 
 class ExamRegistration(PayableModel):
@@ -205,6 +214,12 @@ class ExamRegistration(PayableModel):
         blank=True,
         help_text="Date when certificate was received"
     )
+    certificate_file = models.FileField(
+        storage=private_storage,
+        upload_to=certificate_upload_path,
+        blank=True,
+        help_text="Scan or photo of the certificate (private: teacher, student and guardian only)"
+    )
     teacher_notes = models.TextField(
         blank=True,
         help_text="Private teacher notes about this exam"
@@ -314,3 +329,10 @@ class ExamPiece(models.Model):
 
     def __str__(self):
         return f"Piece {self.piece_number}: {self.title} by {self.composer}"
+
+
+@receiver(post_delete, sender=ExamRegistration)
+def delete_certificate_file(sender, instance, **kwargs):
+    if instance.certificate_file:
+        instance.certificate_file.delete(save=False)
+

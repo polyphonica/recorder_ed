@@ -5,7 +5,10 @@ from django.urls import reverse
 from django.utils import timezone
 from django.db import transaction
 from django.db.models import Q
-from django.http import HttpResponse
+import mimetypes
+
+from django.conf import settings
+from django.http import FileResponse, Http404, HttpResponse
 from django.template.loader import render_to_string
 
 from apps.core.views import BaseCheckoutSuccessView, BaseCheckoutCancelView, UserFilterMixin
@@ -298,7 +301,7 @@ class ExamResultsUpdateView(PrivateTeachingLoginRequiredMixin, TeacherProfileCom
 
     def post(self, request, pk):
         exam = get_object_or_404(ExamRegistration, pk=pk, teacher=request.user)
-        form = ExamResultsForm(request.POST, instance=exam)
+        form = ExamResultsForm(request.POST, request.FILES, instance=exam)
 
         if form.is_valid():
             exam = form.save()
@@ -307,6 +310,36 @@ class ExamResultsUpdateView(PrivateTeachingLoginRequiredMixin, TeacherProfileCom
             return redirect('exams:exam_detail', pk=exam.id)
 
         return render(request, self.template_name, {'exam': exam, 'form': form})
+
+
+class ExamCertificateView(PrivateTeachingLoginRequiredMixin, View):
+    """Serve the uploaded certificate to the teacher, student or guardian only."""
+
+    def get(self, request, pk):
+        exam = get_object_or_404(ExamRegistration.objects.select_related('child_profile'), pk=pk)
+        allowed = (
+            request.user == exam.teacher
+            or request.user == exam.student
+            or (exam.child_profile and request.user == exam.child_profile.guardian)
+        )
+        if not allowed or not exam.certificate_file:
+            raise Http404
+
+        name = exam.certificate_file.name
+        content_type = mimetypes.guess_type(name)[0] or 'application/octet-stream'
+        if settings.PRIVATE_MEDIA_X_ACCEL:
+            response = HttpResponse(content_type=content_type)
+            response['X-Accel-Redirect'] = '/protected/' + name
+        else:
+            try:
+                response = FileResponse(exam.certificate_file.open('rb'), content_type=content_type)
+            except FileNotFoundError:
+                raise Http404
+        ext = mimetypes.guess_extension(content_type) or ''
+        response['Content-Disposition'] = f'inline; filename="exam-certificate{ext}"'
+        response['Cache-Control'] = 'private, no-store'
+        response['X-Content-Type-Options'] = 'nosniff'
+        return response
 
 
 class ExamProgrammePDFView(PrivateTeachingLoginRequiredMixin, View):

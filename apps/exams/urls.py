@@ -13,6 +13,7 @@ urlpatterns = [
     path('exams/<uuid:pk>/delete/', views.ExamRegistrationDeleteView.as_view(), name='exam_delete'),
     path('exams/<uuid:pk>/results/', views.ExamResultsUpdateView.as_view(), name='exam_results'),
     path('exams/<uuid:pk>/pdf/', views.ExamProgrammePDFView.as_view(), name='exam_pdf'),
+    path('exams/<uuid:pk>/certificate/', views.ExamCertificateView.as_view(), name='exam_certificate'),
 
     # Student exam views
     path('my-exams/', views.StudentExamListView.as_view(), name='student_exams'),

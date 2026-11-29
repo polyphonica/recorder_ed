@@ -15,7 +15,7 @@
         <p class="text-base-content/70">{{ exam.student_name }} - {{ exam.display_name }}</p>
     </div>
 
-    <form method="post" class="space-y-6">
+    <form method="post" enctype="multipart/form-data" class="space-y-6">
         {% csrf_token %}
 
         <div class="card bg-base-100 shadow-xl">
@@ -84,6 +84,28 @@
                         <label class="label"><span class="label-text-alt">When the certificate was received</span></label>
                         {% if form.certificate_received_date.errors %}
                             <label class="label"><span class="label-text-alt text-error">{{ form.certificate_received_date.errors.0 }}</span></label>
+                        {% endif %}
+                    </div>
+
+                    <div class="form-control">
+                        <label class="label">
+                            <span class="label-text font-semibold">Certificate</span>
+                        </label>
+                        {% if exam.certificate_file %}
+                            <div class="flex flex-wrap items-center gap-4 mb-2">
+                                <a href="{% url 'exams:exam_certificate' exam.id %}" target="_blank" rel="noopener" class="link link-primary">
+                                    <i class="fas fa-file-alt mr-1"></i>View current certificate
+                                </a>
+                                <label class="label cursor-pointer gap-2">
+                                    {{ form.remove_certificate }}
+                                    <span class="label-text">Remove it</span>
+                                </label>
+                            </div>
+                        {% endif %}
+                        {{ form.certificate_file }}
+                        <label class="label"><span class="label-text-alt">{% if exam.certificate_file %}Choose a file to replace it. {% endif %}PDF, JPEG or PNG, up to 10 MB. Only you, the student and their parent/guardian can see it.</span></label>
+                        {% if form.certificate_file.errors %}
+                            <label class="label"><span class="label-text-alt text-error">{{ form.certificate_file.errors.0 }}</span></label>
                         {% endif %}
                     </div>
                 </div>
