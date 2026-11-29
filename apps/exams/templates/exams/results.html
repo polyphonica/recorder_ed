@@ -40,10 +40,17 @@
                             <label class="label">
                                 <span class="label-text font-semibold">Mark Achieved</span>
                             </label>
-                            {{ form.mark_achieved }}
-                            <label class="label"><span class="label-text-alt">Out of 100</span></label>
+                            <div class="flex items-center gap-2">
+                                {{ form.mark_achieved }}
+                                <span class="whitespace-nowrap">out of</span>
+                                {{ form.mark_total }}
+                            </div>
+                            <label class="label"><span class="label-text-alt">ABRSM practical grades are marked out of 150; theory and most other exams out of 100</span></label>
                             {% if form.mark_achieved.errors %}
                                 <label class="label"><span class="label-text-alt text-error">{{ form.mark_achieved.errors.0 }}</span></label>
+                            {% endif %}
+                            {% if form.mark_total.errors %}
+                                <label class="label"><span class="label-text-alt text-error">{{ form.mark_total.errors.0 }}</span></label>
                             {% endif %}
                         </div>
 

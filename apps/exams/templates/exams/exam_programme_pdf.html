@@ -354,7 +354,7 @@
             <h2>Exam Results</h2>
             <div class="result-grade {{ exam.grade_achieved }}">{{ exam.get_grade_achieved_display }}</div>
             {% if exam.mark_achieved %}
-                <p>Mark: <strong>{{ exam.mark_achieved }} / 100</strong></p>
+                <p>Mark: <strong>{{ exam.mark_achieved }} / {{ exam.max_mark }}</strong></p>
             {% endif %}
             {% if exam.examiner_comments %}
                 <div class="tech-item" style="margin-top: 8pt;">

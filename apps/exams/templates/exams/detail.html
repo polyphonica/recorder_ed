@@ -120,7 +120,7 @@
                 {% endif %}
             </div>
             <div class="stat-desc">
-                {% if exam.mark_achieved %}{{ exam.mark_achieved }}/100{% endif %}
+                {% if exam.mark_achieved %}{{ exam.mark_achieved }}/{{ exam.max_mark }}{% endif %}
             </div>
         </div>
     </div>
@@ -278,7 +278,7 @@
                         {% if exam.mark_achieved %}
                             <div>
                                 <div class="text-sm text-base-content/70">Mark</div>
-                                <div class="font-semibold">{{ exam.mark_achieved }} / 100</div>
+                                <div class="font-semibold">{{ exam.mark_achieved }} / {{ exam.max_mark }}</div>
                             </div>
                         {% endif %}
                         {% if exam.examiner_comments %}

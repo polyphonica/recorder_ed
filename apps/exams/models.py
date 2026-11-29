@@ -185,6 +185,11 @@ class ExamRegistration(PayableModel):
         blank=True,
         help_text="Numerical mark achieved"
     )
+    mark_total = models.PositiveIntegerField(
+        null=True,
+        blank=True,
+        help_text="Maximum mark available (e.g. 150 for ABRSM practical grades)"
+    )
     grade_achieved = models.CharField(
         max_length=20,
         choices=GRADE_ACHIEVED_CHOICES,
@@ -240,6 +245,20 @@ class ExamRegistration(PayableModel):
     @property
     def display_name(self):
         return f"{self.exam_board} {self.get_grade_type_display()} Grade {self.grade_level}"
+
+    @property
+    def default_mark_total(self):
+        """Usual maximum mark for this board and grade type."""
+        board = getattr(self, 'exam_board', None)
+        if board is not None and board.name == ExamBoard.ABRSM \
+                and self.grade_type in (self.PRACTICAL, self.PERFORMANCE):
+            return 150
+        return 100
+
+    @property
+    def max_mark(self):
+        """Maximum mark to show alongside mark_achieved."""
+        return self.mark_total or self.default_mark_total
 
     @property
     def has_results(self):

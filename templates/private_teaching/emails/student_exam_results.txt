@@ -12,7 +12,7 @@ Teacher: {{ exam.teacher.get_full_name }}
 {% if has_results %}
 RESULTS:
 {% if exam.grade_achieved %}Grade: {{ exam.get_grade_achieved_display|upper }}{% endif %}
-{% if exam.mark_achieved %}Mark: {{ exam.mark_achieved }}/100{% endif %}
+{% if exam.mark_achieved %}Mark: {{ exam.mark_achieved }}/{{ exam.max_mark }}{% endif %}
 
 {% if exam.examiner_comments %}EXAMINER COMMENTS:
 {{ exam.examiner_comments }}

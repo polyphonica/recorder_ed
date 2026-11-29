@@ -217,7 +217,7 @@ class ExamResultsForm(forms.ModelForm):
     class Meta:
         model = ExamRegistration
         fields = [
-            'status', 'mark_achieved', 'grade_achieved',
+            'status', 'mark_achieved', 'mark_total', 'grade_achieved',
             'examiner_comments', 'certificate_received_date'
         ]
         widgets = {
@@ -225,8 +225,11 @@ class ExamResultsForm(forms.ModelForm):
             'mark_achieved': forms.NumberInput(attrs={
                 'class': 'input input-bordered w-full',
                 'min': '0',
-                'max': '100',
-                'placeholder': 'e.g., 85'
+                'placeholder': 'e.g., 126'
+            }),
+            'mark_total': forms.NumberInput(attrs={
+                'class': 'input input-bordered w-full',
+                'min': '1',
             }),
             'grade_achieved': forms.Select(attrs={'class': 'select select-bordered w-full'}),
             'examiner_comments': forms.Textarea(attrs={
@@ -243,3 +246,14 @@ class ExamResultsForm(forms.ModelForm):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         self.fields['status'].initial = ExamRegistration.RESULTS_RECEIVED
+        self.fields['mark_total'].label = 'Out of'
+        if self.instance.mark_total is None:
+            self.initial['mark_total'] = self.instance.default_mark_total
+
+    def clean(self):
+        cleaned = super().clean()
+        mark = cleaned.get('mark_achieved')
+        total = cleaned.get('mark_total')
+        if mark is not None and total and mark > total:
+            self.add_error('mark_achieved', f'Mark cannot be more than the maximum ({total}).')
+        return cleaned

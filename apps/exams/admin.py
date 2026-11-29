@@ -49,7 +49,7 @@ class ExamRegistrationAdmin(SimpleHistoryAdmin):
             'classes': ('collapse',)
         }),
         ('Status & Results', {
-            'fields': ('status', 'mark_achieved', 'grade_achieved',
+            'fields': ('status', 'mark_achieved', 'mark_total', 'grade_achieved',
                       'examiner_comments', 'certificate_received_date')
         }),
         ('Payment', {

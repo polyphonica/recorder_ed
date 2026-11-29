@@ -131,7 +131,7 @@
                                                 {{ exam.get_grade_achieved_display }}
                                             </span>
                                             {% if exam.mark_achieved %}
-                                                <div class="text-sm text-base-content/70">{{ exam.mark_achieved }}/100</div>
+                                                <div class="text-sm text-base-content/70">{{ exam.mark_achieved }}/{{ exam.max_mark }}</div>
                                             {% endif %}
                                         {% else %}
                                             <span class="text-base-content/50">-</span>
