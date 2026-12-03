@@ -201,7 +201,7 @@
 
         <!-- Phrases -->
         {% if phrases %}
-        <div class="card bg-base-200 shadow mb-6">
+        <div class="card bg-base-200 shadow mb-6" x-data="phraseCheck()" @keydown.escape.window="stop()">
             <div class="card-body">
                 <h2 class="card-title">Phrase starts</h2>
                 <p class="text-sm text-base-content/60">
@@ -212,6 +212,32 @@
                     To change them, move the "P" marks in Sibelius and upload the MusicXML again: pupils keep their progress.
                     {% endif %}
                 </p>
+                {% if listen_parts %}
+                <div class="bg-base-100 rounded-box p-3 mt-2 text-sm flex flex-wrap items-center gap-x-6 gap-y-2">
+                    <span class="font-medium"><i class="fas fa-headphones mr-1"></i>Check by ear</span>
+                    <label class="flex items-center gap-2 cursor-pointer">
+                        <span>Start</span>
+                        <select class="select select-bordered select-xs" x-model.number="lead">
+                            <option value="0">exactly at the phrase</option>
+                            <option value="2">2 seconds before</option>
+                        </select>
+                    </label>
+                    <template x-for="(part, i) in parts" :key="i">
+                        <label class="flex items-center gap-1 cursor-pointer">
+                            <input type="checkbox" class="checkbox checkbox-xs" x-model="part.on" @change="applyMutes()">
+                            <span x-text="part.name"></span>
+                        </label>
+                    </template>
+                    <button type="button" class="btn btn-ghost btn-xs" x-show="playing !== null" @click="stop()">
+                        <i class="fas fa-stop mr-1"></i>Stop
+                    </button>
+                    <span class="text-base-content/60" x-show="loading"><span class="loading loading-spinner loading-xs mr-1"></span>Loading the audio…</span>
+                    <span class="text-error" x-show="error" x-text="error"></span>
+                </div>
+                <p class="text-xs text-base-content/60 mt-1">
+                    With "exactly at the phrase", the first note you hear should be the first note of the phrase.
+                </p>
+                {% endif %}
                 <div class="overflow-x-auto mt-2">
                     <table class="table table-sm">
                         <thead><tr><th>Score bar</th><th>Beat</th><th>Played at</th></tr></thead>
@@ -220,7 +246,10 @@
                             <tr>
                                 <td>{{ ph.written }}</td>
                                 <td>{{ ph.beat }}</td>
-                                <td><div class="mt-occurrences text-sm">{% for occ in ph.occurrences %}<span>bar {{ occ.bar }} · {{ occ.time|mmss }}</span>{% endfor %}</div></td>
+                                <td><div class="mt-occurrences text-sm">{% for occ in ph.occurrences %}{% if listen_parts %}<button type="button" class="btn btn-xs" :class="playing === '{{ forloop.parentloop.counter }}-{{ forloop.counter }}' ? 'btn-primary' : 'btn-ghost'"
+                                    @click="play('{{ forloop.parentloop.counter }}-{{ forloop.counter }}', {{ occ.time|stringformat:'.4f' }})" title="Play from here">
+                                    <i class="fas" :class="playing === '{{ forloop.parentloop.counter }}-{{ forloop.counter }}' ? 'fa-volume-up' : 'fa-play'"></i>
+                                    bar {{ occ.bar }} · {{ occ.time|mmss }}</button>{% else %}<span>bar {{ occ.bar }} · {{ occ.time|mmss }}</span>{% endif %}{% endfor %}</div></td>
                             </tr>
                             {% endfor %}
                         </tbody>
@@ -267,4 +296,83 @@
         {% endif %}
     </div>
 </div>
+{% endblock %}
+
+{% block extra_js %}
+{{ listen_parts|json_script:"mt-listen-parts" }}
+<script>
+function phraseCheck() {
+    const offset = {{ audio_offset|stringformat:'.4f' }};
+    const sources = JSON.parse(document.getElementById('mt-listen-parts').textContent);
+    return {
+        parts: sources.map(p => ({ ...p, on: true })),
+        lead: 0,
+        playing: null,
+        error: '',
+        audios: null,
+        audioReady: null,
+        loading: false,
+        // Each part is downloaded once and played from memory, so seeking
+        // works even where the server doesn't answer range requests.
+        ensureAudio() {
+            if (!this.audioReady) this.audioReady = this.loadAudio();
+            return this.audioReady;
+        },
+        async loadAudio() {
+            {
+                this.loading = true;
+                try {
+                    const blobs = await Promise.all(this.parts.map(async p => {
+                        const r = await fetch(p.url, { credentials: 'same-origin' });
+                        if (!r.ok) throw new Error(r.status);
+                        return URL.createObjectURL(await r.blob());
+                    }));
+                    this.audios = blobs.map(url => {
+                        const a = new Audio(url);
+                        a.preload = 'auto';
+                        a.addEventListener('ended', () => this.stop());
+                        return a;
+                    });
+                } catch (e) {
+                    this.audioReady = null;   // let the next click try again
+                    throw e;
+                } finally {
+                    this.loading = false;
+                }
+            }
+            return this.audios;
+        },
+        applyMutes() {
+            if (this.audios) this.audios.forEach((a, i) => { a.muted = !this.parts[i].on; });
+        },
+        async play(key, time) {
+            this.error = '';
+            this.playing = key;
+            const start = Math.max(0, time + offset - this.lead);
+            try {
+                const audios = await this.ensureAudio();
+                if (this.playing !== key) return;
+                audios.forEach(a => a.pause());
+                this.applyMutes();
+                // Seek every part first, then start them together
+                await Promise.all(audios.map(a => new Promise((resolve, reject) => {
+                    const done = () => { a.removeEventListener('seeked', done); resolve(); };
+                    a.addEventListener('seeked', done);
+                    a.addEventListener('error', () => reject(new Error('load')), { once: true });
+                    a.currentTime = start;
+                })));
+                if (this.playing !== key) return;
+                await Promise.all(audios.map(a => a.play()));
+            } catch (e) {
+                this.error = "The audio couldn't be played. Reload the page and try again.";
+                this.stop();
+            }
+        },
+        stop() {
+            if (this.audios) this.audios.forEach(a => a.pause());
+            this.playing = null;
+        },
+    };
+}
+</script>
 {% endblock %}

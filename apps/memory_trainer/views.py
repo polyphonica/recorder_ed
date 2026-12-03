@@ -103,6 +103,13 @@ class PieceDetailView(TeacherProfileCompletedMixin, View):
             'part_form': part_form or MemoryPartForm(piece=piece),
             'landmark_form': landmark_form or (LandmarkNamesForm(piece=piece) if structure else None),
             'phrases': structure.get('phrases', []),
+            # For "Play from here": the score times plus the click offset
+            # give the time in the part audio.
+            'listen_parts': [
+                {'name': p.name, 'role': p.role, 'url': p.audio_file.url}
+                for p in parts if p.status == MemoryPart.Status.READY and p.audio_file
+            ] if structure else [],
+            'audio_offset': (report.get('click_offset_ms') or 0) / 1000,
             'bars': structure.get('bars', []),
             'processing': piece.status == MemoryPiece.Status.PROCESSING
             or any(p.status == MemoryPart.Status.PROCESSING for p in parts),
