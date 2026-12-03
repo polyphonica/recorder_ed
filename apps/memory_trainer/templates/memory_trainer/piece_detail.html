@@ -1,0 +1,270 @@
+{% extends 'base.html' %}
+{% load memory_trainer_tags %}
+
+{% block title %}{{ piece.title }} – Memory Trainer{% endblock %}
+
+{% block extra_head %}
+{% if processing %}<meta http-equiv="refresh" content="4">{% endif %}
+<style>
+    .mt-occurrences { display: flex; flex-wrap: wrap; gap: 0.25rem 0.75rem; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="section-private-teaching min-h-screen bg-base-100">
+    <div class="container mx-auto px-4 py-8 max-w-5xl">
+
+        <a href="{% url 'memory_trainer:piece_list' %}" class="btn btn-ghost btn-sm mb-3">
+            <i class="fas fa-arrow-left mr-2"></i>My Pieces
+        </a>
+
+        <!-- Header -->
+        <div class="flex flex-wrap items-start justify-between gap-4 mb-6">
+            <div>
+                <h1 class="text-3xl font-bold">{{ piece.title }}</h1>
+                <div class="flex flex-wrap items-center gap-2 mt-1">
+                    {% if piece.composer %}<span class="text-base-content/60">{{ piece.composer.name }}</span>{% endif %}
+                    {% include 'memory_trainer/includes/status_badge.html' %}
+                    {% if piece.last_section_first %}<span class="badge badge-ghost">Last section first</span>{% endif %}
+                </div>
+            </div>
+            <div class="flex flex-wrap gap-2">
+                <a href="{% url 'memory_trainer:piece_edit' piece.pk %}" class="btn btn-outline btn-sm">
+                    <i class="fas fa-pen mr-2"></i>Edit
+                </a>
+                <form method="post" action="{% url 'memory_trainer:piece_reimport' piece.pk %}">
+                    {% csrf_token %}
+                    <button type="submit" class="btn btn-outline btn-sm" {% if processing %}disabled{% endif %}>
+                        <i class="fas fa-rotate mr-2"></i>Check again
+                    </button>
+                </form>
+                <a href="{% url 'memory_trainer:piece_delete' piece.pk %}" class="btn btn-ghost btn-sm text-error">
+                    <i class="fas fa-trash"></i>
+                </a>
+            </div>
+        </div>
+
+        {% if processing %}
+        <div class="alert alert-info mb-4">
+            <span class="loading loading-spinner loading-sm"></span>
+            <span>Processing the files. This page updates by itself.</span>
+        </div>
+        {% endif %}
+
+        {% if report.errors %}
+        <div class="alert alert-error mb-4">
+            <i class="fas fa-circle-exclamation"></i>
+            <div>
+                <p class="font-medium">This piece can't be used yet:</p>
+                <ul class="list-disc ml-5 mt-1 space-y-1">
+                    {% for error in report.errors %}<li>{{ error }}</li>{% endfor %}
+                </ul>
+                {% if piece.structure %}<p class="text-sm mt-2">Pupils keep using the last version that worked until this is fixed.</p>{% endif %}
+            </div>
+        </div>
+        {% endif %}
+
+        {% if report.missing_parts and not report.errors and not processing %}
+        <div class="alert alert-warning mb-4">
+            <i class="fas fa-music"></i>
+            <span>Nearly there: add {{ report.missing_parts|join:" and " }} below.</span>
+        </div>
+        {% endif %}
+
+        {% if report.warnings %}
+        <div class="alert alert-warning mb-4">
+            <i class="fas fa-triangle-exclamation"></i>
+            <ul class="list-disc ml-5 space-y-1 text-sm">
+                {% for warning in report.warnings %}<li>{{ warning }}</li>{% endfor %}
+            </ul>
+        </div>
+        {% endif %}
+
+        <!-- What the import found -->
+        {% if report.played_bars %}
+        <div class="stats stats-vertical lg:stats-horizontal shadow bg-base-200 w-full mb-6">
+            <div class="stat">
+                <div class="stat-title">Bars</div>
+                <div class="stat-value text-2xl">{{ report.played_bars }}</div>
+                <div class="stat-desc">played ({{ report.written_bars }} written)</div>
+            </div>
+            <div class="stat">
+                <div class="stat-title">Length</div>
+                <div class="stat-value text-2xl">{{ report.duration|mmss }}</div>
+                <div class="stat-desc">{{ report.tempo_start|floatformat:"-1" }} crotchets a minute{% if report.tempo_changes %}, {{ report.tempo_changes }} tempo change{{ report.tempo_changes|pluralize }}{% endif %}</div>
+            </div>
+            <div class="stat">
+                <div class="stat-title">Landmarks</div>
+                <div class="stat-value text-2xl">{{ piece.structure.landmarks|length|default:"0" }}</div>
+                <div class="stat-desc">{{ report.rehearsal_marks }} rehearsal mark{{ report.rehearsal_marks|pluralize }}, {{ report.phrase_marks }} "P" mark{{ report.phrase_marks|pluralize }}</div>
+            </div>
+            <div class="stat">
+                <div class="stat-title">Pupil's part</div>
+                <div class="stat-value text-lg">{{ report.pupil_part|default:"—" }}</div>
+                <div class="stat-desc">{% if report.note_check %}{{ report.note_check.bars|add:0 }} bars checked against the MIDI{% endif %}{% if report.click_part %}<br>Click: {{ report.click_part }}{% endif %}</div>
+            </div>
+        </div>
+        {% if report.time_signatures|length > 1 %}
+        <p class="text-sm text-base-content/60 mb-6">
+            Time signatures:
+            {% for ts in report.time_signatures %}{{ ts.time }} from bar {{ ts.bar }}{% if not forloop.last %}, {% endif %}{% endfor %}
+            (bars counted in the order they are played).
+        </p>
+        {% endif %}
+        {% endif %}
+
+        <!-- Parts -->
+        <div id="parts" class="card bg-base-200 shadow mb-6">
+            <div class="card-body">
+                <h2 class="card-title">Part audio</h2>
+                <p class="text-sm text-base-content/60">One file per part, exported from Sibelius in one go. Exactly one is the pupil's part; the Wood Block is the click.</p>
+                {% if parts %}
+                <div class="overflow-x-auto mt-2">
+                    <table class="table table-sm">
+                        <thead><tr><th>Part</th><th>Role</th><th>Status</th><th>Listen</th><th></th></tr></thead>
+                        <tbody>
+                            {% for part in parts %}
+                            <tr>
+                                <td class="font-medium">{{ part.name }}</td>
+                                <td>{{ part.get_role_display }}</td>
+                                <td>
+                                    {% if part.status == 'ready' %}<span class="badge badge-success badge-sm">{{ part.duration|mmss }}</span>
+                                    {% elif part.status == 'processing' %}<span class="badge badge-info badge-sm">Processing…</span>
+                                    {% else %}<span class="badge badge-error badge-sm">Failed</span>
+                                        <div class="text-xs text-error mt-1">{{ part.failure_reason }}</div>{% endif %}
+                                </td>
+                                <td>
+                                    {% if part.status == 'ready' and part.audio_file %}
+                                    <audio controls preload="none" src="{{ part.audio_file.url }}" style="height:2rem;max-width:16rem;"></audio>
+                                    {% endif %}
+                                </td>
+                                <td class="text-right whitespace-nowrap">
+                                    <a href="{% url 'memory_trainer:part_edit' piece.pk part.pk %}" class="btn btn-ghost btn-xs">Edit</a>
+                                    <form method="post" action="{% url 'memory_trainer:part_delete' piece.pk part.pk %}" class="inline"
+                                          x-data @submit="if (!window.confirm('Remove {{ part.name|escapejs }}?')) $event.preventDefault()">
+                                        {% csrf_token %}
+                                        <button type="submit" class="btn btn-ghost btn-xs text-error">Remove</button>
+                                    </form>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                {% endif %}
+
+                <div class="divider my-2"></div>
+                <h3 class="font-semibold">Add a part</h3>
+                {% include 'memory_trainer/includes/part_form_fields.html' with form=part_form part=None %}
+            </div>
+        </div>
+
+        <!-- Landmarks -->
+        {% if landmark_form %}
+        <div id="landmarks" class="card bg-base-200 shadow mb-6">
+            <div class="card-body">
+                <h2 class="card-title">Landmarks</h2>
+                <p class="text-sm text-base-content/60">
+                    Places pupils learn to start from: each rehearsal mark, and each "P" phrase start.
+                    Pupils see these names, never bar numbers, so give them musical names if you like (for example "Theme returns").
+                </p>
+                <form method="post" action="{% url 'memory_trainer:landmark_names' piece.pk %}">
+                    {% csrf_token %}
+                    <div class="overflow-x-auto mt-2">
+                        <table class="table table-sm">
+                            <thead><tr><th>Name pupils see</th><th>Type</th><th>Score bar</th><th>Played at</th></tr></thead>
+                            <tbody>
+                                {% for lm in landmark_form.landmarks %}
+                                <tr>
+                                    <td style="min-width:12rem;">{% with field=landmark_form|getfield:lm.field %}{{ field }}{% endwith %}</td>
+                                    <td>{% if lm.kind == 'section' %}<span class="badge badge-ghost badge-sm">Section</span>{% else %}<span class="badge badge-ghost badge-sm">Phrase</span>{% endif %}</td>
+                                    <td class="whitespace-nowrap">{{ lm.written }}{% if lm.beat_q %}, beat {{ lm.beat }}{% endif %}</td>
+                                    <td>
+                                        <div class="mt-occurrences text-sm">
+                                            {% for occ in lm.occurrences %}
+                                            <span title="Played bar {{ occ.bar }}">{{ lm.name|pass_label:occ.pass }} · {{ occ.time|mmss }}</span>
+                                            {% endfor %}
+                                        </div>
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                    <div class="flex justify-end mt-3">
+                        <button type="submit" class="btn btn-primary btn-sm">Save names</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+        {% endif %}
+
+        <!-- Phrases -->
+        {% if phrases %}
+        <div class="card bg-base-200 shadow mb-6">
+            <div class="card-body">
+                <h2 class="card-title">Phrase starts</h2>
+                <p class="text-sm text-base-content/60">
+                    {% if report.phrase_fallback %}
+                    No "P" marks were found, so gaps use rehearsal marks and every 2 bars.
+                    {% else %}
+                    Gaps always end at one of these, so the audio comes back in at the start of a phrase.
+                    To change them, move the "P" marks in Sibelius and upload the MusicXML again: pupils keep their progress.
+                    {% endif %}
+                </p>
+                <div class="overflow-x-auto mt-2">
+                    <table class="table table-sm">
+                        <thead><tr><th>Score bar</th><th>Beat</th><th>Played at</th></tr></thead>
+                        <tbody>
+                            {% for ph in phrases %}
+                            <tr>
+                                <td>{{ ph.written }}</td>
+                                <td>{{ ph.beat }}</td>
+                                <td><div class="mt-occurrences text-sm">{% for occ in ph.occurrences %}<span>bar {{ occ.bar }} · {{ occ.time|mmss }}</span>{% endfor %}</div></td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+        {% endif %}
+
+        <!-- Bar map (teacher only) -->
+        {% if bars %}
+        <div class="collapse collapse-arrow bg-base-200 shadow mb-6">
+            <input type="checkbox">
+            <div class="collapse-title font-semibold">Bar map ({{ bars|length }} bars in played order)</div>
+            <div class="collapse-content">
+                <p class="text-sm text-base-content/60 mb-2">For checking only. Pupils never see bar numbers.</p>
+                <div class="overflow-x-auto max-h-96 overflow-y-auto">
+                    <table class="table table-sm table-zebra">
+                        <thead><tr><th>Played bar</th><th>Score bar</th><th>Time signature</th><th>Starts at</th><th>Length</th></tr></thead>
+                        <tbody>
+                            {% for bar in bars %}
+                            <tr>
+                                <td>{{ bar.n }}</td>
+                                <td>{{ bar.written }}{% if bar.pass > 1 %} <span class="text-base-content/50">({{ bar.pass|ordinal_time }})</span>{% endif %}</td>
+                                <td>{{ bar.time }}</td>
+                                <td>{{ bar.start|mmss }}</td>
+                                <td>{{ bar.dur|floatformat:2 }} s</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+        {% endif %}
+
+        {% if piece.notes %}
+        <div class="card bg-base-200 shadow mb-6">
+            <div class="card-body">
+                <h2 class="card-title text-base"><i class="fas fa-eye-slash mr-1 text-base-content/50"></i>Your notes</h2>
+                <p class="whitespace-pre-line text-sm">{{ piece.notes }}</p>
+            </div>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

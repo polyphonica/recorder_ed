@@ -1,0 +1,14 @@
+{% autoescape off %}Subject: Memory Trainer: "{{ piece.title }}" needs attention
+
+Hello {{ teacher.get_full_name|default:teacher.username }},
+
+"{{ piece.title }}" couldn't be set up for the Memory Trainer:
+{% for error in errors %}
+- {{ error }}{% endfor %}
+
+See the details and upload corrected files here:
+{{ piece_url }}
+
+Best regards,
+The {{ site_name }} Team
+{% endautoescape %}

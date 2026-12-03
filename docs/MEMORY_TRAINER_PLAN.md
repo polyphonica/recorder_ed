@@ -1,6 +1,6 @@
 # Memory Trainer: Build Plan (Phase 1)
 
-**Status:** Agreed; milestone 1 (player spike) done · **Date:** 2026-12-02 · **App:** new `apps/memory_trainer`
+**Status:** Agreed; milestones 1 (player spike) and 2 (import + teacher pages) done · **Date:** 2026-12-02 · **App:** new `apps/memory_trainer`
 
 Product brief (aims, stages, requirements R1–R32, decisions): https://claude.ai/artifact/FVGnGQnNzGNRWB8qaR8iFf
 This plan covers *how* to build phase 1. Requirement numbers (R…) refer to the brief.
@@ -203,7 +203,7 @@ The pupil can accept; that writes a `MemoryStageChange` and updates the stage. T
 Each milestone is one commit to `main` (one commit per feature) and is tested on staging before production.
 
 1. **Player spike (de-risk first). Done 2 December 2026, results below.** A throwaway page that plays the Allegro and Memoriser Test parts with hard-coded gaps. Test on iPhone Safari, Android Chrome and desktop: memory use, sync, the encoder-delay calibration and fades. Decide the audio format (Risks 1–2).
-2. **Import pipeline + teacher pages.** Models, upload form, Celery import, check page with report and landmark renaming, and parser unit tests with the fixtures.
+2. **Import pipeline + teacher pages. Done 3 December 2026, notes below.** Models, upload form, Celery import, check page with report and landmark renaming, and parser unit tests with the fixtures.
 3. **Run plans + teacher preview.** Gap generator with property tests: every gap ends on a phrase start, shares within ±10%, G1 rules, lead-ins. Wire the player into the check page.
 4. **Assignments + pupil player + practice log.** Assign flow, pupil list and player, ratings, run log, teacher progress page, navigation.
 5. **Stage suggestions + last-section-first.** Suggestion logic and tests, accept flow, stage history.
@@ -232,6 +232,20 @@ Consequences for the build:
 - **Silent switch:** set `navigator.audioSession.type = "playback"` before creating the AudioContext.
 - **Calibration:** keep the click-onset check; it measured 0 ms for AAC everywhere tested, and it covers untested browsers such as Firefox's AAC decoder and Android.
 - **Measuring sizes:** read an ArrayBuffer's size before `decodeAudioData`, because Firefox empties it.
+
+## Milestone 2 notes (3 December 2026)
+
+Built as planned (`apps/memory_trainer`: `score_import/`, `tasks.py`, teacher pages under `memory-trainer/pieces/`, 34 tests). Changes from the plan, and why:
+
+- **Parts are uploaded one per request** on the check page, not all in one form: an uncompressed AIFF part is about 10 MB a minute and nginx allows 100 MB a request. The part name and role are worked out from Sibelius's file name ("… 01 Alto Recorder" → pupil's part) and can be changed.
+- **Status "Needs part audio"** (`incomplete`) sits between processing and ready: the score has been read but there's no pupil part yet. Each successful import while parts arrive bumps `revision`.
+- **Accompaniment is a warning, not required,** so test pieces with only recorder + click (the Memoriser Test) still work.
+- **Note check is tolerant.** A bar passes if at least half its written notes sound at the right time (±0.03 crotchets) and pitch; extra MIDI notes are ignored. Exact matching failed 4 Allegro bars because MusicXML rounds triplets (42/43 divisions); trills would fail it too.
+- **Click check lines up the whole pattern, not the first onset.** The Memoriser Test audio has Sibelius's one-bar count-in click rendered into *every* part (bar 1 is rests in the score). The import tries each early audio attack as the first MIDI click, keeps the offset that matches the most of the first 60 clicks (within 20 ms), and needs 80%. Real Memoriser Test audio: offset 0 ms, 100% matched. Clicks before the music give the teacher a warning to switch off the count-in click before exporting.
+- **`structure.click_first_onset` is the audio time** of the first MIDI click as the server decodes the AAC, so the player (milestone 3) can compare its own decode with it, rather than with the MIDI time.
+- **Landmarks = rehearsal marks + "P" phrase starts** (R4 "add landmarks"; stages 8–9 start from any landmark). Phrase landmarks are named after their section ("A, phrase 2") and can be renamed. Fallback phrases (no "P" marks) are not landmarks. A score with no rehearsal marks gets one "Start" section and a warning.
+- **MIDI/MusicXML live in plain private storage** (`memory_trainer/<piece>/`); only converted part audio is under `audioplayer/memory_trainer/` for signed links. Originals are deleted after conversion.
+- **Not in navigation yet** (milestone 4). Teachers reach it at `/memory-trainer/pieces/`.
 
 ## Risks
 

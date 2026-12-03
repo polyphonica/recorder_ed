@@ -67,6 +67,7 @@ urlpatterns = [
     path('robots.txt', robots_txt, name='robots_txt'),
     path('aural-training/', include('apps.aural_training.urls')),  # Aural training app
     path('sight-reading/', include('apps.sight_reading.urls')),   # Sight-reading training
+    path('memory-trainer/', include('apps.memory_trainer.urls')),  # Memory Trainer
     path('', DomainSelectorView.as_view(), name='domain_selector'),  # Landing page at root
 ]
 

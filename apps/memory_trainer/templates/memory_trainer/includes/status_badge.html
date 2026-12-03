@@ -1,0 +1,4 @@
+{% if piece.status == 'ready' %}<span class="badge badge-success">Ready</span>
+{% elif piece.status == 'processing' %}<span class="badge badge-info">Processing…</span>
+{% elif piece.status == 'incomplete' %}<span class="badge badge-warning">Needs part audio</span>
+{% else %}<span class="badge badge-error">Needs attention</span>{% endif %}

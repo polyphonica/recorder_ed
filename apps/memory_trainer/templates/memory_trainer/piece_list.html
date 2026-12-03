@@ -1,0 +1,56 @@
+{% extends 'base.html' %}
+
+{% block title %}Memory Trainer – My Pieces{% endblock %}
+
+{% block content %}
+<div class="section-private-teaching min-h-screen bg-base-100">
+    <div class="container mx-auto px-4 py-8 max-w-5xl">
+
+        <div class="flex flex-wrap items-center justify-between gap-4 mb-6">
+            <div>
+                <h1 class="text-3xl font-bold">Memory Trainer</h1>
+                <p class="text-base-content/60 mt-1">Pieces your pupils can memorise by filling gaps in a play-along.</p>
+            </div>
+            <a href="{% url 'memory_trainer:piece_create' %}" class="btn btn-primary">
+                <i class="fas fa-plus mr-2"></i>Add a Piece
+            </a>
+        </div>
+
+        {% if pieces %}
+        <div class="card bg-base-200 shadow">
+            <div class="overflow-x-auto">
+                <table class="table table-zebra">
+                    <thead>
+                        <tr><th>Piece</th><th>Parts</th><th>Status</th><th>Updated</th></tr>
+                    </thead>
+                    <tbody>
+                        {% for piece in pieces %}
+                        <tr>
+                            <td>
+                                <a href="{% url 'memory_trainer:piece_detail' piece.pk %}" class="link link-hover font-medium">{{ piece.title }}</a>
+                                {% if piece.composer %}<div class="text-sm text-base-content/60">{{ piece.composer.name }}</div>{% endif %}
+                            </td>
+                            <td>{{ piece.part_count }}</td>
+                            <td>{% include 'memory_trainer/includes/status_badge.html' %}</td>
+                            <td class="text-sm text-base-content/60">{{ piece.updated_at|date:"j M Y" }}</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+        {% else %}
+        <div class="card bg-base-200 shadow">
+            <div class="card-body items-center text-center py-12">
+                <i class="fas fa-brain text-4xl text-base-content/30 mb-2"></i>
+                <h2 class="text-xl font-semibold">No pieces yet</h2>
+                <p class="text-base-content/60 max-w-md">
+                    Export the piece from Sibelius as MIDI, MusicXML and one audio file per part, then add it here.
+                </p>
+                <a href="{% url 'memory_trainer:piece_create' %}" class="btn btn-primary mt-4">Add your first piece</a>
+            </div>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,95 @@
+{% extends 'base.html' %}
+
+{% block title %}{% if piece %}Edit {{ piece.title }}{% else %}Add a Piece{% endif %} – Memory Trainer{% endblock %}
+
+{% block content %}
+<div class="section-private-teaching min-h-screen bg-base-100">
+    <div class="container mx-auto px-4 py-8 max-w-2xl">
+
+        <div class="mb-6">
+            {% if piece %}
+            <a href="{% url 'memory_trainer:piece_detail' piece.pk %}" class="btn btn-ghost btn-sm mb-3">
+                <i class="fas fa-arrow-left mr-2"></i>Back to {{ piece.title }}
+            </a>
+            <h1 class="text-3xl font-bold">Edit Piece</h1>
+            {% else %}
+            <a href="{% url 'memory_trainer:piece_list' %}" class="btn btn-ghost btn-sm mb-3">
+                <i class="fas fa-arrow-left mr-2"></i>Back to My Pieces
+            </a>
+            <h1 class="text-3xl font-bold">Add a Piece</h1>
+            <p class="text-base-content/60 mt-1">
+                Start with the score files. You'll add the part audio on the next page.
+            </p>
+            {% endif %}
+        </div>
+
+        {% if not piece %}
+        <div class="alert alert-info mb-6 text-sm">
+            <i class="fas fa-info-circle"></i>
+            <div>
+                <p class="font-medium">Before exporting from Sibelius</p>
+                <ul class="list-disc ml-5 mt-1 space-y-1">
+                    <li>Add a Wood Block part that plays the beat. It's the metronome, and the app uses it to line everything up.</li>
+                    <li>Mark sections with rehearsal marks (A, B, C…). These are the places pupils learn to start from.</li>
+                    <li>Mark the start of each phrase with staff text <strong>P</strong> on the Wood Block staff, on the beat where the phrase starts.</li>
+                    <li>Export the MIDI file, the MusicXML file, and the audio of every part (File › Export › Audio, one file per part) from the same version of the score.</li>
+                </ul>
+            </div>
+        </div>
+        {% endif %}
+
+        <div class="card bg-base-200 shadow-lg">
+            <div class="card-body">
+                <form method="post" enctype="multipart/form-data">
+                    {% csrf_token %}
+                    {% if form.non_field_errors %}
+                        <div class="alert alert-error mb-4">{{ form.non_field_errors }}</div>
+                    {% endif %}
+
+                    {% for field in form %}
+                    <div class="form-control mb-4">
+                        {% if field.name == 'last_section_first' %}
+                        <label class="label cursor-pointer justify-start gap-3">
+                            {{ field }}
+                            <span class="label-text font-medium">{{ field.label }}</span>
+                        </label>
+                        <p class="text-xs text-base-content/60 ml-9">{{ field.help_text }}</p>
+                        {% else %}
+                        <label class="label" for="{{ field.id_for_label }}">
+                            <span class="label-text font-medium">{{ field.label }}{% if field.field.required %} *{% endif %}</span>
+                            {% if field.name == 'notes' %}<span class="label-text-alt text-base-content/50"><i class="fas fa-eye-slash mr-1"></i>Only you</span>{% endif %}
+                        </label>
+                        {% if field.name == 'midi_file' or field.name == 'musicxml_file' %}
+                            {% if piece %}
+                            <p class="text-xs text-base-content/60 mb-1">
+                                Current: {% if field.name == 'midi_file' %}{{ piece.midi_filename|default:"uploaded" }}{% else %}{{ piece.musicxml_filename|default:"uploaded" }}{% endif %}.
+                                Upload a new file only to replace it.
+                            </p>
+                            <input type="file" name="{{ field.name }}" id="{{ field.id_for_label }}" class="file-input file-input-bordered w-full"
+                                   accept="{% if field.name == 'midi_file' %}.mid,.midi{% else %}.musicxml,.xml,.mxl{% endif %}">
+                            {% else %}
+                            {{ field }}
+                            {% endif %}
+                        {% else %}
+                            {{ field }}
+                        {% endif %}
+                        {% if field.name == 'pupil_score_part' or field.name == 'click_score_part' %}
+                            <p class="text-xs text-base-content/60 mt-1">Only change this if the check page picked the wrong part.</p>
+                        {% endif %}
+                        {% endif %}
+                        {% for error in field.errors %}
+                            <p class="text-error text-sm mt-1">{{ error }}</p>
+                        {% endfor %}
+                    </div>
+                    {% endfor %}
+
+                    <div class="flex justify-end gap-2 mt-2">
+                        <a href="{% if piece %}{% url 'memory_trainer:piece_detail' piece.pk %}{% else %}{% url 'memory_trainer:piece_list' %}{% endif %}" class="btn btn-ghost">Cancel</a>
+                        <button type="submit" class="btn btn-primary">{% if piece %}Save{% else %}Continue{% endif %}</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
