@@ -244,6 +244,10 @@ class PartFlowTests(MemoryTrainerTestBase):
         # The check page offers the audio through signed links
         response = self.client.get(reverse('memory_trainer:piece_detail', kwargs={'pk': self.piece.pk}))
         self.assertContains(response, '/audioplayer/files/')
+        # ...and each phrase start can be played from
+        self.assertEqual([p['name'] for p in response.context['listen_parts']],
+                         ['Alto Recorder', 'Piano', 'Wood Block'])
+        self.assertContains(response, 'title="Play from here"', count=2)
 
     def test_late_click_audio_fails_import(self):
         self.add_part(self.piece, 'Alto Recorder.wav', wav_bytes(self.LENGTH, tone=True))
