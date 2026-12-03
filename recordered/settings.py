@@ -101,6 +101,7 @@ INSTALLED_APPS = [
     'apps.creator_studio',  # Creator Studio - teaching tools for all instructors
     'apps.aural_training',  # Aural training for interval recognition
     'apps.sight_reading',  # Sight-reading training for private lessons
+    'apps.memory_trainer',  # Memory Trainer: gap play-along for memorising pieces
 ]
 
 MIDDLEWARE = [

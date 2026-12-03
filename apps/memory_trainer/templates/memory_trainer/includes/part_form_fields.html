@@ -1,0 +1,30 @@
+<form method="post" enctype="multipart/form-data"
+      action="{% if part %}{% url 'memory_trainer:part_edit' piece.pk part.pk %}{% else %}{% url 'memory_trainer:part_create' piece.pk %}{% endif %}"
+      x-data="{ busy: false }" @submit="busy = true">
+    {% csrf_token %}
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div class="form-control md:col-span-2">
+            <label class="label" for="{{ form.audio.id_for_label }}"><span class="label-text font-medium">{{ form.audio.label }}{% if not part %} *{% endif %}</span></label>
+            {{ form.audio }}
+            <p class="text-xs text-base-content/60 mt-1">{{ form.audio.help_text }}</p>
+            {% for error in form.audio.errors %}<p class="text-error text-sm mt-1">{{ error }}</p>{% endfor %}
+        </div>
+        <div class="form-control">
+            <label class="label" for="{{ form.name.id_for_label }}"><span class="label-text font-medium">Name</span></label>
+            {{ form.name }}
+            {% for error in form.name.errors %}<p class="text-error text-sm mt-1">{{ error }}</p>{% endfor %}
+        </div>
+        <div class="form-control">
+            <label class="label" for="{{ form.role.id_for_label }}"><span class="label-text font-medium">Role</span></label>
+            {{ form.role }}
+            {% for error in form.role.errors %}<p class="text-error text-sm mt-1">{{ error }}</p>{% endfor %}
+        </div>
+    </div>
+    {% for error in form.non_field_errors %}<p class="text-error text-sm mt-2">{{ error }}</p>{% endfor %}
+    <div class="flex justify-end mt-4">
+        <button type="submit" class="btn btn-primary" :disabled="busy">
+            <span x-show="busy" class="loading loading-spinner loading-sm"></span>
+            <span x-text="busy ? 'Uploading…' : '{% if part %}Save{% else %}Upload part{% endif %}'">{% if part %}Save{% else %}Upload part{% endif %}</span>
+        </button>
+    </div>
+</form>

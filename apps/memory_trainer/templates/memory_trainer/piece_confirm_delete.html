@@ -1,0 +1,21 @@
+{% extends 'base.html' %}
+
+{% block title %}Delete {{ piece.title }} – Memory Trainer{% endblock %}
+
+{% block content %}
+<div class="section-private-teaching min-h-screen bg-base-100">
+    <div class="container mx-auto px-4 py-8 max-w-xl">
+        <div class="card bg-base-200 shadow-lg">
+            <div class="card-body">
+                <h1 class="text-2xl font-bold">Delete "{{ piece.title }}"?</h1>
+                <p class="text-base-content/70">This removes the piece, its score files and all its part audio. It can't be undone.</p>
+                <form method="post" class="flex justify-end gap-2 mt-4">
+                    {% csrf_token %}
+                    <a href="{% url 'memory_trainer:piece_detail' piece.pk %}" class="btn btn-ghost">Cancel</a>
+                    <button type="submit" class="btn btn-error">Delete</button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
