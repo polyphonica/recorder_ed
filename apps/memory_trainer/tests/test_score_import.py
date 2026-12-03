@@ -163,6 +163,37 @@ class BuildTests(TestCase):
         self.assertIsNone(structure)
         self.assertIn("doesn't line up", report['errors'][0])
 
+    def _p_on_pupil_staff(self, before_note):
+        """The Memoriser Test with its "P" moved from the Wood Block staff to
+        the recorder's, just before note `before_note` (0-based) of bar 13."""
+        import xml.etree.ElementTree as ET
+        root = ET.fromstring(_read('memoriser_test.musicxml'))
+        recorder, block = root.findall('part')
+        bar = block.findall('measure')[12]
+        [p] = [d for d in bar.findall('direction') if d.findtext('direction-type/words') == 'P']
+        bar.remove(p)
+        bar = recorder.findall('measure')[12]
+        note = bar.findall('note')[before_note]
+        bar.insert(list(bar).index(note), p)
+        return build(_read('memoriser_test.mid'), ET.tostring(root), 'memoriser_test.musicxml')
+
+    def test_phrase_mark_on_pupil_staff(self):
+        structure, report = self._p_on_pupil_staff(2)   # third quaver = beat 2 in 6/8 quavers
+        self.assertEqual(report['errors'], [])
+        self.assertEqual(report['phrase_marks'], 1)
+        [phrase] = structure['phrases']
+        self.assertAlmostEqual(phrase['occurrences'][0]['time'], 41.817, delta=0.001)
+
+    def test_phrase_mark_on_an_offbeat_quaver(self):
+        # A phrase starting on the 4th quaver: no Wood Block note there
+        structure, report = self._p_on_pupil_staff(3)
+        self.assertEqual(report['errors'], [])
+        self.assertFalse(any('"P"' in w for w in report['warnings']))
+        [phrase] = structure['phrases']
+        self.assertEqual(phrase['beat_q'], 1.5)
+        # One quaver (at 144 bpm) after the original mark
+        self.assertAlmostEqual(phrase['occurrences'][0]['time'], 41.817 + 60 / 144 / 2, delta=0.001)
+
     def test_chosen_pupil_part(self):
         _, report = _build('memoriser_test', pupil_part_id='P1', click_part_id='P2')
         self.assertEqual(report['pupil_part'], 'Alto Recorder')

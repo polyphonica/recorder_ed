@@ -99,7 +99,7 @@ Ports the scripts used in the tests (pure Python: no music library needed).
 
 1. **Audio:** each uploaded part is converted with ffmpeg to mono 44.1 kHz (format: see Risks, spike 1). Every part must be the same length to the millisecond, or the import fails with a clear message.
 2. **MIDI** (`score_import/midi.py`): tempo map (several tempo events at one tick: the last one wins), time signatures, length, notes per track.
-3. **MusicXML** (`score_import/musicxml.py`): written bars and their lengths, repeats, 1st/2nd-time bars, segno / coda / D.S. / D.C. / To Coda / Fine (`<sound>` attributes), rehearsal marks, and "P" staff text on the click staff at its musical position (ignoring visual `<offset>`).
+3. **MusicXML** (`score_import/musicxml.py`): written bars and their lengths, repeats, 1st/2nd-time bars, segno / coda / D.S. / D.C. / To Coda / Fine (`<sound>` attributes), rehearsal marks, and "P" staff text on any staff (best on the pupil's, attached to the first note of the phrase) at its musical position (ignoring visual `<offset>`).
 4. **Playing order** (`score_import/order.py`): unfold the repeats and jumps. Repeats are *not* taken again after a D.S./D.C. (Sibelius's behaviour still to be confirmed with D.C. al Fine).
 5. **Cross-checks**, each failing the import with a readable message:
    - MusicXML unfolded length = MIDI length (quarters), within 0.01;
