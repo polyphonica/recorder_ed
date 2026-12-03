@@ -17,9 +17,10 @@
                 <i class="fas fa-arrow-left mr-2"></i>Back to My Pieces
             </a>
             <h1 class="text-3xl font-bold">Add a Piece</h1>
-            <p class="text-base-content/60 mt-1">
-                Start with the score files. You'll add the part audio on the next page.
-            </p>
+            <ul class="steps mt-4 w-full">
+                <li class="step step-primary">Score files (MIDI + MusicXML)</li>
+                <li class="step">Part audio, one file per part</li>
+            </ul>
             {% endif %}
         </div>
 
@@ -32,7 +33,8 @@
                     <li>Add a Wood Block part that plays the beat. It's the metronome, and the app uses it to line everything up.</li>
                     <li>Mark sections with rehearsal marks (A, B, C…). These are the places pupils learn to start from.</li>
                     <li>Mark the start of each phrase with staff text <strong>P</strong> on the Wood Block staff, on the beat where the phrase starts.</li>
-                    <li>Export the MIDI file, the MusicXML file, and the audio of every part (File › Export › Audio, one file per part) from the same version of the score.</li>
+                    <li>Export the MIDI file, the MusicXML file, and the audio of every part (File › Export › Audio, one file per part) from the same version of the score.
+                        Upload the MIDI and MusicXML here; <strong>the audio files go on the next page</strong>, one part at a time.</li>
                 </ul>
             </div>
         </div>
@@ -85,7 +87,7 @@
 
                     <div class="flex justify-end gap-2 mt-2">
                         <a href="{% if piece %}{% url 'memory_trainer:piece_detail' piece.pk %}{% else %}{% url 'memory_trainer:piece_list' %}{% endif %}" class="btn btn-ghost">Cancel</a>
-                        <button type="submit" class="btn btn-primary">{% if piece %}Save{% else %}Continue{% endif %}</button>
+                        <button type="submit" class="btn btn-primary">{% if piece %}Save{% else %}Next: add the part audio <i class="fas fa-arrow-right ml-2"></i>{% endif %}</button>
                     </div>
                 </form>
             </div>
