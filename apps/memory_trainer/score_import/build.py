@@ -100,8 +100,7 @@ def _build(report, midi_bytes, xml_bytes, xml_filename, pupil_part_id, click_par
         raise ScoreImportError("Couldn't tell which part in the score is the pupil's. Please choose it below.")
     if click is None:
         report['warnings'].append(
-            "There's no click (Wood Block) part in the score, so phrase marks can't be read "
-            "and the metronome can't be checked.")
+            "There's no click (Wood Block) part in the score, so the metronome can't be checked.")
 
     # ---- playing order, checked against the MIDI's length ----------------
     midi_q = midi.length_quarters
@@ -179,17 +178,18 @@ def _build(report, midi_bytes, xml_bytes, xml_filename, pupil_part_id, click_par
         sections.append({'key': 'Start', 'default_name': 'Start', 'kind': 'section', 'index': 0,
                          'written': score.bars[0].number, 'beat_q': 0.0, 'beat': '1', 'occurrences': times_at(0, 0)})
 
-    marks = sorted(set(click.phrase_marks)) if click else []
+    # A "P" can go on any staff: on the pupil's, it can sit on the exact
+    # note (a phrase starting on a quaver), which a click on crotchets can't.
+    marks = sorted({m for part in score.parts for m in part.phrase_marks})
     report['phrase_marks'] = len(marks)
     pupil_onsets = {}
     for idx, bar_notes in enumerate(pupil.notes):
         pupil_onsets[idx] = [on for on, pitch in bar_notes if pitch is not None]
     phrase_fallback = not marks
     if phrase_fallback:
-        if click:
-            report['warnings'].append(
-                f"No \"P\" phrase marks found on the {click.name} staff. Gaps will start and end at "
-                f"rehearsal marks and every {FALLBACK_PHRASE_BARS} bars instead.")
+        report['warnings'].append(
+            f"No \"P\" phrase marks found in the score. Gaps will start and end at "
+            f"rehearsal marks and every {FALLBACK_PHRASE_BARS} bars instead.")
         first = 1 if score.bars[0].implicit else 0
         positions = {(i, Fraction(0)) for i in range(first, len(score.bars), FALLBACK_PHRASE_BARS)}
         positions |= {(s['index'], Fraction(0)) for s in sections}
