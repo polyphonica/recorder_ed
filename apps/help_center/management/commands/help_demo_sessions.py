@@ -45,6 +45,10 @@ class Command(BaseCommand):
         assignment = MemoryAssignment.objects.filter(student__username=DEMO_USERS['pupil'][0]).first()
         if assignment:
             values['memory_assignment'] = str(assignment.pk)
+            values['memory_piece'] = str(assignment.piece_id)
+        pupil = get_user_model().objects.filter(username=DEMO_USERS['pupil'][0]).first()
+        if pupil:
+            values['demo_pupil'] = str(pupil.pk)
         teacher = get_user_model().objects.filter(username=DEMO_USERS['teacher'][0]).first()
         if teacher:
             values['demo_teacher'] = str(teacher.pk)

@@ -12,7 +12,7 @@
 #   steps     optional actions first: {click: "<selector>"}, {wait: 500 (ms)}, {scroll_to: "<selector>"}
 #
 # Placeholders in a url, filled in by the script: {memory_assignment}, {demo_teacher}, {pupil_next_lesson},
-# {pupil_lesson_notes}, {pupil_workshop_session}.
+# {pupil_lesson_notes}, {pupil_workshop_session}, {memory_piece}, {demo_pupil}.
 
 defaults:
   width: 1280
@@ -174,3 +174,62 @@ shots:
   - id: pupil-course-progress
     role: pupil
     url: /courses/my-progress/help-demo-recorder-foundations/
+
+  # --- Teachers ---
+  - id: teacher-settings
+    role: teacher
+    url: /private-teaching/teacher/settings/
+  - id: teacher-availability
+    role: teacher
+    url: /private-teaching/teacher/availability/
+  - id: teacher-applications
+    role: teacher
+    url: /private-teaching/teacher/applications/
+  - id: teacher-schedule
+    role: teacher
+    url: /private-teaching/teacher/schedule/
+  - id: teacher-lesson-edit
+    role: teacher
+    url: /lessons/{pupil_lesson_notes}/edit/
+  - id: teacher-student-progress
+    role: teacher
+    url: /private-teaching/teacher/students/{demo_pupil}/progress/
+  - id: teacher-assignment-library
+    role: teacher
+    url: /assignments/teacher/library/
+  - id: teacher-quiz-library
+    role: teacher
+    url: /private-teaching/quizzes/
+  - id: teacher-exam-create
+    role: teacher
+    url: /private-teaching/exams/create/
+  - id: teacher-memory-piece
+    role: teacher
+    url: /memory-trainer/pieces/{memory_piece}/
+  - id: teacher-memory-progress
+    role: teacher
+    url: /memory-trainer/assignments/{memory_assignment}/
+  - id: teacher-workshop-sessions
+    role: teacher
+    url: /workshops/instructor/workshop/help-demo-baroque-ornamentation/sessions/
+  - id: teacher-session-participants
+    role: teacher
+    url: /workshops/instructor/session/{pupil_workshop_session}/registrations/
+  - id: teacher-workshops-dashboard
+    role: teacher
+    url: /workshops/instructor/dashboard/
+  - id: teacher-course-lessons
+    role: teacher
+    url: /courses/instructor/help-demo-recorder-foundations/topic/1/lessons/
+  - id: teacher-vouchers
+    role: teacher
+    url: /private-teaching/teacher/vouchers/
+  - id: teacher-finance
+    role: teacher
+    url: /payments/finance/
+  - id: teacher-creator-studio
+    role: teacher
+    url: /creator-studio/
+  - id: teacher-tasks
+    role: teacher
+    url: /tasks/
