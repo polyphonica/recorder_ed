@@ -1628,7 +1628,7 @@ class StudentDashboardView(LoginRequiredMixin, TemplateView):
         enrollments = CourseEnrollment.objects.filter(
             student=self.request.user,
             is_active=True
-        ).select_related('course', 'course__instructor').order_by('-enrolled_at')
+        ).select_related('course', 'course__instructor', 'child_profile').order_by('-enrolled_at')
 
         # Calculate stats for each enrollment
         total_completed_lessons = 0

@@ -91,3 +91,18 @@ class TrialRefundTests(TestCase):
         self.assertEqual(refund.call_args.kwargs['amount'], Decimal('36.00'))
         enrollment.refresh_from_db()
         self.assertFalse(enrollment.is_active)
+
+
+class MyCoursesChildNameTests(TestCase):
+    def test_parent_sees_which_child_each_course_is_for(self):
+        from datetime import date
+        from apps.accounts.models import ChildProfile
+        teacher = make_user('teacher', is_teacher=True)
+        parent = make_user('parent', is_student=True, is_guardian=True)
+        child = ChildProfile.objects.create(guardian=parent, first_name='Poppy', last_name='Morgan',
+                                            date_of_birth=date(2016, 5, 14))
+        course = Course.objects.create(slug='c', title='Consort Basics', description='d', cost=0,
+                                       instructor=teacher, status='published', published_at=timezone.now())
+        CourseEnrollment.objects.create(course=course, student=parent, child_profile=child, payment_status='completed')
+        self.client.force_login(parent)
+        self.assertContains(self.client.get(reverse('courses:student_dashboard')), 'For Poppy')

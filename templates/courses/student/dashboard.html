@@ -95,6 +95,9 @@
                                 {% endif %}
 
                                 <h3 class="card-title text-base mb-2">{{ enrollment.course.title }}</h3>
+                                {% if enrollment.child_profile %}
+                                <p class="text-sm mb-2"><span class="badge badge-info badge-sm">For {{ enrollment.child_profile.first_name }}</span></p>
+                                {% endif %}
 
                                 <!-- Instructor -->
                                 <p class="text-sm text-base-content/70 mb-3">
