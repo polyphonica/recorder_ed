@@ -236,6 +236,18 @@ class SyncTests(TestCase):
         self.assertEqual(a.status, 'published')
         self.assertIn('Pay when', a.content)
 
+    def test_portal_decisions_survive_a_sync(self):
+        self.sync('--publish')
+        Article.objects.filter(slug='pay-for-lessons').update(status='draft')  # unpublished in the portal
+        Article.objects.filter(slug='cancel-a-lesson').update(status='published')  # published in the portal
+        self.sync()
+        self.sync('--publish')
+        self.assertEqual(Article.objects.get(slug='cancel-a-lesson').status, 'published')
+        self.assertEqual(Article.objects.get(slug='pay-for-lessons').status, 'published', '--publish publishes')
+        Article.objects.filter(slug='pay-for-lessons').update(status='draft')
+        self.sync()
+        self.assertEqual(Article.objects.get(slug='pay-for-lessons').status, 'draft')
+
     def test_takes_over_placeholder_by_slug(self):
         category = Category.objects.create(name='Old', slug='private-lessons', description='x')
         placeholder = Article.objects.create(category=category, slug='pay-for-lessons', title='Pay',
@@ -275,3 +287,56 @@ class SyncTests(TestCase):
         response = self.client.get(reverse('help_center:article', kwargs={'slug': 'pay-for-lessons'}))
         self.assertContains(response, 'docs/help/private-lessons/pay-for-lessons.md')
         self.assertContains(response, 'help-article')
+
+
+class AdminPortalHelpTests(HelpTestBase):
+    def test_staff_only(self):
+        url = reverse('admin_portal:help_dashboard')
+        self.assertRedirects(self.client.get(url), reverse('accounts:login'), fetch_redirect_response=False)
+        pupil = User.objects.create_user('pupil', 'pupil@example.com', 'pw')
+        pupil.profile.profile_completed = True
+        pupil.profile.save()
+        self.client.force_login(pupil)
+        self.assertEqual(self.client.get(url).status_code, 302)
+        response = self.client.post(reverse('admin_portal:help_article_status', args=[self.draft.pk]),
+                                    {'status': 'published'})
+        self.assertEqual(response.status_code, 302)
+        self.draft.refresh_from_db()
+        self.assertEqual(self.draft.status, 'draft')
+
+    def test_dashboard_lists_articles_feedback_and_missing_searches(self):
+        ArticleFeedback.objects.create(article=self.published, helpful=False, comment='Can I pay by bank transfer?')
+        ArticleFeedback.objects.create(article=self.published, helpful=True)
+        for q in ('Bank Transfer', 'bank transfer', 'ukulele'):
+            SearchLog.objects.create(query=q, results=0)
+        SearchLog.objects.create(query='pay', results=3)
+        self.staff()
+        response = self.client.get(reverse('admin_portal:help_dashboard'))
+        self.assertContains(response, 'Pay for lessons')
+        self.assertContains(response, 'Cancel a lesson')
+        self.assertContains(response, 'Can I pay by bank transfer?')
+        self.assertContains(response, '50%')
+        searches = list(response.context['missing_searches'])
+        self.assertEqual([(s['q'], s['times']) for s in searches], [('bank transfer', 2), ('ukulele', 1)])
+        response = self.client.get(reverse('admin_portal:help_dashboard'), {'status': 'draft'})
+        self.assertEqual([a.slug for a in response.context['articles']], ['cancel-a-lesson'])
+
+    def test_publish_and_unpublish(self):
+        self.staff()
+        url = reverse('admin_portal:help_article_status', args=[self.draft.pk])
+        response = self.client.post(url, {'status': 'published', 'next': '/admin-portal/help/?status=draft'})
+        self.assertRedirects(response, '/admin-portal/help/?status=draft', fetch_redirect_response=False)
+        self.draft.refresh_from_db()
+        self.assertEqual(self.draft.status, 'published')
+        self.assertIsNotNone(self.draft.published_at)
+        self.assertEqual(self.client.get(self.draft.get_absolute_url()).status_code, 200)
+        self.client.post(url, {'status': 'draft', 'next': 'https://evil.example/'})
+        self.draft.refresh_from_db()
+        self.assertEqual(self.draft.status, 'draft')
+
+    def test_stale_filter(self):
+        Article.objects.filter(pk=self.published.pk).update(last_reviewed=date(2024, 1, 1))
+        self.staff()
+        response = self.client.get(reverse('admin_portal:help_dashboard'), {'status': 'stale'})
+        self.assertEqual([a.slug for a in response.context['articles']], ['pay-for-lessons'])
+        self.assertEqual(response.context['counts']['stale'], 1)

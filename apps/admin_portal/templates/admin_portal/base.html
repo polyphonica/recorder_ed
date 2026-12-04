@@ -125,6 +125,13 @@
                 </a>
             </li>
 
+            <li>
+                <a href="{% url 'admin_portal:help_dashboard' %}" class="{% if '/admin-portal/help/' in request.path %}active{% endif %}">
+                    <i class="fas fa-book-open"></i>
+                    Help Centre
+                </a>
+            </li>
+
             <li class="menu-title mt-4"><span>Finance</span></li>
 
             <li>

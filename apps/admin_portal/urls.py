@@ -2,7 +2,7 @@
 Admin Portal URL Configuration
 """
 from django.urls import path, include
-from . import views, teacher_views
+from . import help_views, views, teacher_views
 from apps.teacher_applications import views as app_views
 
 app_name = 'admin_portal'
@@ -11,6 +11,10 @@ urlpatterns = [
     path('', views.dashboard, name='dashboard'),
     path('support/', include('apps.admin_portal.urls_support')),
     path('finance/', include('apps.admin_portal.urls_finance')),
+
+    # Help centre: review, publish and unpublish articles (text lives in docs/help)
+    path('help/', help_views.help_dashboard, name='help_dashboard'),
+    path('help/articles/<uuid:article_id>/status/', help_views.help_article_status, name='help_article_status'),
 
     # Teacher directory
     path('teachers/', teacher_views.teacher_list, name='teachers_list'),

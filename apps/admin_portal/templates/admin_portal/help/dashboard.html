@@ -1,0 +1,164 @@
+{% extends 'admin_portal/base.html' %}
+
+{% block title %}Help Centre{% endblock %}
+{% block page_title %}Help Centre{% endblock %}
+
+{% block content %}
+    <p class="mb-4 text-base-content/70">
+        Review articles on the site (drafts show with a banner, only to staff), then publish them here.
+        Article text is written in <code>docs/help/</code> and loaded with <code>sync_help_articles</code>;
+        a sync never changes what you publish or unpublish here.
+        <a href="{% url 'help_center:home' %}" class="link link-primary" target="_blank" rel="noopener">Open the help centre</a>
+    </p>
+
+    <div class="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
+        <div class="stat bg-base-100 shadow rounded-lg">
+            <div class="stat-title">Published</div>
+            <div class="stat-value">{{ counts.published }}</div>
+            <div class="stat-desc">{{ counts.draft }} draft{{ counts.draft|pluralize }} waiting</div>
+        </div>
+        <div class="stat bg-base-100 shadow rounded-lg">
+            <div class="stat-title">Helpful</div>
+            <div class="stat-value">{% if helpful_percent is not None %}{{ helpful_percent }}%{% else %}–{% endif %}</div>
+            <div class="stat-desc">{{ votes.yes }} yes, {{ votes.no }} no in the last {{ feedback_days }} days</div>
+        </div>
+        <div class="stat bg-base-100 shadow rounded-lg">
+            <div class="stat-title">Searches with no results</div>
+            <div class="stat-value">{{ missing_searches|length }}</div>
+            <div class="stat-desc">different searches, last {{ search_days }} days</div>
+        </div>
+        <a href="?status=stale" class="stat bg-base-100 shadow rounded-lg hover:shadow-lg">
+            <div class="stat-title">Not checked for a year</div>
+            <div class="stat-value {% if counts.stale %}text-warning{% endif %}">{{ counts.stale }}</div>
+            <div class="stat-desc">published articles to re-check</div>
+        </a>
+    </div>
+
+    <!-- Articles -->
+    <div class="card bg-base-100 shadow-xl mb-6">
+        <div class="card-body p-0">
+            <form method="get" class="flex flex-wrap items-end gap-3 p-4 pb-0">
+                <label class="form-control">
+                    <span class="label-text font-semibold mb-1">Show</span>
+                    <select name="status" class="select select-bordered select-sm" onchange="this.form.submit()">
+                        {% for value, label in status_choices %}
+                        <option value="{{ value }}" {% if status_filter == value %}selected{% endif %}>{{ label }}</option>
+                        {% endfor %}
+                    </select>
+                </label>
+                <label class="form-control">
+                    <span class="label-text font-semibold mb-1">Category</span>
+                    <select name="category" class="select select-bordered select-sm" onchange="this.form.submit()">
+                        <option value="">All categories</option>
+                        {% for category in categories %}
+                        <option value="{{ category.slug }}" {% if category_filter == category.slug %}selected{% endif %}>{{ category.name }}</option>
+                        {% endfor %}
+                    </select>
+                </label>
+            </form>
+            <div class="overflow-x-auto">
+                <table class="table table-zebra w-full">
+                    <thead>
+                        <tr>
+                            <th>Article</th>
+                            <th>Status</th>
+                            <th>Checked</th>
+                            <th class="text-right">Views</th>
+                            <th class="text-right">Helpful</th>
+                            <th></th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for article in articles %}
+                        <tr>
+                            <td>
+                                <a href="{{ article.get_absolute_url }}" class="link font-medium" target="_blank" rel="noopener">{{ article.title }}</a>
+                                <div class="text-xs text-base-content/60">
+                                    {{ article.category.name }} ·
+                                    {% if article.source_path %}<code>{{ article.source_path }}</code>{% else %}written in the admin{% endif %}
+                                </div>
+                            </td>
+                            <td>
+                                {% if article.status == 'published' %}<span class="badge badge-success badge-sm">Published</span>
+                                {% elif article.status == 'draft' %}<span class="badge badge-warning badge-sm">Draft</span>
+                                {% else %}<span class="badge badge-ghost badge-sm">Archived</span>{% endif %}
+                            </td>
+                            <td class="text-sm whitespace-nowrap {% if article.status == 'published' and not article.last_reviewed or article.status == 'published' and article.last_reviewed < stale_before %}text-warning{% endif %}">
+                                {{ article.last_reviewed|date:"j M Y"|default:"Never" }}
+                            </td>
+                            <td class="text-right">{{ article.view_count }}</td>
+                            <td class="text-right text-sm">
+                                {% if article.helpfulness_score is not None %}{{ article.helpfulness_score|floatformat:0 }}%
+                                <div class="text-xs text-base-content/60">{{ article.helpful_count|add:article.not_helpful_count }} vote{{ article.helpful_count|add:article.not_helpful_count|pluralize }}</div>
+                                {% else %}–{% endif %}
+                            </td>
+                            <td class="text-right whitespace-nowrap">
+                                <a href="{{ article.get_absolute_url }}" class="btn btn-ghost btn-xs" target="_blank" rel="noopener">
+                                    <i class="fas fa-eye"></i> Preview
+                                </a>
+                                <form method="post" action="{% url 'admin_portal:help_article_status' article.pk %}" class="inline">
+                                    {% csrf_token %}
+                                    <input type="hidden" name="next" value="{{ request.get_full_path }}">
+                                    {% if article.status == 'published' %}
+                                    <button name="status" value="draft" class="btn btn-outline btn-xs">Unpublish</button>
+                                    {% else %}
+                                    <button name="status" value="published" class="btn btn-primary btn-xs">Publish</button>
+                                    {% endif %}
+                                </form>
+                            </td>
+                        </tr>
+                        {% empty %}
+                        <tr><td colspan="6" class="text-center text-base-content/60 py-8">No articles here.</td></tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <div class="grid grid-cols-1 xl:grid-cols-2 gap-6">
+        <!-- What readers couldn't find -->
+        <div class="card bg-base-100 shadow-xl">
+            <div class="card-body">
+                <h2 class="card-title"><i class="fas fa-magnifying-glass"></i>Searches with no results</h2>
+                <p class="text-sm text-base-content/70">What people looked for and couldn't find in the last {{ search_days }} days: ideas for new articles, or words to add to existing ones.</p>
+                {% if missing_searches %}
+                <table class="table table-sm">
+                    <thead><tr><th>Search</th><th class="text-right">Times</th><th>Last</th></tr></thead>
+                    <tbody>
+                        {% for s in missing_searches %}
+                        <tr><td>{{ s.q }}</td><td class="text-right">{{ s.times }}</td><td class="text-sm whitespace-nowrap">{{ s.last|date:"j M" }}</td></tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+                {% else %}
+                <p class="text-base-content/60">None yet.</p>
+                {% endif %}
+            </div>
+        </div>
+
+        <!-- Not helpful -->
+        <div class="card bg-base-100 shadow-xl">
+            <div class="card-body">
+                <h2 class="card-title"><i class="fas fa-thumbs-down"></i>"Not helpful" answers</h2>
+                <p class="text-sm text-base-content/70">The latest readers who said an article didn't help, with what they were looking for.</p>
+                {% if not_helpful %}
+                <ul class="divide-y divide-base-300">
+                    {% for f in not_helpful %}
+                    <li class="py-2">
+                        <div class="flex justify-between gap-3 text-sm">
+                            <a href="{{ f.article.get_absolute_url }}" class="link font-medium" target="_blank" rel="noopener">{{ f.article.title }}</a>
+                            <span class="text-base-content/60 whitespace-nowrap">{{ f.created_at|date:"j M Y" }}</span>
+                        </div>
+                        {% if f.comment %}<p class="text-sm mt-1 whitespace-pre-line">{{ f.comment }}</p>
+                        {% else %}<p class="text-xs text-base-content/50 mt-1">No comment.</p>{% endif %}
+                    </li>
+                    {% endfor %}
+                </ul>
+                {% else %}
+                <p class="text-base-content/60">None yet.</p>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+{% endblock %}

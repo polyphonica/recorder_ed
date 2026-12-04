@@ -19,10 +19,11 @@ The slug is the file name. In the Markdown:
     [Paying for lessons](article:pay-for-lessons)   link to another article
     !!! tip "Good to know"                     a callout (tip, note or warning), body indented 4 spaces
 
-Status: a `status:` in the file always wins (so `status: draft` keeps an
-unfinished article out of a bulk --publish). Otherwise new articles are drafts
-(staff can preview them on the site) unless --publish is given, and existing
-articles keep their status: a sync never takes a published article back to draft.
+Status: new articles are drafts (staff can preview them on the site) unless
+--publish is given. After that, publishing and unpublishing happen in the
+Admin Portal (/admin-portal/help/), and a sync keeps whatever status an article
+has. `status: draft` in a file keeps an unfinished article out of a bulk
+--publish; `status:` otherwise only applies when the article is first created.
 
 Nothing is ever deleted: articles in the database with no file are listed.
 """
@@ -215,12 +216,13 @@ class Command(BaseCommand):
             'source_path': f.rel,
         }
         article = Article.objects.filter(slug=f.slug).first()
-        if meta.get('status'):  # the file says so explicitly: it wins, even over --publish
-            status = meta['status']
-        elif publish:
+        if article is None:
+            status = meta.get('status') or ('published' if publish else 'draft')
+        elif publish and not meta.get('status'):
             status = 'published'
         else:
-            status = article.status if article else 'draft'
+            # Publishing happens in the Admin Portal: a sync never undoes it
+            status = article.status
         values['status'] = status
 
         if article is None:
