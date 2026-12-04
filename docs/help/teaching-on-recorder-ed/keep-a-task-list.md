@@ -10,6 +10,8 @@ last_reviewed: 2026-12-04
 
 ## Add a task
 
+![The Tasks page](shot:teacher-tasks)
+
 1. Select **Tasks** in the top menu.
 2. Type the **Task**, choose an **Area** (general, private lessons, workshops, courses, play-alongs or products) and an optional **Due date**.
 3. Select **Add**.

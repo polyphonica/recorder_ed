@@ -8,6 +8,8 @@ last_reviewed: 2026-12-04
 
 ## Create a quiz
 
+![The Quiz Library, with Create New Quiz at the top right](shot:teacher-quiz-library)
+
 1. Open **Private Lessons**, then **Resources**, then **Quizzes**, and select **Create New Quiz**.
 2. Fill in the **Title**, **Description** and **Instructions**, and classify it by **Subject**, **Syllabus** and **Grade Level**.
 3. Under **Quiz Settings**, choose the **Pass Percentage**, an optional **Time Limit (minutes)**, **Maximum Attempts**, and whether to **Randomize Questions**, **Show Correct Answers** after submitting, and **Allow Retakes**. Tick **Make Public** to share it with other teachers.

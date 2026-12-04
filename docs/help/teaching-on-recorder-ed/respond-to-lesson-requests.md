@@ -22,4 +22,6 @@ The pupil is emailed. Accepted lessons then appear for them to pay for; until th
 
 ## Your schedule
 
+![My Teaching Schedule in List View, showing upcoming lessons](shot:teacher-schedule)
+
 **Private Lessons**, then **Schedule**, lists your lessons for the next 30 days, as a **Timeline View** or **List View**. From each lesson you can **Open Lesson**, **Contact Student** or **Change/Cancel**. **Calendar** shows them by month.

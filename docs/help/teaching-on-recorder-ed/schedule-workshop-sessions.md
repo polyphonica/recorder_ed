@@ -10,6 +10,8 @@ Pupils book individual sessions (or a whole series). Open **Workshops**, then **
 
 ## Add one session
 
+![Manage Sessions, with Create New Session](shot:teacher-workshop-sessions)
+
 Under **Create New Session**, choose **Single Session** and fill in:
 
 - **Session Title** (optional, useful for a series: "Session 1: Articulation").

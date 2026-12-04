@@ -19,6 +19,8 @@ A new pupil first applies to learn with you. Once you accept them, they can requ
 
 ## How many students you take
 
+![Student Applications, with Capacity Settings at the top](shot:teacher-applications)
+
 At the top of **Applications**, under **Capacity Settings**:
 
 - **Maximum Students**: how many pupils you'll teach at once.

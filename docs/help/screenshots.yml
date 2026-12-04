@@ -179,9 +179,6 @@ shots:
   - id: teacher-settings
     role: teacher
     url: /private-teaching/teacher/settings/
-  - id: teacher-availability
-    role: teacher
-    url: /private-teaching/teacher/availability/
   - id: teacher-applications
     role: teacher
     url: /private-teaching/teacher/applications/
@@ -215,18 +212,12 @@ shots:
   - id: teacher-session-participants
     role: teacher
     url: /workshops/instructor/session/{pupil_workshop_session}/registrations/
-  - id: teacher-workshops-dashboard
-    role: teacher
-    url: /workshops/instructor/dashboard/
   - id: teacher-course-lessons
     role: teacher
     url: /courses/instructor/help-demo-recorder-foundations/topic/1/lessons/
   - id: teacher-vouchers
     role: teacher
     url: /private-teaching/teacher/vouchers/
-  - id: teacher-finance
-    role: teacher
-    url: /payments/finance/
   - id: teacher-creator-studio
     role: teacher
     url: /creator-studio/

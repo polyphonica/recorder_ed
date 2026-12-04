@@ -24,4 +24,6 @@ Give the code to your pupils. They type it in the cart, or in **Voucher Code (op
 
 ## Your vouchers
 
+![Promotional Vouchers, with the Create New Voucher form](shot:teacher-vouchers)
+
 The list shows each voucher's discount, what it's for, how many times it's been used, and whether it's **Active**, **Paused**, **Expired** or **Exhausted** (used up). Pause a voucher to stop it for a while, or delete it.

@@ -21,6 +21,8 @@ A course is a set of lessons, grouped into topics, that pupils work through at t
 
 ## 2. Add topics and lessons
 
+![Manage Lessons for a course's first topic](shot:teacher-course-lessons)
+
 1. On the course, select **Topics**, then **Add Topic** for each section (for example "First notes").
 2. Select **Manage Lessons** on a topic, then **Add Lesson**: a **Lesson Number**, **Lesson Title**, optional **Duration**, the **Lesson Content**, and an optional **Video URL** (YouTube or Vimeo).
 3. Under **Settings**, tick **Preview Lesson** to let people try this lesson before enrolling.

@@ -10,6 +10,8 @@ Creator Studio has tools for making teaching material. Open **Creator Studio** i
 
 ## Fingering Diagram Creator
 
+![Creator Studio, with its three tools](shot:teacher-creator-studio)
+
 1. Optionally upload an image of the staff and note (SVG or PNG) to show beside the diagram.
 2. Click the holes: once to open (white), again to close (black). Click the thumb hole a third time for a half-hole. The double holes can be set left and right separately.
 3. Give a filename and select **Download as PNG**.

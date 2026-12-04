@@ -17,6 +17,8 @@ The Memory Trainer helps pupils memorise a piece: the accompaniment plays, and t
 
 ## 2. Upload and check
 
+![A Memory Trainer piece's page: bars, length, landmarks, the pupil's part and the pupils assigned](shot:teacher-memory-piece)
+
 1. Open **Private Lessons**, then **Resources**, then **Memory Trainer**, and select **Add a Piece**.
 2. Upload the MIDI and MusicXML, then select **Next: add the part audio** and add each part's audio file.
 3. The piece's page shows the bars, length and landmarks it found, and which part is the pupil's. Give sections and phrases the names pupils will see, and use **Check by ear** to hear each phrase start.
@@ -25,6 +27,8 @@ The Memory Trainer helps pupils memorise a piece: the accompaniment plays, and t
 If something can't be read, the page says what to fix. Correct the score, export again and upload the new files: pupils keep the last working version meanwhile, and their progress is kept.
 
 ## 3. Assign it
+
+![A pupil's progress on a piece, with the stage they're on](shot:teacher-memory-progress)
 
 Select **Assign to a pupil**, choose the **Pupil** and **Starting stage**, add a note if you like, and select **Assign**. The pupil (or parent) is emailed.
 

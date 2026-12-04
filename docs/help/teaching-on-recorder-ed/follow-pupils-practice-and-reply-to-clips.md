@@ -26,4 +26,6 @@ You'll see every session: time spent, pieces and exercises, what went well, stru
 
 ## A pupil's progress page
 
+![A pupil's progress page, with contact details, outstanding work and practice time](shot:teacher-student-progress)
+
 **View Progress** is the place for everything about one pupil: contact details, subjects, outstanding work, practice time, lesson history, assignments, quizzes, play-alongs and aural training, with **Next Student** to move through your list.

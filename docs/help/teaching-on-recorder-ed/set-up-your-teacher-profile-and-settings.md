@@ -27,6 +27,8 @@ Pupils choose a subject when they request lessons. Untick **Currently offering t
 
 ## Reminders and your lesson link
 
+![Teacher Settings, with Manage Availability and the reminder emails settings](shot:teacher-settings)
+
 Also on **Settings**:
 
 - **Lesson reminders** and **Workshop reminders**: how many hours before a lesson or session your pupils are emailed a reminder. Select **Save Reminder Settings**.

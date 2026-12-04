@@ -10,6 +10,8 @@ Each lesson has a page where you write notes for the pupil. Open it from **Sched
 
 ## What you can add
 
+![The top of a lesson's edit page, with Lesson Settings](shot:teacher-lesson-edit)
+
 - **Lesson Content**: what you covered. **Insert Template** adds one of your [lesson templates](article:use-lesson-templates); **Insert Previous Homework** brings in last lesson's homework; **AI Assist** drafts or tidies the text for you to check.
 - **Teacher Notes** and **Homework**: shown to the pupil.
 - **Private Notes**: only you see these.

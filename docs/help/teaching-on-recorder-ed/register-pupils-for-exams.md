@@ -10,6 +10,8 @@ Keep each pupil's graded exam (ABRSM, Trinity or MTB) in one place, from choosin
 
 ## 1. Draft the programme
 
+![The Register Student for Exam form](shot:teacher-exam-create)
+
 1. Open **Private Lessons**, then **Teaching**, then **Exams**, and select **Register Student for Exam** (or **Register for Exam** on a pupil's progress page).
 2. Choose the **Student** (and child, for a parent's account), **Subject/Instrument**, **Exam Board**, **Grade Type** and **Grade Level**. The exam date, venue and registration number can be added later.
 3. Fill in the **Technical Requirements** and the **Exam Pieces** (title, composer, list).

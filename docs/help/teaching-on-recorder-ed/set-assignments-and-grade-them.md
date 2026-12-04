@@ -10,6 +10,8 @@ Assignments are homework pupils complete on RECORDER-ED: notation on a music sta
 
 ## Create an assignment
 
+![The Assignment Library, with Create Assignment at the top right](shot:teacher-assignment-library)
+
 1. Open **Private Lessons**, then **Teaching**, then **Assignments**, and select **Create Assignment**.
 2. Give it a title and instructions, a difficulty and a grading scale, and choose its components: notation, written, or both. You can add a **Printable Worksheet** and a **Reference/Example**.
 3. Save. It's now in your assignment library, ready to use again with other pupils. **Browse All** shows assignments other teachers have shared.

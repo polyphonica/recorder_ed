@@ -10,6 +10,8 @@ From **Manage Sessions**, each session has buttons for **Participants**, **Atten
 
 ## Participants
 
+![Session Participants, with Print Attendance, Export, Email Participants and Create Competition](shot:teacher-session-participants)
+
 The **Session Participants** page shows everyone booked, waitlisted, attended or cancelled. Children are marked **Under 18**, with their parent's contact details. Select a participant for their details, including the instruments they're bringing and any special requirements.
 
 To act on several people, tick them, **Choose action...** (for example **Mark as Attended**, **Mark as No Show**, **Promote from Waitlist** or **Cancel Registration**) and **Apply to Selected**. **Print Attendance** and **Export** give you a list for the day.
