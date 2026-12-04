@@ -381,14 +381,16 @@
     <!-- Navigation -->
     <div class="flex gap-4 mb-6 no-print">
         <a href="{% url 'private_teaching:calendar' %}" class="btn btn-outline">← Back to Calendar</a>
-        {% if request.user == lesson.teacher.user %}
+        {% if request.user == lesson.teacher %}
             <a href="{% url 'lessons:lesson_update' lesson.pk %}" class="btn btn-primary">Edit Lesson</a>
         {% endif %}
 
-        {% if request.user == lesson.student.user %}
-            <a href="{% url 'messaging:start_private_teaching_conversation' lesson.teacher.user.id %}" class="btn btn-outline">
+        {% if request.user == lesson.student %}
+            {% with child=lesson.lesson_request.child_profile %}
+            <a href="{% if child %}{% url 'messaging:start_private_teaching_conversation_child' lesson.teacher.id child.id %}{% else %}{% url 'messaging:start_private_teaching_conversation' lesson.teacher.id %}{% endif %}" class="btn btn-outline">
                 💬 Message Teacher
             </a>
+            {% endwith %}
         {% endif %}
 
 
@@ -535,7 +537,7 @@
     {% endif %}
 
     <!-- Private Notes (Teacher Only) -->
-    {% if lesson.private_note and request.user == lesson.teacher.user %}
+    {% if lesson.private_note and request.user == lesson.teacher %}
     <div class="content-section">
         <h3>Private Notes</h3>
         <div class="private-note">
@@ -598,7 +600,7 @@
         <div class="empty-state">
             <div class="text-lg mb-2">📝 No lesson content yet</div>
             <div>
-                {% if request.user == lesson.teacher.user %}
+                {% if request.user == lesson.teacher %}
                     <a href="{% url 'lessons:lesson_update' lesson.pk %}" class="text-blue-600 hover:text-blue-800">
                         Add lesson content, notes, or attachments
                     </a>
