@@ -10,7 +10,7 @@ Children don't have their own logins, so their practice is recorded through your
 
 ## Log a practice session
 
-1. Open **Private Lessons** and go to your **Dashboard**. Under **Quick Actions**, select **Practice Log**.
+1. Open **Private Lessons** in the top menu, then select **Practice Log**.
 2. Select **Log Practice Session**.
 3. Choose the **Teacher**, then choose your child under **Who Practiced?**.
 4. Fill in the rest of the form with your child, as described in [Keep a practice log](article:keep-a-practice-log), and select **Log Practice Session**.

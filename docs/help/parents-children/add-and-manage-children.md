@@ -34,15 +34,21 @@ Select **Edit** on the child's card, make your changes and select **Update Child
 
 ## Remove a child
 
-Select **Delete** on the child's card and confirm.
+Select **Delete** on the child's card. The next page shows exactly what will happen before you confirm:
+
+- Your child's profile and their **Memory Trainer** pieces are deleted.
+- Everything else (lessons, bookings, course enrolments, practice log, exam entries, messages and payment records) is kept on your account, but is no longer marked as your child's.
 
 !!! warning
-    This can't be undone. TODO(check): the confirmation page says all the child's enrolments and history are deleted, but the site actually keeps lessons, bookings and practice entries (no longer marked as the child's) and deletes only Memory Trainer pieces. Decide which is right before publishing.
+    Deleting a child can't be undone. If your child is 18 or over and carrying on, use **Transfer Account** instead, so they keep everything.
 
 ## When your child turns 18
 
-Once a child is 18, a **Transfer Account** button appears on their card. It creates an account of their own with their email address, so they can carry on independently.
+Once a child is 18, a **Transfer Account** button appears on their card. Together, you set up their own login with their email address and a password.
 
-Their course enrolments, workshop bookings and lesson requests move to the new account.
+Everything that is your child's moves to their new account: lessons and lesson requests, workshop bookings, courses, purchases, their practice log and clips, exams, assignments, quizzes, aural and sight-reading work, Memory Trainer pieces, shared documents and conversations with teachers. Nothing of theirs stays on your account, and they then appear to teachers under their own name.
 
-TODO(check): the transfer doesn't move individual lessons, practice log entries, exams or Memory Trainer pieces, which stay on the parent's account. Is that intended?
+!!! note
+    Payment records stay with you, because you made the payments: your receipts and order history don't change.
+
+After the transfer, the site signs in as your child on that device, so make sure they're there to choose their password.

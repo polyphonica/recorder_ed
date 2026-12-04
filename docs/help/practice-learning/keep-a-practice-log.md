@@ -13,7 +13,7 @@ Your practice log is a short diary of each practice session. Your teacher can re
 
 ## Log a session
 
-1. Open **Private Lessons** in the top menu and go to your **Dashboard**. Under **Quick Actions**, select **Practice Log**.
+1. Open **Private Lessons** in the top menu, then select **Practice Log**.
 2. Select **Log Practice Session**.
 3. Choose your **Teacher**. Only teachers you have lessons with are listed.
 4. Check the **Practice Date** (it starts at today) and enter the **Practice Duration (minutes)**.
