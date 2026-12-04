@@ -33,6 +33,16 @@ HIDE_CSS = """
 *, *::before, *::after { animation: none !important; transition: none !important; caret-color: transparent !important; }
 """
 
+# Staging is plain HTTP, where browsers hide the microphone, so recording screens would
+# show only "Choose a recording". This makes the page believe a microphone exists (it is
+# never used: shots don't record) so they look as they do on the live site.
+FAKE_MICROPHONE = """
+if (!navigator.mediaDevices) {
+  Object.defineProperty(navigator, 'mediaDevices', {value: {
+    getUserMedia: () => Promise.reject(new Error('screenshot')), addEventListener() {} }});
+}
+"""
+
 
 def load_shots():
     data = yaml.safe_load(SHOTS_FILE.read_text(encoding='utf-8')) or {}
@@ -94,11 +104,7 @@ def main():
     failures = []
 
     with sync_playwright() as p:
-        # Staging is plain HTTP, where browsers switch the microphone off; treat it as
-        # secure (with a fake microphone) so recording screens look as they do on the live site
-        browser = p.chromium.launch(args=[
-            f'--unsafely-treat-insecure-origin-as-secure={args.base_url}',
-            '--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream'])
+        browser = p.chromium.launch()
         contexts = {}
 
         def context_for(role, mobile):
@@ -125,6 +131,8 @@ def main():
                 failures.append(f"{sid}: unknown role {shot['role']}")
                 continue
             page = context_for(shot['role'], bool(shot.get('mobile'))).new_page()
+            if shot.get('fake_microphone'):
+                page.add_init_script(FAKE_MICROPHONE)
             try:
                 response = page.goto(args.base_url + url, wait_until='networkidle')
                 if response is None or response.status >= 400:

@@ -8,6 +8,7 @@
 #   crop      optional CSS selector: capture just that element (default: the visible window)
 #   full_page optional true: the whole page, top to bottom
 #   mobile    optional true: an iPhone-sized window (for shot-mobile:<id>)
+#   fake_microphone optional true: show recording controls (staging's plain HTTP hides them)
 #   steps     optional actions first: {click: "<selector>"}, {wait: 500 (ms)}, {scroll_to: "<selector>"}
 #
 # The {memory_assignment} placeholder in a url is filled in by the script.
@@ -50,6 +51,7 @@ shots:
     role: pupil
     url: /private-teaching/practice/log/
     crop: '.card:has(h2:has-text("Clips for Your Teacher"))'
+    fake_microphone: true
     steps:
       - scroll_to: 'h2:has-text("Clips for Your Teacher")'
       - click: 'button:has-text("Add a clip")'
