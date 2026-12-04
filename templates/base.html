@@ -302,6 +302,7 @@
 
                             <div class="divider my-1"></div>
                             <li><a href="{% url 'accounts:profile_edit' %}"><i class="fas fa-user-circle mr-2"></i>My Profile</a></li>
+                            <li><a href="{% url 'accounts:email_preferences' %}"><i class="fas fa-bell mr-2"></i>Email Preferences</a></li>
                             <li><a href="{% url 'messaging:inbox' %}"><i class="fas fa-envelope mr-2"></i>Messages</a></li>
 
                         <!-- Teacher menu items - contextual by app -->
@@ -344,6 +345,7 @@
 
                             <div class="divider my-1"></div>
                             <li><a href="{% url 'accounts:profile_edit' %}"><i class="fas fa-user-circle mr-2"></i>My Profile</a></li>
+                            <li><a href="{% url 'accounts:email_preferences' %}"><i class="fas fa-bell mr-2"></i>Email Preferences</a></li>
                             <li><a href="{% url 'support:my_tickets' %}"><i class="fas fa-ticket-alt mr-2"></i>Support Tickets</a></li>
 
                         {% else %}
@@ -364,6 +366,7 @@
 
                             <div class="divider my-1"></div>
                             <li><a href="{% url 'accounts:profile_edit' %}"><i class="fas fa-user-circle mr-2"></i>My Profile</a></li>
+                            <li><a href="{% url 'accounts:email_preferences' %}"><i class="fas fa-bell mr-2"></i>Email Preferences</a></li>
                             <li><a href="{% url 'support:my_tickets' %}"><i class="fas fa-ticket-alt mr-2"></i>Support Tickets</a></li>
                         {% endif %}
 
@@ -624,7 +627,7 @@
             </div>
         </nav>
         <div>
-            <p>Copyright © 2025 - All rights reserved by Recorder-ed Platform</p>
+            <p>Copyright © {% now "Y" %} - All rights reserved by Recorder-ed Platform</p>
         </div>
     </footer>
 

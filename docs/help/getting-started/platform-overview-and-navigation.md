@@ -20,7 +20,7 @@ Across the top: **About**, **Workshops**, **Private Lessons**, **Courses**, **Di
 - **Lifebuoy**: help articles and support. See [Get help and contact support](article:get-help-and-contact-support).
 - **Basket**: what you've chosen to pay for. It shows the basket for the section you're in.
 - **Envelope**: your messages. A red number means you have unread ones.
-- **Your initial**: your account menu, with **My Profile**, your purchases and certificates, and, for parents, **Manage Children**.
+- **Your initial**: your account menu, with **My Profile**, **Email Preferences**, your purchases and certificates, and, for parents, **Manage Children**.
 
 ## Private Lessons
 

@@ -12,7 +12,7 @@ Parents get the reminders for their children's lessons.
 
 ## Turn reminders off or on
 
-1. Open the [Email Preferences](/accounts/email-preferences/) page while signed in.
+1. Open your account menu (your initial or photo, top right) and select **Email Preferences**.
 2. Tick or untick **Lesson Reminders**.
 3. Select **Save Preferences**.
 

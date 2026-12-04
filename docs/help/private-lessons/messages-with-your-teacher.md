@@ -29,4 +29,4 @@ Questions about the times in a lesson request go in that request's conversation:
 
 ## Email alerts
 
-You're emailed when a new message arrives unless you've turned off **Message Notifications** on the [Email Preferences](/accounts/email-preferences/) page.
+You're emailed when a new message arrives unless you've turned off **Message Notifications** under **Email Preferences** in your account menu.
