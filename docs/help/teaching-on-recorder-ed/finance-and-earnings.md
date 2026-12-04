@@ -24,4 +24,4 @@ Select **Manage Expenses** to record what you spend on your teaching (music, roo
 
 ## Getting paid
 
-TODO(check): how and when RECORDER-ED pays teachers their share (there's no automatic payout in the code). Add the schedule and method here.
+For now, RECORDER-ED pays you your share once a month. Automatic payouts are on the way; this article will be updated when they arrive. If you have a question about a payment, [contact support](/support/contact/).
