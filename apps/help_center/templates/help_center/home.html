@@ -55,7 +55,7 @@
 
             {% if categories %}
             <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-                {% for category in categories %}
+                {% for category in categories %}{% if category.published_count %}
                 <a href="{{ category.get_absolute_url }}" class="card bg-base-100 shadow-xl hover:shadow-2xl transition-all duration-300 hover:-translate-y-1">
                     <div class="card-body">
                         <div class="text-4xl text-primary mb-4">
@@ -64,11 +64,11 @@
                         <h3 class="card-title text-2xl">{{ category.name }}</h3>
                         <p class="text-base-content/70">{{ category.description }}</p>
                         <div class="mt-4">
-                            <span class="badge badge-ghost">{{ category.article_count }} article{{ category.article_count|pluralize }}</span>
+                            <span class="badge badge-ghost">{{ category.published_count }} article{{ category.published_count|pluralize }}</span>
                         </div>
                     </div>
                 </a>
-                {% endfor %}
+                {% endif %}{% endfor %}
             </div>
             {% else %}
             <div class="alert alert-info">

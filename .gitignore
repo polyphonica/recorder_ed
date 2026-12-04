@@ -51,3 +51,7 @@ pre_refactor_backup.json
 
 # Development documentation (not needed in production)
 *.md
+# Help centre articles are content, kept in git (docs/help, see its README)
+!docs/help/
+!docs/help/**/
+!docs/help/**/*.md

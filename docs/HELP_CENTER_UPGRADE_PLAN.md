@@ -1,6 +1,6 @@
 # Help Centre Upgrade Plan (without Wagtail)
 
-**Status:** Proposed · **Date:** 2026-11-25 · **App:** `apps/help_center`
+**Status:** Partly built (4 December 2026, branch `help-centre`): 1.1 feedback, 1.2 view counts, 1.3 sitemap, 1.4 query fixes, 2.2 draft preview, 3.1 search (ranked full-text + zero-result log; no stored vector or trigram yet) and 3.5 help links. Articles now come from Markdown in `docs/help/` via `sync_help_articles` (see `docs/help/README.md`). · **Date:** 2026-11-25 · **App:** `apps/help_center`
 
 ## Why not Wagtail
 

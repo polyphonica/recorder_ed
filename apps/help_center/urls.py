@@ -12,4 +12,5 @@ urlpatterns = [
     path('search/', views.SearchView.as_view(), name='search'),
     path('category/<slug:slug>/', views.CategoryDetailView.as_view(), name='category'),
     path('article/<slug:slug>/', views.ArticleDetailView.as_view(), name='article'),
+    path('article/<slug:slug>/feedback/', views.article_feedback, name='article_feedback'),
 ]

@@ -7,8 +7,34 @@
 {% include 'includes/meta_tags.html' with page_title=article.title|add:" - Help Center | Recorder-ed" page_description=article.meta_description|default:article.summary %}
 {% endblock %}
 
+{% block extra_head %}
+{% if is_preview %}<meta name="robots" content="noindex">{% endif %}
+<style>
+    [x-cloak] { display: none !important; }
+    /* Articles synced from docs/help (Markdown) */
+    .help-article h2 { scroll-margin-top: 5rem; }
+    .help-article h3 { scroll-margin-top: 5rem; }
+    .help-article img.help-shot { border: 1px solid oklch(var(--bc, 0.3 0 0) / 0.15); border-radius: 0.5rem;
+                                   box-shadow: 0 4px 14px oklch(0 0 0 / 0.08); max-width: 100%; height: auto; }
+    .help-article img.help-shot-mobile { max-width: min(100%, 22rem); }
+    .help-article .admonition { border-left: 4px solid oklch(var(--in, 0.7 0.12 240)); border-radius: 0.5rem;
+                                 background: oklch(var(--in, 0.7 0.12 240) / 0.08); padding: 0.75rem 1rem; margin: 1.25rem 0; }
+    .help-article .admonition.tip { border-color: oklch(var(--su, 0.7 0.15 150)); background: oklch(var(--su, 0.7 0.15 150) / 0.08); }
+    .help-article .admonition.warning { border-color: oklch(var(--wa, 0.8 0.15 80)); background: oklch(var(--wa, 0.8 0.15 80) / 0.1); }
+    .help-article .admonition-title { font-weight: 700; margin: 0 0 0.25rem; }
+    .help-article .admonition > p:last-child { margin-bottom: 0; }
+</style>
+{% endblock %}
+
 {% block content %}
 <div class="min-h-screen bg-base-100">
+    {% if is_preview %}
+    <div class="alert alert-warning rounded-none justify-center">
+        <i class="fas fa-eye-slash"></i>
+        <span><strong>{{ article.get_status_display }}</strong> – not visible to the public. You can see it because you're staff.
+        {% if article.source_path %}Edit it in <code>{{ article.source_path }}</code>.{% endif %}</span>
+    </div>
+    {% endif %}
     <!-- Breadcrumbs -->
     <div class="breadcrumbs text-sm px-4 py-2 bg-base-200">
         <ul>
@@ -31,41 +57,64 @@
                 </div>
                 <h1 class="text-4xl font-bold mb-4">{{ article.title }}</h1>
                 <div class="flex items-center gap-4 text-sm text-base-content/60">
-                    <span><i class="fas fa-calendar mr-1"></i>Updated {{ article.updated_at|date:"M d, Y" }}</span>
-                    <span><i class="fas fa-eye mr-1"></i>{{ article.view_count }} view{{ article.view_count|pluralize }}</span>
+                    <span><i class="fas fa-calendar mr-1"></i>Updated {{ article.last_reviewed|default:article.updated_at|date:"j F Y" }}</span>
                 </div>
             </div>
 
             <!-- Article Content -->
             <div class="card bg-base-100 shadow-xl mb-8">
                 <div class="card-body">
-                    <div class="prose prose-lg max-w-none ck-content">
+                    <div class="prose prose-lg max-w-none ck-content{% if article.source_path %} help-article{% endif %}">
                         {{ article.content|safe }}
                     </div>
                 </div>
             </div>
 
             <!-- Helpfulness Feedback -->
-            <div class="card bg-base-200 mb-8">
+            {% if not is_preview %}
+            <div class="card bg-base-200 mb-8"
+                 x-data="{ state: '{% if already_voted %}done{% else %}ask{% endif %}', comment: '', sending: false,
+                           async send(data) {
+                               this.sending = true;
+                               const body = new URLSearchParams(data);
+                               body.append('csrfmiddlewaretoken', this.$root.querySelector('[name=csrfmiddlewaretoken]').value);
+                               try { await fetch('{% url 'help_center:article_feedback' slug=article.slug %}',
+                                                 { method: 'POST', body, headers: { 'X-Requested-With': 'fetch' }, credentials: 'same-origin' }); }
+                               finally { this.sending = false; }
+                           } }">
                 <div class="card-body text-center">
-                    <h3 class="text-xl font-semibold mb-4">Was this article helpful?</h3>
-                    <div class="flex gap-4 justify-center">
-                        <button class="btn btn-success btn-outline" onclick="alert('Thank you for your feedback!')">
-                            <i class="fas fa-thumbs-up mr-2"></i>
-                            Yes
-                        </button>
-                        <button class="btn btn-error btn-outline" onclick="alert('Thank you for your feedback. Please contact support for more help.')">
-                            <i class="fas fa-thumbs-down mr-2"></i>
-                            No
-                        </button>
+                    {% csrf_token %}
+                    <div x-show="state === 'ask'">
+                        <h3 class="text-xl font-semibold mb-4">Was this article helpful?</h3>
+                        <div class="flex gap-4 justify-center">
+                            <button type="button" class="btn btn-success btn-outline" :disabled="sending"
+                                    @click="send({ helpful: 'yes' }).then(() => state = 'done')">
+                                <i class="fas fa-thumbs-up mr-2"></i>Yes
+                            </button>
+                            <button type="button" class="btn btn-error btn-outline" :disabled="sending"
+                                    @click="send({ helpful: 'no' }).then(() => state = 'missing')">
+                                <i class="fas fa-thumbs-down mr-2"></i>No
+                            </button>
+                        </div>
                     </div>
-                    <p class="text-sm text-base-content/70 mt-4">
-                        {% if article.helpfulness_score %}
-                        {{ article.helpfulness_score }}% of {{ article.helpful_count|add:article.not_helpful_count }} readers found this helpful
-                        {% endif %}
-                    </p>
+                    <form x-show="state === 'missing'" x-cloak class="max-w-lg mx-auto w-full text-left"
+                          @submit.prevent="send({ comment, website: $refs.website.value }).then(() => state = 'done')">
+                        <label class="font-semibold block mb-2" for="help-missing">Sorry about that. What were you looking for?</label>
+                        <textarea id="help-missing" class="textarea textarea-bordered w-full" rows="3" maxlength="2000"
+                                  x-model="comment" placeholder="Optional: tell us what was missing or unclear"></textarea>
+                        <input type="text" name="website" x-ref="website" tabindex="-1" autocomplete="off" class="hidden" aria-hidden="true">
+                        <div class="flex flex-wrap gap-2 justify-end mt-3">
+                            <button type="button" class="btn btn-ghost btn-sm" @click="state = 'done'">Skip</button>
+                            <button type="submit" class="btn btn-primary btn-sm" :disabled="sending || !comment.trim()">Send</button>
+                        </div>
+                    </form>
+                    <div x-show="state === 'done'" x-cloak>
+                        <p class="font-semibold">Thank you for your feedback.</p>
+                        <p class="text-sm text-base-content/70 mt-1">Still stuck? <a href="{% url 'support:create_ticket' %}" class="link">Contact support</a>.</p>
+                    </div>
                 </div>
             </div>
+            {% endif %}
 
             <!-- Related Articles -->
             {% if related_articles %}

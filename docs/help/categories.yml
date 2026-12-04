@@ -1,0 +1,69 @@
+# Help centre categories. The folder for each category's articles is its slug
+# (docs/help/<slug>/<article-slug>.md). Slugs are URLs: don't change them once live.
+# Loaded by `python manage.py sync_help_articles`.
+
+- slug: getting-started
+  name: Getting Started
+  description: New to RECORDER-ED? Start here for setup guides and platform basics
+  icon: fa-solid fa-compass
+  order: 0
+
+- slug: parents-children
+  name: Parents & Children
+  description: Managing your children's accounts, bookings and practice
+  icon: fa-solid fa-children
+  order: 1
+
+- slug: private-lessons
+  name: Private Lessons
+  description: Booking private lessons and managing your learning schedule
+  icon: fa-solid fa-chalkboard-user
+  order: 2
+
+- slug: practice-learning
+  name: Practice & Learning Tools
+  description: Practice log, assignments, play-alongs, Memory Trainer, aural and sight-reading
+  icon: fa-solid fa-music
+  order: 3
+
+- slug: workshops
+  name: Workshops
+  description: Workshop bookings, sessions, and group learning
+  icon: fa-solid fa-people-group
+  order: 4
+
+- slug: courses
+  name: Courses
+  description: Help with enrolling, accessing, and completing online courses
+  icon: fa-solid fa-laptop
+  order: 5
+
+- slug: payments-billing
+  name: Payments & Billing
+  description: Payment methods, receipts, vouchers, refunds, and financial questions
+  icon: fa-solid fa-credit-card
+  order: 6
+
+- slug: account-profile
+  name: Account & Profile
+  description: Managing your account settings, profile, and preferences
+  icon: fa-solid fa-user-gear
+  order: 7
+
+- slug: technical-support
+  name: Technical Support
+  description: Troubleshooting technical issues and browser compatibility
+  icon: fa-solid fa-screwdriver-wrench
+  order: 8
+
+- slug: policies-terms
+  name: Policies & Terms
+  description: Platform policies, terms of service, and legal information
+  icon: fa-solid fa-scale-balanced
+  order: 9
+
+- slug: teaching-on-recorder-ed
+  name: Teaching on RECORDER-ED
+  description: Guides for teachers managing courses, workshops, and private lessons
+  icon: fa-solid fa-person-chalkboard
+  order: 10

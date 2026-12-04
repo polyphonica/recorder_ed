@@ -105,8 +105,38 @@ class PlayalongComposerSitemap(Sitemap):
         return obj.updated_at
 
 
+class HelpCategorySitemap(Sitemap):
+    """Help centre categories that have published articles"""
+    changefreq = 'monthly'
+    priority = 0.5
+
+    def items(self):
+        from django.db.models import Count
+        from apps.help_center.models import Category
+        return (Category.objects.filter(is_active=True)
+                .annotate(n=Count('articles', filter=Q(articles__status='published'))).filter(n__gt=0))
+
+    def lastmod(self, obj):
+        return obj.updated_at
+
+
+class HelpArticleSitemap(Sitemap):
+    """Published help centre articles"""
+    changefreq = 'monthly'
+    priority = 0.6
+
+    def items(self):
+        from apps.help_center.models import Article
+        return Article.objects.published()
+
+    def lastmod(self, obj):
+        return obj.updated_at
+
+
 # Dictionary of all sitemaps
 sitemaps = {
+    'help_categories': HelpCategorySitemap,
+    'help_articles': HelpArticleSitemap,
     'static': StaticViewSitemap,
     'workshops': WorkshopSitemap,
     'courses': CourseSitemap,

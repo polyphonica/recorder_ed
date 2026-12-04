@@ -55,9 +55,18 @@ class Category(models.Model):
         return self.articles.filter(status='published').count()
 
 
+class ArticleQuerySet(models.QuerySet):
+    def published(self):
+        """What the public can see: the single rule used by views, search and the sitemap."""
+        return self.filter(status='published', category__is_active=True)
+
+
 class Article(models.Model):
     """
     Help center article with rich content.
+
+    Articles with a source_path come from docs/help/ (sync_help_articles):
+    edit the Markdown file, not the admin, or the next sync overwrites it.
     """
 
     STATUS_CHOICES = [
@@ -104,10 +113,17 @@ class Article(models.Model):
         help_text="SEO meta description (optional)"
     )
 
+    # Where the article comes from (docs/help/...), blank for admin-only articles
+    source_path = models.CharField(max_length=300, blank=True, editable=False)
+    last_reviewed = models.DateField(null=True, blank=True,
+                                     help_text="When the content was last checked against the site")
+
     # Timestamps
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
     published_at = models.DateTimeField(null=True, blank=True)
+
+    objects = ArticleQuerySet.as_manager()
 
     class Meta:
         ordering = ['order', '-created_at']
@@ -142,9 +158,8 @@ class Article(models.Model):
         return reverse('help_center:article', kwargs={'slug': self.slug})
 
     def increment_view_count(self):
-        """Increment view count"""
-        self.view_count += 1
-        self.save(update_fields=['view_count'])
+        """Count a view without losing concurrent ones."""
+        Article.objects.filter(pk=self.pk).update(view_count=models.F('view_count') + 1)
 
     @property
     def helpfulness_score(self):
@@ -153,3 +168,34 @@ class Article(models.Model):
         if total_votes == 0:
             return None
         return round((self.helpful_count / total_votes) * 100, 1)
+
+
+class ArticleFeedback(models.Model):
+    """One "Was this article helpful?" answer, with what was missing on a No."""
+
+    article = models.ForeignKey(Article, on_delete=models.CASCADE, related_name='feedback')
+    helpful = models.BooleanField()
+    comment = models.TextField(blank=True, max_length=2000)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ['-created_at']
+        verbose_name_plural = 'Article feedback'
+
+    def __str__(self):
+        return f"{'Helpful' if self.helpful else 'Not helpful'}: {self.article}"
+
+
+class SearchLog(models.Model):
+    """Help searches, so searches with no results show which articles are missing."""
+
+    query = models.CharField(max_length=200)
+    results = models.PositiveIntegerField()
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ['-created_at']
+        indexes = [models.Index(fields=['results', '-created_at'])]
+
+    def __str__(self):
+        return f'"{self.query}" ({self.results})'

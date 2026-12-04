@@ -4,7 +4,7 @@ Django Admin configuration for Help Center.
 
 from django.contrib import admin
 from django.utils.html import format_html
-from .models import Category, Article
+from .models import Article, ArticleFeedback, Category, SearchLog
 
 
 @admin.register(Category)
@@ -62,11 +62,12 @@ class ArticleAdmin(admin.ModelAdmin):
         'published_at',
         'updated_at'
     ]
-    list_filter = ['status', 'is_promoted', 'category', 'created_at', 'published_at']
+    list_filter = ['status', 'is_promoted', 'category', 'last_reviewed', 'created_at', 'published_at']
     list_editable = ['order', 'status', 'is_promoted']
     search_fields = ['title', 'summary', 'content']
     prepopulated_fields = {'slug': ('title',)}
     readonly_fields = [
+        'source_note',
         'created_at',
         'updated_at',
         'published_at',
@@ -80,7 +81,7 @@ class ArticleAdmin(admin.ModelAdmin):
 
     fieldsets = (
         ('Basic Information', {
-            'fields': ('category', 'title', 'slug', 'summary', 'order')
+            'fields': ('source_note', 'category', 'title', 'slug', 'summary', 'order', 'last_reviewed')
         }),
         ('Content', {
             'fields': ('content',)
@@ -101,6 +102,15 @@ class ArticleAdmin(admin.ModelAdmin):
             'classes': ('collapse',)
         }),
     )
+
+    def source_note(self, obj):
+        if not obj.source_path:
+            return 'Written in the admin.'
+        return format_html(
+            '<strong style="color:#b45309">Managed in <code>{}</code>.</strong> '
+            'Edit the file and run <code>manage.py sync_help_articles</code>: changes made here are '
+            'overwritten by the next sync.', obj.source_path)
+    source_note.short_description = 'Source'
 
     def helpfulness_display(self, obj):
         """Display helpfulness score with visual indicator"""
@@ -150,3 +160,44 @@ class ArticleAdmin(admin.ModelAdmin):
         updated = queryset.update(is_promoted=False)
         self.message_user(request, f'{updated} article(s) unpromoted.')
     make_not_promoted.short_description = 'Unpromote selected articles'
+
+
+@admin.register(ArticleFeedback)
+class ArticleFeedbackAdmin(admin.ModelAdmin):
+    """Readers' answers to "Was this article helpful?", with what was missing."""
+    list_display = ['article', 'helpful', 'comment', 'created_at']
+    list_filter = ['helpful', 'created_at', 'article__category']
+    search_fields = ['comment', 'article__title']
+    readonly_fields = ['article', 'helpful', 'comment', 'created_at']
+
+    def has_add_permission(self, request):
+        return False
+
+
+@admin.register(SearchLog)
+class SearchLogAdmin(admin.ModelAdmin):
+    """Help searches. Filter on "No results" to see which articles are missing."""
+    list_display = ['query', 'results', 'created_at']
+    search_fields = ['query']
+    readonly_fields = ['query', 'results', 'created_at']
+
+    def get_list_filter(self, request):
+        return [NoResultsFilter, 'created_at']
+
+    def has_add_permission(self, request):
+        return False
+
+
+class NoResultsFilter(admin.SimpleListFilter):
+    title = 'results'
+    parameter_name = 'found'
+
+    def lookups(self, request, model_admin):
+        return [('none', 'No results'), ('some', 'Found something')]
+
+    def queryset(self, request, queryset):
+        if self.value() == 'none':
+            return queryset.filter(results=0)
+        if self.value() == 'some':
+            return queryset.filter(results__gt=0)
+        return queryset
