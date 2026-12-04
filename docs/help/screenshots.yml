@@ -140,8 +140,7 @@ shots:
   - id: pupil-workshop-materials
     role: pupil
     url: /workshops/session/{pupil_workshop_session}/materials/
-    steps:
-      - scroll_to: 'h2:has-text("Available Materials")'
+    crop: 'div.shadow-xl:has(> div > h2:has-text("Available Materials"))'
 
   - id: pupil-workshop-cancel
     role: pupil
