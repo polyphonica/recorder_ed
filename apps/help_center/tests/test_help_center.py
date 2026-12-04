@@ -368,7 +368,8 @@ class DemoDataTests(TestCase):
             data = json.loads(out.getvalue())
             sessions = data['sessions']
             self.assertEqual(set(sessions), {'teacher', 'pupil', 'parent'})
-            self.assertEqual(data['placeholders'], {})  # no Memory Trainer piece to copy in tests
+            # No Memory Trainer piece to copy in tests; the teacher and next lesson are there
+            self.assertEqual(set(data['placeholders']), {'demo_teacher', 'pupil_next_lesson'})
             self.client.cookies['sessionid'] = sessions['pupil']
             response = self.client.get(reverse('private_teaching:student_dashboard'))
             self.assertEqual(response.status_code, 200)

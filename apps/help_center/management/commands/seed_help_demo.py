@@ -80,7 +80,10 @@ class Command(BaseCommand):
         from apps.private_teaching.models import LessonRequest, Subject, TeacherStudentApplication
 
         today = timezone.localdate()
-        teacher = self.user('teacher', is_teacher=True, is_student=False, teacher_status='active')
+        teacher = self.user('teacher', is_teacher=True, is_student=False, teacher_status='active',
+                            profile_approved_at=timezone.now(), accepting_new_private_students=True,
+                            instruments_taught='Descant recorder: beginner to Grade 8\nTreble recorder: all levels',
+                            bio='Recorder teacher and Baroque specialist, teaching pupils of all ages online.')
         pupil = self.user('pupil', is_student=True)
         parent = self.user('parent', is_student=True, is_guardian=True)
         child = ChildProfile.objects.create(guardian=parent, first_name='Poppy', last_name='Morgan',

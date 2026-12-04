@@ -45,4 +45,14 @@ class Command(BaseCommand):
         assignment = MemoryAssignment.objects.filter(student__username=DEMO_USERS['pupil'][0]).first()
         if assignment:
             values['memory_assignment'] = str(assignment.pk)
+        teacher = get_user_model().objects.filter(username=DEMO_USERS['teacher'][0]).first()
+        if teacher:
+            values['demo_teacher'] = str(teacher.pk)
+        from django.utils import timezone
+        from lessons.models import Lesson
+        lesson = (Lesson.objects.filter(student__username=DEMO_USERS['pupil'][0], payment_status='completed',
+                                        lesson_date__gt=timezone.localdate())
+                  .order_by('lesson_date').first())
+        if lesson:
+            values['pupil_next_lesson'] = str(lesson.pk)
         return values

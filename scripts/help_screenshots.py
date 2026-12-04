@@ -114,7 +114,8 @@ def main():
                     'viewport': {'width': defaults.get('width', 1280), 'height': defaults.get('height', 800)},
                     'device_scale_factor': 2}
                 ctx = browser.new_context(**options, locale='en-GB', timezone_id='Europe/London')
-                ctx.add_cookies([{'name': 'sessionid', 'value': sessions[role], 'domain': host, 'path': '/'}])
+                if role != 'public':  # 'public' = signed out
+                    ctx.add_cookies([{'name': 'sessionid', 'value': sessions[role], 'domain': host, 'path': '/'}])
                 ctx.add_init_script("localStorage.setItem('cookieNoticeAccepted', 'true');"
                                     "localStorage.setItem('theme', 'light');")
                 contexts[key] = ctx
@@ -127,7 +128,7 @@ def main():
             except KeyError as exc:
                 failures.append(f'{sid}: no value for {exc} (is the demo data seeded?)')
                 continue
-            if shot['role'] not in sessions:
+            if shot['role'] != 'public' and shot['role'] not in sessions:
                 failures.append(f"{sid}: unknown role {shot['role']}")
                 continue
             page = context_for(shot['role'], bool(shot.get('mobile'))).new_page()

@@ -3,7 +3,7 @@
 #
 # Each shot:
 #   id        file name (lower case, hyphens)
-#   role      demo account: pupil, parent or teacher (see seed_help_demo)
+#   role      demo account: pupil, parent or teacher (see seed_help_demo), or public (signed out)
 #   url       page path
 #   crop      optional CSS selector: capture just that element (default: the visible window)
 #   full_page optional true: the whole page, top to bottom
@@ -11,7 +11,7 @@
 #   fake_microphone optional true: show recording controls (staging's plain HTTP hides them)
 #   steps     optional actions first: {click: "<selector>"}, {wait: 500 (ms)}, {scroll_to: "<selector>"}
 #
-# The {memory_assignment} placeholder in a url is filled in by the script.
+# Placeholders in a url, filled in by the script: {memory_assignment}, {demo_teacher}, {pupil_next_lesson}.
 
 defaults:
   width: 1280
@@ -68,3 +68,39 @@ shots:
   - id: parent-log-practice
     role: parent
     url: /private-teaching/practice/log/
+
+  - id: public-signup
+    role: public
+    url: /accounts/signup/
+
+  - id: pupil-profile
+    role: pupil
+    url: /accounts/profile/edit/
+
+  - id: pupil-help-menu
+    role: pupil
+    url: /private-teaching/dashboard/
+    steps:
+      - click: 'button[aria-label="Help and Support menu"]'
+      - wait: 300
+
+  - id: pupil-contact-support
+    role: pupil
+    url: /support/contact/
+
+  - id: pupil-find-teacher
+    role: pupil
+    url: /private-teaching/teachers/
+    crop: '.card:has-text("Clara Hartley")'
+
+  - id: pupil-book-lessons
+    role: pupil
+    url: /private-teaching/book/{demo_teacher}/
+
+  - id: pupil-my-requests
+    role: pupil
+    url: /private-teaching/my-requests/
+
+  - id: pupil-cancel-lesson
+    role: pupil
+    url: /private-teaching/lesson/{pupil_next_lesson}/cancel/
