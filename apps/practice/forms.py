@@ -16,7 +16,8 @@ class PracticeEntryForm(forms.ModelForm):
             'preparing_for_exam', 'preparing_for_performance'
         ]
         widgets = {
-            'practice_date': forms.DateInput(attrs={
+            # A date input needs ISO dates; the UK default (04/12/2026) shows as blank
+            'practice_date': forms.DateInput(format='%Y-%m-%d', attrs={
                 'class': 'input input-bordered w-full',
                 'type': 'date'
             }),
