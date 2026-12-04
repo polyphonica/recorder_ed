@@ -752,6 +752,40 @@ class SubmitFeedbackView(LoginRequiredMixin, View):
         return redirect('workshops:my_registrations')
 
 
+def offer_place_to_waitlisted(registration):
+    """
+    A place has opened up: give it to the first person on the waitlist.
+
+    For a free workshop they are simply registered. For a paid one they are
+    promoted and emailed a link to pay within WAITLIST_PROMOTION_HOURS, the same
+    as when a teacher promotes them, so nobody gets a paid place without paying.
+    """
+    from datetime import timedelta
+    from .models import WaitlistPromotion
+    from .notifications import InstructorNotificationService, WaitlistNotificationService
+
+    if registration.session.workshop.price <= 0:
+        registration.status = WorkshopRegistration.Status.REGISTERED
+        registration.save(update_fields=['status'])
+        try:
+            WaitlistNotificationService.send_registration_confirmed_notification(registration)
+            InstructorNotificationService.send_new_registration_notification(registration)
+        except Exception:
+            logger.exception('Failed to send waitlist registration emails for %s', registration.pk)
+        return
+
+    deadline = timezone.now() + timedelta(hours=settings.WAITLIST_PROMOTION_HOURS)
+    registration.status = WorkshopRegistration.Status.PROMOTED
+    registration.promoted_at = timezone.now()
+    registration.promotion_expires_at = deadline
+    registration.save(update_fields=['status', 'promoted_at', 'promotion_expires_at'])
+    promotion = WaitlistPromotion.objects.create(registration=registration, reason='cancellation', expires_at=deadline)
+    try:
+        WaitlistNotificationService.send_promotion_notification(registration, promotion)
+    except Exception:
+        logger.exception('Failed to send waitlist promotion email for %s', registration.pk)
+
+
 class RegistrationCancelView(LoginRequiredMixin, View):
     """Cancel a workshop registration"""
 
@@ -821,24 +855,9 @@ class RegistrationCancelView(LoginRequiredMixin, View):
                     ).order_by('registration_date').first()
 
                     if waitlisted:
-                        waitlisted.status = WorkshopRegistration.Status.REGISTERED
-                        waitlisted.save()
+                        offer_place_to_waitlisted(waitlisted)
                         session.current_registrations += 1
                         session.save()
-
-                        # Send notification to promoted student
-                        try:
-                            from .notifications import WaitlistNotificationService
-                            WaitlistNotificationService.send_registration_confirmed_notification(waitlisted)
-                        except Exception as e:
-                            print(f"Failed to send student promotion notification: {e}")
-
-                        # Send notification to instructor about promotion
-                        try:
-                            from .notifications import InstructorNotificationService
-                            InstructorNotificationService.send_new_registration_notification(waitlisted)
-                        except Exception as e:
-                            print(f"Failed to send instructor promotion notification: {e}")
 
                 reg.status = WorkshopRegistration.Status.CANCELLED
                 reg.save()

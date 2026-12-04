@@ -153,7 +153,7 @@
                                     <i class="fas fa-users text-primary"></i>
                                     <span>{{ registration.session.current_registrations }}/{{ registration.session.max_participants }} participants</span>
                                 </div>
-                                {% if registration.session.meeting_url and registration.status in 'registered,promoted' %}
+                                {% if registration.session.meeting_url and registration.status == 'registered' %}
                                     <div class="flex items-center gap-2">
                                         <i class="fas fa-video text-primary"></i>
                                         <a href="{{ registration.session.meeting_url }}" target="_blank" 
@@ -162,13 +162,13 @@
                                         </a>
                                     </div>
                                 {% endif %}
-                                {% if registration.session.meeting_id and registration.status in 'registered,promoted' %}
+                                {% if registration.session.meeting_id and registration.status == 'registered' %}
                                     <div class="flex items-center gap-2">
                                         <i class="fas fa-key text-primary"></i>
                                         <span>Meeting ID: <code class="text-xs bg-base-300 px-1 rounded">{{ registration.session.meeting_id }}</code></span>
                                     </div>
                                 {% endif %}
-                                {% if registration.session.meeting_password and registration.status in 'registered,promoted' %}
+                                {% if registration.session.meeting_password and registration.status == 'registered' %}
                                     <div class="flex items-center gap-2">
                                         <i class="fas fa-lock text-primary"></i>
                                         <span>Password: <code class="text-xs bg-base-300 px-1 rounded">{{ registration.session.meeting_password }}</code></span>

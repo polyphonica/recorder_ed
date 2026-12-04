@@ -11,7 +11,6 @@ Session Details:
 - Time: {{ session.start_datetime|time:"g:i A" }} - {{ session.end_datetime|time:"g:i A" }}
 - Instructor: {{ session.workshop.instructor.display_name }}
 {% if session.location %}- Location: {{ session.location }}{% endif %}
-{% if session.meeting_url %}- Meeting URL: {{ session.meeting_url }}{% endif %}
 
 IMPORTANT: You have until {{ promotion.expires_at|date:"F j, Y" }} at {{ promotion.expires_at|time:"g:i A" }} to complete your registration.
 

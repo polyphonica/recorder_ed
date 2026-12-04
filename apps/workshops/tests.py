@@ -683,3 +683,71 @@ class VenueTests(TestCase):
         student.profile.save()
         self.client.force_login(student)
         self.assertEqual(self.client.get(reverse('workshops:venue_list')).status_code, 403)
+
+
+@override_settings(EMAIL_BACKEND='django.core.mail.backends.locmem.EmailBackend')
+class CancellationWaitlistTests(TestCase):
+    """When a pupil cancels, the first person on the waitlist is offered the place."""
+
+    def setUp(self):
+        self.teacher = User.objects.create_user('teacher', 'teacher@example.com', 'pw', first_name='Tina')
+        self.teacher.profile.is_teacher = True
+        self.teacher.profile.profile_completed = True
+        self.teacher.profile.save()
+        start = timezone.now() + timedelta(days=2)
+        self.workshop = Workshop.objects.create(
+            title='Consort Day', slug='consort-day', description='d', short_description='s',
+            learning_objectives='l', instructor=self.teacher, price=30, status=Workshop.Status.PUBLISHED)
+        self.session = WorkshopSession.objects.create(
+            workshop=self.workshop, start_datetime=start, end_datetime=start + timedelta(hours=2),
+            max_participants=1, current_registrations=1, meeting_url='https://meet.example.com/secret')
+        self.leaver = self._pupil('leaver')
+        self.waiting = self._pupil('waiting')
+        self.booking = WorkshopRegistration.objects.create(
+            session=self.session, student=self.leaver, email=self.leaver.email,
+            status='registered', payment_status='completed', payment_amount=30)
+        self.waitlisted = WorkshopRegistration.objects.create(
+            session=self.session, student=self.waiting, email=self.waiting.email,
+            status='waitlisted', payment_status='not_required')
+
+    def _pupil(self, name):
+        user = User.objects.create_user(name, f'{name}@example.com', 'pw', first_name=name.title())
+        user.profile.profile_completed = True
+        user.profile.save()
+        return user
+
+    def _cancel(self):
+        self.client.force_login(self.leaver)
+        self.client.post(reverse('workshops:registration_cancel', args=[self.booking.id]))
+        self.waitlisted.refresh_from_db()
+
+    def test_paid_place_is_offered_with_a_deadline_to_pay_not_given_free(self):
+        self._cancel()
+        self.assertEqual(self.waitlisted.status, 'promoted')
+        self.assertIsNotNone(self.waitlisted.promotion_expires_at)
+        self.assertEqual(self.waitlisted.promotions.get().reason, 'cancellation')
+        email = next(m for m in mail.outbox if 'waiting@example.com' in m.to)
+        self.assertIn('PAYMENT REQUIRED', email.body)
+        self.assertNotIn('meet.example.com', email.body)
+        self.assertNotIn('meet.example.com', email.alternatives[0][0])
+
+        self.client.force_login(self.waiting)
+        page = self.client.get(reverse('workshops:registration_confirm', args=[self.waitlisted.id]))
+        self.assertContains(page, 'Complete your payment')
+        self.assertNotContains(page, 'meet.example.com')
+
+    def test_free_place_goes_straight_to_the_next_person(self):
+        Workshop.objects.filter(pk=self.workshop.pk).update(price=0, is_free=True)
+        self._cancel()
+        self.assertEqual(self.waitlisted.status, 'registered')
+
+
+class MyWorkshopsChildNameTests(TestCase):
+    def test_parent_sees_which_child_each_booking_is_for(self):
+        from io import StringIO
+        from django.core.management import call_command
+        with self.settings(DEBUG=True):
+            call_command('seed_help_demo', stdout=StringIO())
+        self.client.force_login(User.objects.get(username='help-demo-parent'))
+        page = self.client.get(reverse('workshops:my_registrations'))
+        self.assertContains(page, 'Booked for Poppy Morgan')
