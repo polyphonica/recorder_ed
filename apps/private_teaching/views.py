@@ -738,7 +738,17 @@ class StudentDashboardView(StudentProfileCompletedMixin, StudentOnlyMixin, Templ
             status='completed'
         ).count()
 
+        # Memory Trainer: pieces to memorise and when last practised
+        from django.db.models import Max
+        from apps.memory_trainer.models import MemoryAssignment, MemoryRun
+        memory_pieces = MemoryAssignment.objects.filter(student=self.request.user, is_active=True)
+        memory_piece_count = memory_pieces.count()
+        memory_last_run = (MemoryRun.objects.filter(assignment__in=memory_pieces)
+                           .aggregate(last=Max('started_at'))['last']) if memory_piece_count else None
+
         context.update({
+            'memory_piece_count': memory_piece_count,
+            'memory_last_run': memory_last_run,
             'my_applications': my_applications,
             'pending_applications': pending_applications,
             'accepted_applications': accepted_applications,

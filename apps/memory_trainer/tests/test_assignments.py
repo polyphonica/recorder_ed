@@ -4,6 +4,8 @@ and the teacher's progress page.
 """
 from datetime import date, time
 
+from django.core import mail
+
 from django.urls import reverse
 
 from apps.accounts.models import ChildProfile
@@ -33,8 +35,9 @@ class AssignmentTestBase(MemoryTrainerTestBase):
                                      lesson_date=date.today(), lesson_time=time(10, 0), approved_status=status)
 
     def assign(self, pupil_key=None, stage=1, notes=''):
-        return self.client.post(reverse('memory_trainer:assign', kwargs={'pk': self.piece.pk}),
-                                {'pupil': pupil_key or f'user_{self.pupil.id}', 'stage': stage, 'notes': notes})
+        with self.captureOnCommitCallbacks(execute=True):
+            return self.client.post(reverse('memory_trainer:assign', kwargs={'pk': self.piece.pk}),
+                                    {'pupil': pupil_key or f'user_{self.pupil.id}', 'stage': stage, 'notes': notes})
 
     def assignment(self, **kwargs):
         defaults = {'piece': self.piece, 'teacher': self.teacher, 'student': self.pupil, 'stage': 1}
@@ -53,6 +56,22 @@ class AssignTests(AssignmentTestBase):
         detail = self.client.get(reverse('memory_trainer:piece_detail', kwargs={'pk': self.piece.pk}))
         self.assertContains(detail, 'Stage 4: Section starts')
         self.assertEqual(self.client.get(reverse('memory_trainer:piece_list')).context['pieces'][0].pupil_count, 1)
+
+    def test_pupil_is_emailed(self):
+        mail.outbox.clear()
+        self.assign(notes='Learn B first')
+        self.assertEqual(len(mail.outbox), 1)
+        message = mail.outbox[0]
+        self.assertEqual(message.to, ['pupil@example.com'])
+        self.assertIn('You have a new piece to memorise: Memoriser Test', message.subject)
+        a = MemoryAssignment.objects.get()
+        self.assertIn(reverse('memory_trainer:pupil_player', kwargs={'pk': a.pk}), message.body)
+        self.assertIn('Learn B first', message.body)
+
+    def test_no_email_when_assigning_fails(self):
+        mail.outbox.clear()
+        self.assign(f'user_{self.other_teacher.id}')
+        self.assertEqual(len(mail.outbox), 0)
 
     def test_only_pupils_with_an_accepted_lesson(self):
         stranger = self.make_user('stranger')
@@ -84,6 +103,9 @@ class AssignTests(AssignmentTestBase):
         a = MemoryAssignment.objects.get()
         self.assertEqual((a.student, a.child_profile), (guardian, child))
         self.assertEqual(a.student_display, 'Ada Lovelace')
+        self.assertEqual(mail.outbox[-1].to, ['parent@example.com'])
+        self.assertIn('Ada has a new piece to memorise', mail.outbox[-1].subject)
+        self.assertIn("bits of Ada's part drop out", mail.outbox[-1].body)
 
     def test_no_duplicate_active_assignment(self):
         self.assign()
@@ -163,6 +185,20 @@ class PupilTests(AssignmentTestBase):
         self.assertContains(response, 'Memoriser Test')
         self.assertContains(response, 'Anywhere')
         self.assertContains(response, '<i class="fas fa-brain mr-1"></i>Memory Trainer', html=False)
+
+    def test_dashboard_tile_and_quick_action(self):
+        response = self.client.get(reverse('private_teaching:student_dashboard'))
+        self.assertContains(response, '<i class="fas fa-brain mr-2"></i>Memory Trainer', html=False)
+        self.assertContains(response, '1 piece to memorise')
+        self.assertContains(response, 'not practised yet')
+        MemoryRun.objects.create(assignment=self.a, stage=8, settings={}, mode='cold_start')
+        response = self.client.get(reverse('private_teaching:student_dashboard'))
+        self.assertContains(response, 'last practised')
+        self.a.is_active = False
+        self.a.save()
+        response = self.client.get(reverse('private_teaching:student_dashboard'))
+        self.assertNotContains(response, '<i class="fas fa-brain mr-2"></i>Memory Trainer', html=False)
+        self.assertNotContains(response, 'to memorise')
 
     def test_no_menu_link_without_pieces(self):
         self.a.is_active = False

@@ -1,0 +1,19 @@
+{% autoescape off %}Subject: {% if child %}{{ child.first_name }} has{% else %}You have{% endif %} a new piece to memorise: {{ piece.title }}
+
+Hello {% if child %}{{ student.get_full_name|default:"there" }}{% else %}{{ student.first_name|default:"there" }}{% endif %},
+
+{{ teacher_name }} has given {% if child %}{{ child.first_name }}{% else %}you{% endif %} "{{ piece.title }}"{% if piece.composer %} by {{ piece.composer.name }}{% endif %} to memorise in the Memory Trainer.
+
+It's a play-along: bits of {% if child %}{{ child.first_name }}'s{% else %}your{% endif %} part drop out, and {% if child %}{{ child.first_name }} plays{% else %}you play{% endif %} them from memory. Each run is different, and after each one you say how it went.
+{% if assignment.notes %}
+A note from {{ teacher_name }}:
+{{ assignment.notes }}
+{% endif %}
+Start practising here:
+{{ player_url }}
+
+You can also find it under Memory Trainer on your dashboard.
+
+Best regards,
+The {{ site_name }} Team
+{% endautoescape %}

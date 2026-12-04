@@ -12,6 +12,7 @@ from apps.private_teaching.mixins import StudentProfileCompletedMixin, TeacherPr
 
 from .forms import AssignForm, LandmarkNamesForm, MemoryPartForm, MemoryPieceForm, StageForm
 from .models import MemoryAssignment, MemoryPart, MemoryPiece, MemoryRun, MemoryStageChange
+from .notifications import send_piece_assigned
 from .runplan import STAGE_HELP, STAGES, PlanError, landmark_occurrences, make_plan, stage_settings
 from .services import (
     delete_files_on_commit, is_playable, practice_summary, request_import, request_part_processing,
@@ -327,6 +328,7 @@ class AssignView(TeacherProfileCompletedMixin, View):
                 notes=form.cleaned_data['notes'])
             MemoryStageChange.objects.create(assignment=assignment, to_stage=assignment.stage,
                                              changed_by='teacher', reason='started')
+            transaction.on_commit(lambda: send_piece_assigned(assignment))
         messages.success(request, f'"{piece.title}" assigned to {assignment.student_display}.')
         return redirect(reverse('memory_trainer:piece_detail', kwargs={'pk': piece.pk}) + '#pupils')
 

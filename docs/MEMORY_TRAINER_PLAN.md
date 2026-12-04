@@ -280,6 +280,7 @@ Changes from the plan, and why:
 - **The student menu shows "Memory Trainer" only to pupils with an active piece** (a lazy context processor, so other pages don't query).
 - **Pupils see** the stage name and a one-line description (`runplan.STAGE_HELP`), the teacher's note, the landmark name, "Your turn" with bars left, a progress bar (not the gap positions), and their last 10 runs. Never bar numbers (R32).
 - **Child profiles:** the guardian's login practises; each child's piece is listed "for <first name>".
+- **Finding a piece:** a staging test pupil couldn't find their piece from the menu link alone, so pupils with a piece also get a Memory Trainer button in their dashboard's Quick Actions, and an email when a piece is assigned.
 
 ## Risks
 
@@ -293,7 +294,7 @@ Changes from the plan, and why:
 ## Decisions (2 December 2026)
 
 - **Name in the app:** "Memory Trainer".
-- **Teacher notifications:** none for stage changes. Moves up (and down) show on the pupil's progress page only. The only email is a failed import.
+- **Teacher notifications:** none for stage changes. Moves up (and down) show on the pupil's progress page only. Emails: a failed import (to the teacher), and a new piece (to the pupil, or a child's guardian; added 4 December 2026 after a staging test pupil couldn't find their piece).
 - **Metronome:** plays throughout unless the pupil sets it to only during gaps, or off (decided after the iPhone test).
 - **Audio format:** mono AAC (.m4a) at 96 kbps, with the click calibration kept as a safety net (milestone 1 results below).
 - **No "P" marks:** gaps fall back to rehearsal marks plus every 2 bars. The check page shows this as a warning, not an error.

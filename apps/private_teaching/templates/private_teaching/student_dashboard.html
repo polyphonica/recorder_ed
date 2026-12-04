@@ -122,6 +122,17 @@
                 {% endif %}
             </div>
         </a>
+
+        {% if memory_piece_count %}
+        <a href="{% url 'memory_trainer:my_pieces' %}" class="stat rounded-lg shadow-lg hover:shadow-xl transition-shadow cursor-pointer" style="background-color: #6366f1; color: white;">
+            <div class="stat-title text-lg font-semibold" style="color: white;"><i class="fas fa-brain mr-1"></i>Memory Trainer</div>
+            <div class="stat-value text-4xl" style="color: white;">{{ memory_piece_count }}</div>
+            <div class="stat-desc text-base mt-2" style="color: white;">
+                {% if memory_piece_count == 1 %}1 piece{% else %}{{ memory_piece_count }} pieces{% endif %} to memorise ·
+                {% if memory_last_run %}last practised {{ memory_last_run|timesince }} ago{% else %}not practised yet{% endif %}
+            </div>
+        </a>
+        {% endif %}
     </div>
 
     <!-- Quick Actions -->
@@ -147,6 +158,11 @@
                     <a href="{% url 'practice:practice_log' %}" class="btn btn-outline btn-lg">
                         <i class="fas fa-clipboard-list mr-2"></i>Practice Log
                     </a>
+                    {% if has_memory_pieces %}
+                    <a href="{% url 'memory_trainer:my_pieces' %}" class="btn btn-outline btn-lg">
+                        <i class="fas fa-brain mr-2"></i>Memory Trainer
+                    </a>
+                    {% endif %}
                     <a href="{% url 'exams:student_exams' %}" class="btn btn-outline btn-lg">
                         <i class="fas fa-graduation-cap mr-2"></i>My Exams
                     </a>
