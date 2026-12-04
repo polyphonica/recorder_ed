@@ -129,6 +129,27 @@ class PieceTests(MemoryTrainerTestBase):
         self.assertContains(response, 'Nearly there')
         self.assertContains(response, 'Start, phrase 2')
 
+    def test_preview_plan(self):
+        piece = self.create_piece()
+        url = reverse('memory_trainer:preview_plan', kwargs={'pk': piece.pk})
+        plan = self.client.get(url, {'stage': 8, 'start': 'P12@1|2', 'metronome': 'gaps', 'seed': 5}).json()
+        self.assertEqual(plan['start_label'], 'Start, phrase 2, second time')
+        self.assertEqual(plan['metronome'], 'gaps')
+        self.assertEqual(plan['seed'], 5)
+        self.assertEqual(plan['gaps'][0]['from'], plan['start'])
+        self.assertIsNotNone(plan['count_in'])
+        self.assertIn('bars', plan)  # teacher plans carry bar numbers
+        # Random start and gaps when no start or seed is given
+        self.assertEqual(self.client.get(url, {'stage': 1}).status_code, 200)
+        self.assertEqual(self.client.get(url, {'stage': 12}).status_code, 400)
+        self.assertEqual(self.client.get(url, {'stage': 4, 'start': 'Z|1'}).status_code, 400)
+
+    def test_preview_plan_is_the_teachers_only(self):
+        piece = self.create_piece()
+        self.client.force_login(self.other_teacher)
+        response = self.client.get(reverse('memory_trainer:preview_plan', kwargs={'pk': piece.pk}), {'stage': 1})
+        self.assertEqual(response.status_code, 404)
+
     def test_bad_files_rejected_by_form(self):
         response = self.client.post(reverse('memory_trainer:piece_create'), {
             'title': 'X',
@@ -248,6 +269,12 @@ class PartFlowTests(MemoryTrainerTestBase):
         self.assertEqual([p['name'] for p in response.context['listen_parts']],
                          ['Alto Recorder', 'Piano', 'Wood Block'])
         self.assertContains(response, 'title="Play from here"', count=2)
+        # ...and the teacher can try each stage with the same player
+        self.assertContains(response, 'Try a stage')
+        self.assertContains(response, 'js/memoriser-player.js')
+        self.assertEqual(len(response.context['stages']), 9)
+        self.assertEqual(response.context['player_config']['clickFirstOnset'],
+                         self.piece.structure['click_first_onset'])
 
     def test_late_click_audio_fails_import(self):
         self.add_part(self.piece, 'Alto Recorder.wav', wav_bytes(self.LENGTH, tone=True))

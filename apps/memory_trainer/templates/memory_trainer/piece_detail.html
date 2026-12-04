@@ -1,5 +1,5 @@
 {% extends 'base.html' %}
-{% load memory_trainer_tags %}
+{% load static memory_trainer_tags %}
 
 {% block title %}{{ piece.title }} – Memory Trainer{% endblock %}
 
@@ -7,6 +7,19 @@
 {% if processing %}<meta http-equiv="refresh" content="4">{% endif %}
 <style>
     .mt-occurrences { display: flex; flex-wrap: wrap; gap: 0.25rem 0.75rem; }
+    .mt-controls { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 0.75rem 1rem; }
+    .mt-controls label { display: flex; flex-direction: column; gap: 0.25rem; font-size: 0.875rem; }
+    .mt-display { min-height: 9rem; border-radius: var(--rounded-box, 1rem); padding: 1.25rem;
+                  text-align: center; transition: background-color 0.15s, color 0.15s; }
+    .mt-display.mt-turn { background: oklch(var(--wa, 0.8 0.15 80) / 0.25); }
+    .mt-landmark { font-size: 2.25rem; font-weight: 700; line-height: 1.15; }
+    .mt-strip { position: relative; height: 1.25rem; border-radius: 0.375rem; overflow: hidden;
+                background: oklch(var(--bc, 0.3 0 0) / 0.1); }
+    .mt-strip .mt-lead { position: absolute; top: 0; bottom: 0; background: oklch(var(--bc, 0.3 0 0) / 0.08); }
+    .mt-strip .mt-gap { position: absolute; top: 0; bottom: 0; background: oklch(var(--wa, 0.8 0.15 80) / 0.9); }
+    .mt-strip .mt-head { position: absolute; top: 0; bottom: 0; width: 2px; background: oklch(var(--bc, 0.3 0 0)); }
+    .mt-num { font-variant-numeric: tabular-nums; }
+    [x-cloak] { display: none !important; }
 </style>
 {% endblock %}
 
@@ -159,6 +172,99 @@
             </div>
         </div>
 
+        <div {% if player_config %}x-data="memoriserPlayer(JSON.parse(document.getElementById('mt-player-config').textContent))" @keydown.escape.window="stop()"{% endif %}>
+
+        <!-- Try a stage (R20) -->
+        {% if player_config %}
+        <div id="preview" class="card bg-base-200 shadow mb-6">
+            <div class="card-body">
+                <h2 class="card-title">Try a stage</h2>
+                <p class="text-sm text-base-content/60">
+                    Hear a run as a pupil would at each stage. The gaps (where the {{ report.pupil_part|default:"pupil's part" }} goes silent) are new every time.
+                    Runs here aren't logged.
+                </p>
+                <div class="mt-controls mt-2">
+                    <label>
+                        <span>Stage</span>
+                        <select class="select select-bordered select-sm" x-model.number="stage" @change="fixStart()">
+                            {% for st in stages %}<option value="{{ st.n }}">{{ st.n }}. {{ st.name }}</option>{% endfor %}
+                        </select>
+                    </label>
+                    <label>
+                        <span x-text="stage <= 3 ? 'Run-through from' : 'Start at'"></span>
+                        <select class="select select-bordered select-sm" x-model="start">
+                            <option value="" x-text="stage <= 3 ? 'The beginning' : 'Any (chosen at random)'"></option>
+                            <template x-for="opt in startOptions()" :key="opt.value">
+                                <option :value="opt.value" x-text="opt.label"></option>
+                            </template>
+                        </select>
+                    </label>
+                    <label>
+                        <span>Metronome</span>
+                        <select class="select select-bordered select-sm" x-model="metronome">
+                            <option value="throughout">Throughout</option>
+                            <option value="gaps">Only during gaps</option>
+                            <option value="off">Off</option>
+                        </select>
+                    </label>
+                    <div class="flex gap-2">
+                        <button type="button" class="btn btn-primary btn-sm" @click="playStage()" :disabled="loading">
+                            <i class="fas" :class="playing === 'stage' ? 'fa-rotate' : 'fa-play'"></i>
+                            <span x-text="playing === 'stage' ? 'New run' : 'Play'"></span>
+                        </button>
+                        <button type="button" class="btn btn-ghost btn-sm" x-show="playing !== null" @click="stop()">
+                            <i class="fas fa-stop mr-1"></i>Stop
+                        </button>
+                    </div>
+                </div>
+                <p class="text-xs text-base-content/60 mt-1" x-text="stageSummary()"></p>
+
+                <div class="mt-3" x-show="loading" x-cloak>
+                    <span class="loading loading-spinner loading-sm mr-1"></span>Preparing audio…
+                </div>
+                <p class="text-error text-sm mt-2" x-show="error" x-text="error" x-cloak></p>
+
+                <!-- What the pupil would see -->
+                <template x-if="plan && !plan.listen && playing === 'stage'">
+                <div class="mt-3">
+                    <div class="mt-display bg-base-100" :class="inGap && 'mt-turn'">
+                        <template x-if="countBeat">
+                            <div>
+                                <div class="text-sm uppercase tracking-wide text-base-content/60">Get ready</div>
+                                <div class="mt-landmark" x-text="plan.start_label || landmark"></div>
+                                <div class="text-3xl font-bold mt-1 mt-num" x-text="countBeat"></div>
+                            </div>
+                        </template>
+                        <template x-if="!countBeat">
+                            <div>
+                                <div class="mt-landmark" x-text="landmark"></div>
+                                <div class="mt-2" x-show="inGap">
+                                    <span class="badge badge-warning badge-lg">Your turn</span>
+                                    <span class="ml-2 mt-num" x-text="barsLeft + (barsLeft === 1 ? ' bar left' : ' bars left')"></span>
+                                </div>
+                                <div class="mt-2 text-sm text-base-content/60" x-show="!inGap">Audio playing</div>
+                            </div>
+                        </template>
+                        <div class="text-xs text-base-content/50 mt-2 mt-num" x-show="showBars && bar">
+                            Bar <span x-text="bar && bar.n"></span> (score bar <span x-text="bar && bar.written"></span>) · teacher only
+                        </div>
+                    </div>
+                    <div class="mt-strip mt-3" :title="'Silent: ' + Math.round(plan.share * 100) + '% of the stretch'">
+                        <template x-if="plan.lead_in || plan.count_in">
+                            <div class="mt-lead" :style="`left:0;width:${pct(plan.start)}%`"></div>
+                        </template>
+                        <template x-for="(g, i) in plan.gaps" :key="i">
+                            <div class="mt-gap" :style="`left:${pct(g.from)}%;width:${pct(g.to) - pct(g.from)}%`"></div>
+                        </template>
+                        <div class="mt-head" :style="`left:${pct(now)}%`"></div>
+                    </div>
+                    <p class="text-xs text-base-content/60 mt-1" x-text="runSummary()"></p>
+                </div>
+                </template>
+            </div>
+        </div>
+        {% endif %}
+
         <!-- Landmarks -->
         {% if landmark_form %}
         <div id="landmarks" class="card bg-base-200 shadow mb-6">
@@ -182,7 +288,12 @@
                                     <td>
                                         <div class="mt-occurrences text-sm">
                                             {% for occ in lm.occurrences %}
-                                            <span title="Played bar {{ occ.bar }}">{{ lm.name|pass_label:occ.pass }} · {{ occ.time|mmss }}</span>
+                                            {% if player_config %}<button type="button" class="btn btn-xs" title="Play from here (played bar {{ occ.bar }})"
+                                                :class="playing === 'lm-{{ forloop.parentloop.counter }}-{{ forloop.counter }}' ? 'btn-primary' : 'btn-ghost'"
+                                                @click="listen('lm-{{ forloop.parentloop.counter }}-{{ forloop.counter }}', {{ occ.time|stringformat:'.4f' }})">
+                                                <i class="fas" :class="playing === 'lm-{{ forloop.parentloop.counter }}-{{ forloop.counter }}' ? 'fa-volume-up' : 'fa-play'"></i>
+                                                {{ lm.name|pass_label:occ.pass }} · {{ occ.time|mmss }}</button>
+                                            {% else %}<span title="Played bar {{ occ.bar }}">{{ lm.name|pass_label:occ.pass }} · {{ occ.time|mmss }}</span>{% endif %}
                                             {% endfor %}
                                         </div>
                                     </td>
@@ -201,7 +312,7 @@
 
         <!-- Phrases -->
         {% if phrases %}
-        <div class="card bg-base-200 shadow mb-6" x-data="phraseCheck()" @keydown.escape.window="stop()">
+        <div class="card bg-base-200 shadow mb-6">
             <div class="card-body">
                 <h2 class="card-title">Phrase starts</h2>
                 <p class="text-sm text-base-content/60">
@@ -224,7 +335,7 @@
                     </label>
                     <template x-for="(part, i) in parts" :key="i">
                         <label class="flex items-center gap-1 cursor-pointer">
-                            <input type="checkbox" class="checkbox checkbox-xs" x-model="part.on" @change="applyMutes()">
+                            <input type="checkbox" class="checkbox checkbox-xs" x-model="part.on" @change="togglePart(i)">
                             <span x-text="part.name"></span>
                         </label>
                     </template>
@@ -233,6 +344,7 @@
                     </button>
                     <span class="text-base-content/60" x-show="loading"><span class="loading loading-spinner loading-xs mr-1"></span>Loading the audio…</span>
                     <span class="text-error" x-show="error" x-text="error"></span>
+                    <span class="text-base-content/60 mt-num" x-show="playing && playing.startsWith('ph-') && bar" x-text="bar && ('Bar ' + bar.n + ' · ' + landmark)"></span>
                 </div>
                 <p class="text-xs text-base-content/60 mt-1">
                     With "exactly at the phrase", the first note you hear should be the first note of the phrase.
@@ -246,9 +358,9 @@
                             <tr>
                                 <td>{{ ph.written }}</td>
                                 <td>{{ ph.beat }}</td>
-                                <td><div class="mt-occurrences text-sm">{% for occ in ph.occurrences %}{% if listen_parts %}<button type="button" class="btn btn-xs" :class="playing === '{{ forloop.parentloop.counter }}-{{ forloop.counter }}' ? 'btn-primary' : 'btn-ghost'"
-                                    @click="play('{{ forloop.parentloop.counter }}-{{ forloop.counter }}', {{ occ.time|stringformat:'.4f' }})" title="Play from here">
-                                    <i class="fas" :class="playing === '{{ forloop.parentloop.counter }}-{{ forloop.counter }}' ? 'fa-volume-up' : 'fa-play'"></i>
+                                <td><div class="mt-occurrences text-sm">{% for occ in ph.occurrences %}{% if listen_parts %}<button type="button" class="btn btn-xs" :class="playing === 'ph-{{ forloop.parentloop.counter }}-{{ forloop.counter }}' ? 'btn-primary' : 'btn-ghost'"
+                                    @click="listen('ph-{{ forloop.parentloop.counter }}-{{ forloop.counter }}', {{ occ.time|stringformat:'.4f' }})" title="Play from here">
+                                    <i class="fas" :class="playing === 'ph-{{ forloop.parentloop.counter }}-{{ forloop.counter }}' ? 'fa-volume-up' : 'fa-play'"></i>
                                     bar {{ occ.bar }} · {{ occ.time|mmss }}</button>{% else %}<span>bar {{ occ.bar }} · {{ occ.time|mmss }}</span>{% endif %}{% endfor %}</div></td>
                             </tr>
                             {% endfor %}
@@ -258,6 +370,8 @@
             </div>
         </div>
         {% endif %}
+
+        </div><!-- /player -->
 
         <!-- Bar map (teacher only) -->
         {% if bars %}
@@ -299,80 +413,49 @@
 {% endblock %}
 
 {% block extra_js %}
-{{ listen_parts|json_script:"mt-listen-parts" }}
+{% if player_config %}
+{{ player_config|json_script:"mt-player-config" }}
+{{ start_options|json_script:"mt-start-options" }}
+{{ stages|json_script:"mt-stages" }}
+<script src="{% static 'js/memoriser-player.js' %}"></script>
 <script>
-function phraseCheck() {
-    const offset = {{ audio_offset|stringformat:'.4f' }};
-    const sources = JSON.parse(document.getElementById('mt-listen-parts').textContent);
-    return {
-        parts: sources.map(p => ({ ...p, on: true })),
-        lead: 0,
-        playing: null,
-        error: '',
-        audios: null,
-        audioReady: null,
-        loading: false,
-        // Each part is downloaded once and played from memory, so seeking
-        // works even where the server doesn't answer range requests.
-        ensureAudio() {
-            if (!this.audioReady) this.audioReady = this.loadAudio();
-            return this.audioReady;
-        },
-        async loadAudio() {
-            {
-                this.loading = true;
-                try {
-                    const blobs = await Promise.all(this.parts.map(async p => {
-                        const r = await fetch(p.url, { credentials: 'same-origin' });
-                        if (!r.ok) throw new Error(r.status);
-                        return URL.createObjectURL(await r.blob());
-                    }));
-                    this.audios = blobs.map(url => {
-                        const a = new Audio(url);
-                        a.preload = 'auto';
-                        a.addEventListener('ended', () => this.stop());
-                        return a;
-                    });
-                } catch (e) {
-                    this.audioReady = null;   // let the next click try again
-                    throw e;
-                } finally {
-                    this.loading = false;
-                }
-            }
-            return this.audios;
-        },
-        applyMutes() {
-            if (this.audios) this.audios.forEach((a, i) => { a.muted = !this.parts[i].on; });
-        },
-        async play(key, time) {
-            this.error = '';
-            this.playing = key;
-            const start = Math.max(0, time + offset - this.lead);
-            try {
-                const audios = await this.ensureAudio();
-                if (this.playing !== key) return;
-                audios.forEach(a => a.pause());
-                this.applyMutes();
-                // Seek every part first, then start them together
-                await Promise.all(audios.map(a => new Promise((resolve, reject) => {
-                    const done = () => { a.removeEventListener('seeked', done); resolve(); };
-                    a.addEventListener('seeked', done);
-                    a.addEventListener('error', () => reject(new Error('load')), { once: true });
-                    a.currentTime = start;
-                })));
-                if (this.playing !== key) return;
-                await Promise.all(audios.map(a => a.play()));
-            } catch (e) {
-                this.error = "The audio couldn't be played. Reload the page and try again.";
-                this.stop();
-            }
-        },
-        stop() {
-            if (this.audios) this.audios.forEach(a => a.pause());
-            this.playing = null;
-        },
+// Check-page extras on top of the shared player: the stage picker's
+// start options and summaries.
+(function () {
+    const base = window.memoriserPlayer;
+    const startOptions = JSON.parse(document.getElementById('mt-start-options').textContent);
+    const stages = JSON.parse(document.getElementById('mt-stages').textContent);
+    const where = { beginning: 'the beginning', section: 'a random section', landmark: 'a random landmark' };
+    const gapWords = { G1: 'short gaps (1–2 bars) at phrase starts', G2: 'gaps of 2–4 bars at phrase starts',
+                       G3: 'gaps of 2–4 bars that may start mid-phrase', G4: 'gaps of 4–8 bars, audio only as anchors',
+                       full: 'the whole part silent' };
+    window.memoriserPlayer = function (config) {
+        const player = base(config);
+        return Object.assign(player, {
+            startOptions() {
+                const kind = this.stage >= 8 ? null : 'section';
+                return startOptions.filter(o => !kind || o.kind === kind);
+            },
+            fixStart() {
+                if (!this.startOptions().some(o => o.value === this.start)) this.start = '';
+            },
+            stageSummary() {
+                const st = stages.find(s => s.n === this.stage);
+                if (!st) return '';
+                const lead = st.lead_in ? `${st.lead_in}-bar lead-in` : (st.start === 'beginning' ? 'no lead-in' : 'one-bar count-in');
+                return `From ${where[st.start]}, ${lead}, ${gapWords[st.gaps]}.`;
+            },
+            runSummary() {
+                const p = this.plan;
+                if (!p || p.listen) return '';
+                const n = p.gaps.length;
+                const from = p.start_label ? `From ${p.start_label}` : 'From the beginning';
+                const lead = p.lead_in ? ', with lead-in' : (p.count_in ? ', with count-in' : '');
+                return `${from}${lead}: ${n} gap${n === 1 ? '' : 's'}, ${Math.round(p.share * 100)}% of the stretch silent (shown in yellow).`;
+            },
+        });
     };
-}
+}());
 </script>
+{% endif %}
 {% endblock %}
