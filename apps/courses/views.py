@@ -2769,7 +2769,7 @@ class CourseCancellationRequestView(LoginRequiredMixin, View):
             )
         except CourseEnrollment.DoesNotExist:
             messages.error(request, 'Enrollment not found or you do not have permission to cancel it.')
-            return redirect('courses:dashboard')
+            return redirect('courses:student_dashboard')
 
         # Check if there's already a pending cancellation request
         existing_request = CourseCancellationRequest.objects.filter(
@@ -2810,7 +2810,7 @@ class CourseCancellationRequestView(LoginRequiredMixin, View):
             )
         except CourseEnrollment.DoesNotExist:
             messages.error(request, 'Enrollment not found or you do not have permission to cancel it.')
-            return redirect('courses:dashboard')
+            return redirect('courses:student_dashboard')
 
         # Check if there's already a pending cancellation request
         existing_request = CourseCancellationRequest.objects.filter(
