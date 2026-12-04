@@ -1,6 +1,6 @@
 # Memory Trainer: Build Plan (Phase 1)
 
-**Status:** Agreed; milestones 1 (player spike) and 2 (import + teacher pages) done · **Date:** 2026-12-02 · **App:** new `apps/memory_trainer`
+**Status:** Agreed; milestones 1 (player spike), 2 (import + teacher pages) and 3 (run plans + teacher preview) done · **Date:** 2026-12-02 · **App:** new `apps/memory_trainer`
 
 Product brief (aims, stages, requirements R1–R32, decisions): https://claude.ai/artifact/FVGnGQnNzGNRWB8qaR8iFf
 This plan covers *how* to build phase 1. Requirement numbers (R…) refer to the brief.
@@ -204,7 +204,7 @@ Each milestone is one commit to `main` (one commit per feature) and is tested on
 
 1. **Player spike (de-risk first). Done 2 December 2026, results below.** A throwaway page that plays the Allegro and Memoriser Test parts with hard-coded gaps. Test on iPhone Safari, Android Chrome and desktop: memory use, sync, the encoder-delay calibration and fades. Decide the audio format (Risks 1–2).
 2. **Import pipeline + teacher pages. Done 3 December 2026, notes below.** Models, upload form, Celery import, check page with report and landmark renaming, and parser unit tests with the fixtures.
-3. **Run plans + teacher preview.** Gap generator with property tests: every gap ends on a phrase start, shares within ±10%, G1 rules, lead-ins. Wire the player into the check page.
+3. **Run plans + teacher preview. Done 4 December 2026, notes below.** Gap generator with property tests: every gap ends on a phrase start, shares within ±10%, G1 rules, lead-ins. Wire the player into the check page.
 4. **Assignments + pupil player + practice log.** Assign flow, pupil list and player, ratings, run log, teacher progress page, navigation.
 5. **Stage suggestions + last-section-first.** Suggestion logic and tests, accept flow, stage history.
 6. **Release.** Staging test with real pieces (and the deferred checks: D.C. al Fine, an upbeat opening bar, "P" inside a simple repeat), then deploy: `migrate`, restart gunicorn + celery.
@@ -246,6 +246,25 @@ Built as planned (`apps/memory_trainer`: `score_import/`, `tasks.py`, teacher pa
 - **Landmarks = rehearsal marks + "P" phrase starts** (R4 "add landmarks"; stages 8–9 start from any landmark). Phrase landmarks are named after their section ("A, phrase 2") and can be renamed. Fallback phrases (no "P" marks) are not landmarks. A score with no rehearsal marks gets one "Start" section and a warning.
 - **MIDI/MusicXML live in plain private storage** (`memory_trainer/<piece>/`); only converted part audio is under `audioplayer/memory_trainer/` for signed links. Originals are deleted after conversion.
 - **Not in navigation yet** (milestone 4). Teachers reach it at `/memory-trainer/pieces/`.
+
+## Milestone 3 notes (4 December 2026)
+
+Built: `apps/memory_trainer/runplan.py` (stages, gap levels, `make_plan`), `GET pieces/<uuid>/preview-plan/?stage=&start=<key>|<pass>&metronome=&seed=` (teacher only, not logged), `static/js/memoriser-player.js` (`MemoriserEngine` + Alpine `memoriserPlayer`), and a "Try a stage" card on the check page. "Play from here" (landmarks and phrases) now uses the same player. 27 run-plan tests (rules checked over 40 seeds, on a made-up piece and both real exports) and 2 view tests. Checked in Mac Chrome with the Telemann Allegro: plans, display, gain automation rendered offline (fades end exactly on each gap edge; the rejoining note is at full volume), calibration 0 ms. **Not yet tried on an iPhone or in Safari:** do that on staging (playback works over HTTP).
+
+Changes from the plan, and why:
+
+- **The plan describes the run, not gain curves:** `play_from/play_to`, `start/end`, `lead_in`, `count_in`, `gaps` (with bar starts for the countdown), `metronome`, `landmarks`. The player works out each part's gain from these. That keeps one definition of who is heard when (accompaniment always, except in a count-in).
+- **The audio rejoins at phrase starts *and* rehearsal marks** (R7), and at the end of the stretch being played.
+- **Phrases that don't fit a gap level are snapped to the nearest span (R23) only where needed:** for the first gap of a landmark start, or when no phrase in the stretch fits at all (sparse "P" marks). Otherwise a 4-bar phrase would be silenced whole at G1.
+- **At least 1 bar of the pupil's part between gaps.**
+- **Stages 4–9 play from the landmark to the next one (a section for 4–7, any landmark for 8–9) at least 4 bars on (8 for G4), plus 1 bar after it,** so the pupil hears the audio rejoin. In stages 4–9 the first gap always starts at the landmark.
+- **Lead-ins start on a bar line**: 4 (or 1) whole bars before the bar holding the landmark, more when the landmark is mid-bar.
+- **Count-in:** the click part's own bar before the landmark (right tempo and metre, and it leads into an upbeat). At time 0 there's no bar before, so the player makes the clicks itself (`synthetic`).
+- **Variety (R8):** the generator tries up to 40 random fills and takes the first within 5 points of the target share. Always taking the closest gave the same gaps every run. G1 shares come out at about 20–25% on real pieces (R9 and phrase sizes limit it).
+- **Audio is unlocked inside the click** (`unlock()`, before any `await`), because Safari only lets audio start within the user's gesture.
+- **Calibration ignores differences under 12 ms**: the server's detector works in 10 ms windows, and a first click at 0 s was otherwise read as a 4 ms delay.
+- **Last section first:** `make_plan(start_at=…)` already starts a stage 1–3 run-through at a section. Choosing which section from the pupil's ratings is milestone 5.
+- **Deploy:** the new static file needs `collectstatic`.
 
 ## Risks
 

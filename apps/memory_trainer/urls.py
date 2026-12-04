@@ -13,6 +13,7 @@ urlpatterns = [
     path('pieces/<uuid:pk>/delete/', views.PieceDeleteView.as_view(), name='piece_delete'),
     path('pieces/<uuid:pk>/check-again/', views.PieceReimportView.as_view(), name='piece_reimport'),
     path('pieces/<uuid:pk>/landmarks/', views.LandmarkNamesView.as_view(), name='landmark_names'),
+    path('pieces/<uuid:pk>/preview-plan/', views.PreviewPlanView.as_view(), name='preview_plan'),
 
     # Teacher: parts
     path('pieces/<uuid:pk>/parts/new/', views.PartCreateView.as_view(), name='part_create'),

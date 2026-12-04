@@ -1,6 +1,7 @@
 from django.contrib import messages
 from django.db import transaction
 from django.db.models import Count
+from django.http import JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.views import View
@@ -10,6 +11,7 @@ from apps.private_teaching.mixins import TeacherProfileCompletedMixin
 
 from .forms import LandmarkNamesForm, MemoryPartForm, MemoryPieceForm
 from .models import MemoryPart, MemoryPiece
+from .runplan import STAGES, PlanError, landmark_occurrences, make_plan, stage_settings
 from .services import delete_files_on_commit, request_import, request_part_processing
 
 
@@ -96,6 +98,21 @@ class PieceDetailView(TeacherProfileCompletedMixin, View):
         structure = piece.structure or {}
         report = piece.import_report or {}
         parts = list(piece.parts.all())
+        listen_parts = [
+            {'name': p.name, 'role': p.role, 'url': p.audio_file.url}
+            for p in parts if p.status == MemoryPart.Status.READY and p.audio_file
+        ] if structure else []
+        start_points = landmark_occurrences(structure, piece.landmark_names) if structure else []
+        player_config = {
+            'parts': listen_parts,
+            'clickFirstOnset': structure.get('click_first_onset'),
+            'duration': structure.get('duration'),
+            # Score times plus this give the time in the part audio
+            'audioOffset': (report.get('click_offset_ms') or 0) / 1000,
+            'planUrl': reverse('memory_trainer:preview_plan', kwargs={'pk': piece.pk}),
+            'landmarks': [[o['time'], o['label']] for o in start_points],
+            'bars': [[b['start'], b['n'], b['written']] for b in structure.get('bars', [])],
+        } if listen_parts else None
         return {
             'piece': piece,
             'report': report,
@@ -103,17 +120,41 @@ class PieceDetailView(TeacherProfileCompletedMixin, View):
             'part_form': part_form or MemoryPartForm(piece=piece),
             'landmark_form': landmark_form or (LandmarkNamesForm(piece=piece) if structure else None),
             'phrases': structure.get('phrases', []),
-            # For "Play from here": the score times plus the click offset
-            # give the time in the part audio.
-            'listen_parts': [
-                {'name': p.name, 'role': p.role, 'url': p.audio_file.url}
-                for p in parts if p.status == MemoryPart.Status.READY and p.audio_file
-            ] if structure else [],
-            'audio_offset': (report.get('click_offset_ms') or 0) / 1000,
+            'listen_parts': listen_parts,
+            'player_config': player_config,
+            'stages': [{'n': n, 'name': s['name'], **s} for n, s in STAGES.items()],
+            'start_points': start_points,
+            'start_options': [{'value': f"{o['key']}|{o['pass']}", 'label': o['label'], 'kind': o['kind']}
+                              for o in start_points],
             'bars': structure.get('bars', []),
             'processing': piece.status == MemoryPiece.Status.PROCESSING
             or any(p.status == MemoryPart.Status.PROCESSING for p in parts),
         }
+
+
+class PreviewPlanView(TeacherProfileCompletedMixin, View):
+    """A run plan for the teacher to try a stage (R20). Not logged."""
+
+    def get(self, request, pk):
+        piece = _teacher_piece(request, pk)
+        if not piece.structure:
+            return JsonResponse({'error': "This piece hasn't been read yet."}, status=400)
+        start_at = None
+        key, _, pass_no = request.GET.get('start', '').rpartition('|')
+        if key and pass_no.isdigit():
+            start_at = (key, int(pass_no))
+        seed = request.GET.get('seed', '')
+        try:
+            plan = make_plan(
+                piece.structure, stage_settings(request.GET.get('stage')),
+                names=piece.landmark_names, start_at=start_at,
+                metronome=request.GET.get('metronome', 'throughout'),
+                seed=int(seed) if seed.isdigit() else None,
+                audio_offset=((piece.import_report or {}).get('click_offset_ms') or 0) / 1000,
+                teacher=True)
+        except PlanError as exc:
+            return JsonResponse({'error': str(exc)}, status=400)
+        return JsonResponse(plan)
 
 
 class PieceDeleteView(TeacherProfileCompletedMixin, View):
