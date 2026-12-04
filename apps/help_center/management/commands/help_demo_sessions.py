@@ -55,4 +55,8 @@ class Command(BaseCommand):
                   .order_by('lesson_date').first())
         if lesson:
             values['pupil_next_lesson'] = str(lesson.pk)
+        notes = (Lesson.objects.filter(student__username=DEMO_USERS['pupil'][0], status=Lesson.Status.ASSIGNED)
+                 .order_by('-lesson_date').first())
+        if notes:
+            values['pupil_lesson_notes'] = str(notes.pk)
         return values

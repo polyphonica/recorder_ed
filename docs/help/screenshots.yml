@@ -11,7 +11,8 @@
 #   fake_microphone optional true: show recording controls (staging's plain HTTP hides them)
 #   steps     optional actions first: {click: "<selector>"}, {wait: 500 (ms)}, {scroll_to: "<selector>"}
 #
-# Placeholders in a url, filled in by the script: {memory_assignment}, {demo_teacher}, {pupil_next_lesson}.
+# Placeholders in a url, filled in by the script: {memory_assignment}, {demo_teacher}, {pupil_next_lesson},
+# {pupil_lesson_notes}.
 
 defaults:
   width: 1280
@@ -104,3 +105,23 @@ shots:
   - id: pupil-cancel-lesson
     role: pupil
     url: /private-teaching/lesson/{pupil_next_lesson}/cancel/
+
+  - id: pupil-calendar
+    role: pupil
+    url: /private-teaching/calendar/
+
+  - id: pupil-lesson-notes
+    role: pupil
+    url: /lessons/{pupil_lesson_notes}/
+
+  - id: pupil-messages
+    role: pupil
+    url: /messages/
+
+  - id: pupil-document-library
+    role: pupil
+    url: /private-teaching/library/
+
+  - id: pupil-email-preferences
+    role: pupil
+    url: /accounts/email-preferences/
