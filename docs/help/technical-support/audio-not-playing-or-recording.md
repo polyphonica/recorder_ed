@@ -1,0 +1,46 @@
+---
+title: Sound not playing, or the microphone not working
+summary: Fix silent play-alongs and Memory Trainer, and microphone problems when recording.
+order: 1
+related: [record-a-practice-clip, memory-trainer-getting-started, supported-browsers-and-devices]
+last_reviewed: 2026-12-04
+---
+
+## No sound from play-alongs or the Memory Trainer
+
+Work through these in order:
+
+1. **Volume**: turn the device's volume up, and check the browser tab isn't muted (on a computer, right-click the tab).
+2. **Press Play yourself**: browsers only start sound after you tap or click something on the page. If sound should have started by itself, press **Play** again.
+3. **iPhone or iPad silent mode**: if the Memory Trainer is silent, turn off Silent mode (the switch or Action button on the side) and try again. Recent versions of iOS play it anyway, but older ones keep it quiet.
+4. **Bluetooth**: if headphones or a speaker were connected before, the sound may be going to them. Turn them on, or disconnect them.
+5. **Another app**: a phone call or video call can take over the sound. End it, then reload the page.
+6. **Reload the page**, or try another browser.
+
+## The microphone doesn't work
+
+When you first record, your browser asks to use the microphone: choose **Allow**.
+
+If you see **The microphone is blocked**, you (or the browser) said no earlier. Allow it again, then reload the page:
+
+| Device or browser | Where to allow the microphone |
+|---|---|
+| iPhone or iPad | **Settings** > **Safari** > **Microphone**, or tap **aA** in the address bar > **Website Settings** |
+| Android | Tap the icon to the left of the address, then **Permissions** > **Microphone** > **Allow** |
+| Safari on a Mac | **Safari** > **Settings for This Website** > **Microphone** > **Allow** |
+| Firefox | Click the microphone icon in the address bar and remove the block |
+| Chrome or Edge | Click the icon to the left of the address, and set **Microphone** to **Allow** |
+
+On a Mac or Windows computer, the system itself may also block the browser: check **System Settings** > **Privacy & Security** > **Microphone** (Mac) or **Settings** > **Privacy & security** > **Microphone** (Windows).
+
+### Recording starts but nothing is heard
+
+- Close other apps that might be using the microphone, such as a video call.
+- If you're using headphones with a microphone, check it's not muted, or unplug them to use the built-in one.
+- Play a little closer to the device, and not straight into the microphone.
+
+### Recording isn't supported
+
+If the page says **Recording isn't supported in this browser**, record on your phone's own recorder app instead and attach the file with **Or choose a file** (see [Record a practice clip](article:record-a-practice-clip)).
+
+If none of this helps, [contact support](/support/contact/) with your device and browser.

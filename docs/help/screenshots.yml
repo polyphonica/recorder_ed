@@ -157,3 +157,9 @@ shots:
     steps:
       - click: 'button[data-tip="Select who to register for this workshop"]'
       - wait: 300
+
+  # Account
+  - id: pupil-change-password
+    role: pupil
+    url: /accounts/password_change/
+    crop: '.card:has-text("Change Your Password")'
