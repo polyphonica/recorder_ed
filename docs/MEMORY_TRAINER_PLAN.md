@@ -1,6 +1,6 @@
 # Memory Trainer: Build Plan (Phase 1)
 
-**Status:** Agreed; milestones 1 (player spike), 2 (import + teacher pages) and 3 (run plans + teacher preview) done · **Date:** 2026-12-02 · **App:** new `apps/memory_trainer`
+**Status:** Agreed; milestones 1–3 done and on production; milestone 4 (assignments + pupil player + practice log) built on branch `memory-trainer-m4`, on staging for testing · **Date:** 2026-12-02 · **App:** new `apps/memory_trainer`
 
 Product brief (aims, stages, requirements R1–R32, decisions): https://claude.ai/artifact/FVGnGQnNzGNRWB8qaR8iFf
 This plan covers *how* to build phase 1. Requirement numbers (R…) refer to the brief.
@@ -205,7 +205,7 @@ Each milestone is one commit to `main` (one commit per feature) and is tested on
 1. **Player spike (de-risk first). Done 2 December 2026, results below.** A throwaway page that plays the Allegro and Memoriser Test parts with hard-coded gaps. Test on iPhone Safari, Android Chrome and desktop: memory use, sync, the encoder-delay calibration and fades. Decide the audio format (Risks 1–2).
 2. **Import pipeline + teacher pages. Done 3 December 2026, notes below.** Models, upload form, Celery import, check page with report and landmark renaming, and parser unit tests with the fixtures.
 3. **Run plans + teacher preview. Done 4 December 2026, notes below.** Gap generator with property tests: every gap ends on a phrase start, shares within ±10%, G1 rules, lead-ins. Wire the player into the check page.
-4. **Assignments + pupil player + practice log.** Assign flow, pupil list and player, ratings, run log, teacher progress page, navigation.
+4. **Assignments + pupil player + practice log. Built 4 December 2026 on branch `memory-trainer-m4`, notes below.** Assign flow, pupil list and player, ratings, run log, teacher progress page, navigation.
 5. **Stage suggestions + last-section-first.** Suggestion logic and tests, accept flow, stage history.
 6. **Release.** Staging test with real pieces (and the deferred checks: D.C. al Fine, an upbeat opening bar, "P" inside a simple repeat), then deploy: `migrate`, restart gunicorn + celery.
 
@@ -265,6 +265,21 @@ Changes from the plan, and why:
 - **Calibration ignores differences under 12 ms**: the server's detector works in 10 ms windows, and a first click at 0 s was otherwise read as a 4 ms delay.
 - **Last section first:** `make_plan(start_at=…)` already starts a stage 1–3 run-through at a section. Choosing which section from the pupil's ratings is milestone 5.
 - **Deploy:** the new static file needs `collectstatic`.
+
+## Milestone 4 notes (4 December 2026)
+
+Built on branch `memory-trainer-m4` (staging only until tested): migration `0002_assignments_and_runs` (`MemoryAssignment`, `MemoryRun`, `MemoryStageChange`), assign page, a "Pupils" card on the check page, the teacher's progress page (stage or own settings, practice log, stage history, stop/restore access), the pupil's "My pieces" list and player, run start/rate and metronome endpoints, and `parts/<id>/audio/`. 22 new tests (87 in the app).
+
+Changes from the plan, and why:
+
+- **Pupils you can assign** are those with an accepted, non-deleted lesson with you (as for practice clips). A guardian's lessons cover each of their children, who are listed by name.
+- **One active assignment per pupil and piece.** "Stop access" keeps the practice log, and the piece can be assigned again later.
+- **Free settings that match a named stage are saved as that stage**, so the history stays readable.
+- **Runs are logged when Play is pressed** (`MemoryRun`, no `finished_at`): a run with no rating was stopped or abandoned. The rating buttons appear when a run ends or is stopped.
+- **Audio links go through `parts/<id>/audio/`**: it checks access, then redirects to a fresh signed link, so a player page left open past the 6–12 hour link lifetime still plays. The teacher's check page uses it too.
+- **The student menu shows "Memory Trainer" only to pupils with an active piece** (a lazy context processor, so other pages don't query).
+- **Pupils see** the stage name and a one-line description (`runplan.STAGE_HELP`), the teacher's note, the landmark name, "Your turn" with bars left, a progress bar (not the gap positions), and their last 10 runs. Never bar numbers (R32).
+- **Child profiles:** the guardian's login practises; each child's piece is listed "for <first name>".
 
 ## Risks
 

@@ -439,6 +439,7 @@
                             <li><a href="{% url 'playalongs:library' %}" class="{% if request.resolver_match.namespace == 'audioplayer' or request.resolver_match.namespace == 'playalongs' %}bg-primary text-primary-content{% endif %}"><i class="fas fa-music mr-1"></i>Play-Along Library</a></li>
                             <li><a href="{% url 'aural_training:student_training' %}" class="{% if request.resolver_match.namespace == 'aural_training' %}bg-primary text-primary-content{% endif %}"><i class="fas fa-headphones mr-1"></i>Aural Training</a></li>
                             <li><a href="{% url 'sight_reading:student_assignments' %}" class="{% if request.resolver_match.namespace == 'sight_reading' %}bg-primary text-primary-content{% endif %}"><i class="fas fa-music mr-1"></i>Sight Reading</a></li>
+                            {% if has_memory_pieces %}<li><a href="{% url 'memory_trainer:my_pieces' %}" class="{% if request.resolver_match.namespace == 'memory_trainer' %}bg-primary text-primary-content{% endif %}"><i class="fas fa-brain mr-1"></i>Memory Trainer</a></li>{% endif %}
                         {% endif %}
                     </ul>
                 </div>

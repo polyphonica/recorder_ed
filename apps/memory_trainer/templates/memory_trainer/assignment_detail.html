@@ -1,0 +1,165 @@
+{% extends 'base.html' %}
+
+{% block title %}{{ assignment.student_display }} – {{ piece.title }} – Memory Trainer{% endblock %}
+
+{% block extra_head %}
+<style>
+    .mt-stage-fields { display: grid; gap: 0.75rem; }
+    @media (min-width: 768px) { .mt-stage-fields.mt-custom { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+    .mt-rating-solid { color: oklch(var(--su, 0.6 0.15 150)); }
+    .mt-rating-shaky { color: oklch(var(--wa, 0.75 0.15 80)); }
+    .mt-rating-lost { color: oklch(var(--er, 0.6 0.2 25)); }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="section-private-teaching min-h-screen bg-base-100">
+    <div class="container mx-auto px-4 py-8 max-w-5xl">
+
+        <a href="{% url 'memory_trainer:piece_detail' piece.pk %}#pupils" class="btn btn-ghost btn-sm mb-3">
+            <i class="fas fa-arrow-left mr-2"></i>{{ piece.title }}
+        </a>
+
+        <div class="flex flex-wrap items-start justify-between gap-4 mb-6">
+            <div>
+                <h1 class="text-3xl font-bold">{{ assignment.student_display }}</h1>
+                <p class="text-base-content/60 mt-1">
+                    {{ piece.title }} · assigned {{ assignment.created_at|date:"j M Y" }}
+                    {% if assignment.child_profile %}· guardian {{ assignment.student.profile.full_name|default:assignment.student.username }}{% endif %}
+                </p>
+            </div>
+            <form method="post" action="{% url 'memory_trainer:assignment_active' assignment.pk %}">
+                {% csrf_token %}
+                {% if assignment.is_active %}
+                <input type="hidden" name="active" value="0">
+                <button type="submit" class="btn btn-outline btn-sm">Stop access</button>
+                {% else %}
+                <input type="hidden" name="active" value="1">
+                <span class="badge badge-ghost mr-2">No access</span>
+                <button type="submit" class="btn btn-primary btn-sm">Give access again</button>
+                {% endif %}
+            </form>
+        </div>
+
+        <!-- Summary -->
+        <div class="stats stats-vertical lg:stats-horizontal shadow bg-base-200 w-full mb-6">
+            <div class="stat">
+                <div class="stat-title">Now on</div>
+                <div class="stat-value text-lg">{{ assignment.stage_label }}</div>
+                <div class="stat-desc">Metronome: {{ assignment.get_metronome_display|lower }}</div>
+            </div>
+            <div class="stat">
+                <div class="stat-title">Last {{ summary.days }} days</div>
+                <div class="stat-value text-2xl">{{ summary.recent }} run{{ summary.recent|pluralize }}</div>
+                <div class="stat-desc">on {{ summary.recent_days }} day{{ summary.recent_days|pluralize }}</div>
+            </div>
+            <div class="stat">
+                <div class="stat-title">All runs</div>
+                <div class="stat-value text-2xl">{{ summary.total }}</div>
+                <div class="stat-desc">
+                    <span class="mt-rating-solid">{{ summary.solid }} solid</span> ·
+                    <span class="mt-rating-shaky">{{ summary.shaky }} shaky</span> ·
+                    <span class="mt-rating-lost">{{ summary.lost }} lost</span>{% if summary.unrated %} · {{ summary.unrated }} not rated{% endif %}
+                </div>
+            </div>
+            <div class="stat">
+                <div class="stat-title">Last practised</div>
+                <div class="stat-value text-lg">{% if summary.last %}{{ summary.last|timesince }} ago{% else %}Not yet{% endif %}</div>
+            </div>
+        </div>
+
+        <!-- Set the stage -->
+        <div class="card bg-base-200 shadow mb-6">
+            <form method="post" class="card-body" x-data="{ kind: '{{ form.kind.value|default:'stage'|escapejs }}' }">
+                {% csrf_token %}
+                <h2 class="card-title">Stage</h2>
+                {% if form.non_field_errors %}<div class="alert alert-error"><span>{{ form.non_field_errors|join:" " }}</span></div>{% endif %}
+                <div class="flex flex-wrap gap-6 text-sm">
+                    <label class="flex items-center gap-2 cursor-pointer">
+                        <input type="radio" name="kind" value="stage" class="radio radio-sm" x-model="kind">A named stage
+                    </label>
+                    <label class="flex items-center gap-2 cursor-pointer">
+                        <input type="radio" name="kind" value="custom" class="radio radio-sm" x-model="kind">My own settings
+                    </label>
+                </div>
+                <div class="mt-stage-fields mt-2" x-show="kind === 'stage'">
+                    <label class="block">{{ form.stage }}</label>
+                </div>
+                <div class="mt-stage-fields mt-custom mt-2" x-show="kind === 'custom'" x-cloak>
+                    <label class="block text-sm"><span>Gaps</span><div class="mt-1">{{ form.gaps }}</div></label>
+                    <label class="block text-sm"><span>Starts from</span><div class="mt-1">{{ form.start }}</div></label>
+                    <label class="block text-sm"><span>Lead-in</span><div class="mt-1">{{ form.lead_in }}</div>
+                        <span class="text-xs text-base-content/60">{{ form.lead_in.help_text }}</span></label>
+                </div>
+                <div class="flex flex-wrap items-center justify-between gap-2 mt-2">
+                    <p class="text-sm text-base-content/60">The pupil's next run uses the new stage. Their practice log is kept.</p>
+                    <button type="submit" class="btn btn-primary btn-sm">Save</button>
+                </div>
+                <details class="text-sm mt-2">
+                    <summary class="cursor-pointer text-base-content/70">What pupils do at each stage</summary>
+                    <ol class="list-decimal ml-5 mt-2 space-y-1">
+                        {% for st in stages %}<li><span class="font-medium">{{ st.name }}:</span> {{ st.help }}</li>{% endfor %}
+                    </ol>
+                </details>
+            </form>
+        </div>
+
+        <!-- Practice log -->
+        <div class="card bg-base-200 shadow mb-6">
+            <div class="card-body">
+                <h2 class="card-title">Practice log</h2>
+                {% if runs %}
+                <div class="overflow-x-auto">
+                    <table class="table table-sm table-zebra">
+                        <thead><tr><th>When</th><th>Stage</th><th>Type</th><th>Started at</th><th>Silent</th><th>Rating</th></tr></thead>
+                        <tbody>
+                            {% for run in runs %}
+                            <tr>
+                                <td class="whitespace-nowrap">{{ run.started_at|date:"D j M, H:i" }}</td>
+                                <td>{% if run.stage %}{{ run.stage }}{% else %}Own settings{% endif %}</td>
+                                <td>{{ run.get_mode_display }}</td>
+                                <td>{{ run.start_landmark|default:"Beginning" }}</td>
+                                <td>{% widthratio run.share 1 100 %}%</td>
+                                <td>{% if run.rating %}<span class="font-medium mt-rating-{{ run.rating }}">{{ run.get_rating_display }}</span>{% else %}<span class="text-base-content/50">Not rated</span>{% endif %}</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                {% if summary.total > runs|length %}<p class="text-xs text-base-content/60">Showing the latest {{ runs|length }} of {{ summary.total }} runs.</p>{% endif %}
+                {% else %}
+                <p class="text-base-content/60">No runs yet. Runs appear here as soon as the pupil practises.</p>
+                {% endif %}
+            </div>
+        </div>
+
+        <!-- Stage history -->
+        <div class="card bg-base-200 shadow mb-6">
+            <div class="card-body">
+                <h2 class="card-title">Stage history</h2>
+                <ul class="text-sm space-y-1">
+                    {% for change in changes %}
+                    <li>
+                        <span class="text-base-content/60">{{ change.at|date:"j M Y, H:i" }}</span> ·
+                        {% if change.to_stage %}stage {{ change.to_stage }}{% else %}own settings{% endif %}
+                        {% if change.from_stage %}(from stage {{ change.from_stage }}){% endif %}
+                        · {{ change.get_reason_display }}{% if change.changed_by == 'pupil' %}, accepted by the pupil{% endif %}
+                    </li>
+                    {% empty %}
+                    <li class="text-base-content/60">No changes yet.</li>
+                    {% endfor %}
+                </ul>
+            </div>
+        </div>
+
+        {% if assignment.notes %}
+        <div class="card bg-base-200 shadow mb-6">
+            <div class="card-body">
+                <h2 class="card-title text-base">Your note to the pupil</h2>
+                <p class="whitespace-pre-line text-sm">{{ assignment.notes }}</p>
+            </div>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

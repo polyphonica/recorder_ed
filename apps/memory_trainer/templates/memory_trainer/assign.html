@@ -1,0 +1,62 @@
+{% extends 'base.html' %}
+
+{% block title %}Assign {{ piece.title }} – Memory Trainer{% endblock %}
+
+{% block content %}
+<div class="section-private-teaching min-h-screen bg-base-100">
+    <div class="container mx-auto px-4 py-8 max-w-2xl">
+        <a href="{% url 'memory_trainer:piece_detail' piece.pk %}#pupils" class="btn btn-ghost btn-sm mb-3">
+            <i class="fas fa-arrow-left mr-2"></i>Back to {{ piece.title }}
+        </a>
+        <h1 class="text-3xl font-bold mb-1">Assign to a pupil</h1>
+        <p class="text-base-content/60 mb-6">{{ piece.title }}</p>
+
+        {% if not playable %}
+        <div class="alert alert-warning mb-4">
+            <i class="fas fa-triangle-exclamation"></i>
+            <span>Finish setting the piece up first: pupils need the score read and the pupil's part audio.</span>
+        </div>
+        {% endif %}
+
+        <div class="card bg-base-200 shadow-lg">
+            <form method="post" class="card-body space-y-4">
+                {% csrf_token %}
+                {% if form.non_field_errors %}
+                <div class="alert alert-error"><span>{{ form.non_field_errors|join:" " }}</span></div>
+                {% endif %}
+
+                <label class="block">
+                    <span class="font-medium">Pupil</span>
+                    <div class="mt-1">{{ form.pupil }}</div>
+                    {% if form.pupil.errors %}<p class="text-error text-sm mt-1">{{ form.pupil.errors|join:" " }}</p>{% endif %}
+                    {% if form.fields.pupil.choices|length <= 1 %}
+                    <p class="text-sm text-base-content/60 mt-1">Pupils appear here once you have an accepted lesson with them.</p>
+                    {% endif %}
+                </label>
+
+                <label class="block">
+                    <span class="font-medium">Starting stage</span>
+                    <div class="mt-1">{{ form.stage }}</div>
+                    <p class="text-sm text-base-content/60 mt-1">{{ form.stage.help_text }}</p>
+                </label>
+
+                <details class="text-sm">
+                    <summary class="cursor-pointer text-base-content/70">What pupils do at each stage</summary>
+                    <ol class="list-decimal ml-5 mt-2 space-y-1">
+                        {% for st in stages %}<li><span class="font-medium">{{ st.name }}:</span> {{ st.help }}</li>{% endfor %}
+                    </ol>
+                </details>
+
+                <label class="block">
+                    <span class="font-medium">Note for the pupil</span>
+                    <div class="mt-1">{{ form.notes }}</div>
+                </label>
+
+                <div class="flex justify-end">
+                    <button type="submit" class="btn btn-primary" {% if not playable %}disabled{% endif %}>Assign</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}

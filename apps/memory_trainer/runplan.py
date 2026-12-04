@@ -46,7 +46,22 @@ STAGES = {
     9: {'name': 'Anchors only', 'gaps': 'G4', 'start': 'landmark', 'lead_in': None},
 }
 
+# What the pupil reads about each stage (they never see gap levels or bar numbers)
+STAGE_HELP = {
+    1: 'Play from the beginning. Short bits of your part drop out: play them from memory.',
+    2: 'Play from the beginning. Longer bits of your part drop out.',
+    3: 'Play the whole piece from memory, with the accompaniment.',
+    4: 'Start at a section. You hear a few bars first, then play from memory.',
+    5: 'Start at a section, with just one bar to get going.',
+    6: 'Start at a section. Your part can drop out in the middle of a phrase.',
+    7: 'Start at a section with only a count-in.',
+    8: 'Start anywhere in the piece with only a count-in.',
+    9: 'Start anywhere. Your part is mostly silent: the audio only helps now and then.',
+}
+
 METRONOME_CHOICES = ('throughout', 'gaps', 'off')
+START_CHOICES = ('beginning', 'section', 'landmark')
+LEAD_IN_CHOICES = (None, 1, 4)
 
 MIN_ANCHOR_BARS = 1.0       # the pupil's part sounds for at least this long between gaps
 MIN_SEGMENT_BARS = 4.0      # a start from a landmark plays at least this far...
@@ -67,6 +82,52 @@ def stage_settings(stage):
     except (KeyError, TypeError, ValueError):
         raise PlanError(f'There is no stage {stage}.')
     return {'gaps': s['gaps'], 'start': s['start'], 'lead_in': s['lead_in']}
+
+
+def clean_settings(settings):
+    """A teacher's free settings (R16), checked; raises PlanError."""
+    if not isinstance(settings, dict):
+        raise PlanError('Settings are missing.')
+    gaps, start, lead_in = settings.get('gaps'), settings.get('start'), settings.get('lead_in')
+    if gaps not in GAP_LEVELS:
+        raise PlanError(f'Unknown gap level {gaps!r}.')
+    if start not in START_CHOICES:
+        raise PlanError(f'Unknown starting point {start!r}.')
+    if lead_in not in LEAD_IN_CHOICES:
+        raise PlanError(f'Unknown lead-in {lead_in!r}.')
+    if start == 'beginning':
+        lead_in = None
+    return {'gaps': gaps, 'start': start, 'lead_in': lead_in}
+
+
+GAP_WORDS = {'G1': 'short gaps at phrase starts', 'G2': '2–4 bar gaps at phrase starts',
+             'G3': '2–4 bar gaps, may start mid-phrase', 'G4': '4–8 bar gaps, anchors only',
+             'full': 'whole part silent'}
+START_WORDS = {'beginning': 'from the beginning', 'section': 'from a section', 'landmark': 'from any landmark'}
+
+
+def describe_settings(settings):
+    """'2–4 bar gaps at phrase starts, from a section, 1-bar lead-in'."""
+    parts = [GAP_WORDS.get(settings.get('gaps'), ''), START_WORDS.get(settings.get('start'), '')]
+    if settings.get('start') != 'beginning':
+        lead = settings.get('lead_in')
+        parts.append(f'{lead}-bar lead-in' if lead else 'count-in only')
+    return ', '.join(p for p in parts if p)
+
+
+def matching_stage(settings):
+    """The named stage with exactly these settings, or None."""
+    for n in STAGES:
+        if stage_settings(n) == settings:
+            return n
+    return None
+
+
+def run_mode(settings):
+    """How the practice log names a run (R26)."""
+    if settings.get('start') == 'beginning':
+        return 'run_through'
+    return 'section_start' if settings.get('lead_in') else 'cold_start'
 
 
 # ---------------------------------------------------------------------------

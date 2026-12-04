@@ -137,6 +137,7 @@ TEMPLATES = [
                 'apps.workshops.context_processors.unified_cart_context',
                 'apps.messaging.context_processors.unread_messages',  # Unified messaging (includes course messages)
                 'apps.practice.context_processors.practice_clip_inbox',  # Teacher clip inbox badge
+                'apps.memory_trainer.context_processors.memory_trainer_nav',  # Student menu link
                 'apps.accounts.context_processors.email_verification_status',
                 'apps.admin_portal.context_processors.admin_metrics',  # Admin portal metrics
             ],

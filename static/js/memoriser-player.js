@@ -245,10 +245,28 @@
 
     window.MemoriserEngine = MemoriserEngine;
 
+    function csrfToken() {
+        const input = document.querySelector('[name=csrfmiddlewaretoken]');
+        if (input) return input.value;
+        const match = document.cookie.match(/(?:^|; )csrftoken=([^;]+)/);
+        return match ? decodeURIComponent(match[1]) : '';
+    }
+
+    function post(url, data) {
+        return fetch(url, {
+            method: 'POST',
+            credentials: 'same-origin',
+            headers: { 'X-CSRFToken': csrfToken() },
+            body: new URLSearchParams(data || {}),
+        });
+    }
+
     /*
-     * Alpine component. config: {parts, clickFirstOnset, duration, planUrl}.
-     * Used on the teacher's check page (preview, "Play from here") and, from
-     * milestone 4, on the pupil's page.
+     * Alpine component. config: {parts, clickFirstOnset, duration} and either
+     *   planUrl   (teacher preview: GET, nothing logged), or
+     *   startUrl  (pupil: POST, logs a run and returns its plan with run_id
+     *              and rate_url) plus metronomeUrl to save the metronome.
+     * Used on the teacher's check page and the pupil's player.
      */
     window.memoriserPlayer = function (config) {
         const engine = new MemoriserEngine(config.parts, config.clickFirstOnset);
@@ -263,7 +281,10 @@
             playing: null,        // what is playing: 'stage' or a "Play from here" key
             stage: config.defaultStage || 1,
             start: '',
-            metronome: 'throughout',
+            metronome: config.metronome || 'throughout',
+            // the last logged run, once it has ended or been stopped (pupil)
+            lastRun: null,
+            rated: '',
             showBars: true,
             lead: 0,
             // display
@@ -294,15 +315,22 @@
             async playStage() {
                 engine.unlock();
                 const key = 'stage';
+                if (this.playing === key) this._endRun(false);
                 this.playing = key;
                 this.error = '';
-                const params = new URLSearchParams({ stage: this.stage, metronome: this.metronome });
-                if (this.start) params.set('start', this.start);
+                this.lastRun = null;
+                this.rated = '';
+                let request;
+                if (config.startUrl) {
+                    // The plan uses the saved metronome setting
+                    request = Promise.resolve(this._metronomeSave).then(() => post(config.startUrl));
+                } else {
+                    const params = new URLSearchParams({ stage: this.stage, metronome: this.metronome });
+                    if (this.start) params.set('start', this.start);
+                    request = fetch(`${config.planUrl}?${params}`, { credentials: 'same-origin' });
+                }
                 try {
-                    const [res] = await Promise.all([
-                        fetch(`${config.planUrl}?${params}`, { credentials: 'same-origin' }),
-                        this.prepare(),
-                    ]);
+                    const [res] = await Promise.all([request, this.prepare()]);
                     const plan = await res.json();
                     if (!res.ok) throw new Error(plan.error || 'plan');
                     if (this.playing !== key) return;
@@ -344,7 +372,9 @@
                 const tick = () => {
                     const t = engine.now();
                     if (t === null || t >= plan.play_to) {
-                        this.stop();
+                        this._endRun(true);
+                        engine.stop();
+                        this._stopped();
                         return;
                     }
                     this._show(t);
@@ -387,8 +417,34 @@
             },
 
             stop() {
+                if (this.playing === 'stage') this._endRun(false);
                 engine.stop();
                 this._stopped();
+            },
+
+            /* A logged run is over: offer the rating (R25). */
+            _endRun(finished) {
+                if (this.plan && this.plan.run_id && !this.plan.listen) {
+                    this.lastRun = { id: this.plan.run_id, rateUrl: this.plan.rate_url, finished };
+                }
+            },
+
+            async rate(rating) {
+                if (!this.lastRun) return;
+                try {
+                    const res = await post(this.lastRun.rateUrl, { rating });
+                    if (!res.ok) throw new Error('rate');
+                    this.rated = rating;
+                    if (this.onRated) this.onRated(rating);
+                } catch (e) {
+                    this.error = "Your rating couldn't be saved. Please try again.";
+                }
+            },
+
+            saveMetronome() {
+                if (!config.metronomeUrl) return;
+                this._metronomeSave = post(config.metronomeUrl, { metronome: this.metronome })
+                    .catch(() => { this.error = "The metronome setting couldn't be saved."; });
             },
 
             _stopped() {

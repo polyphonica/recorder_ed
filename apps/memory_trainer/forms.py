@@ -173,3 +173,93 @@ class LandmarkNamesForm(forms.Form):
             if value and value != lm['default_name']:
                 out[lm['key']] = value
         return out
+
+
+# ---------------------------------------------------------------------------
+# Assignments (milestone 4)
+# ---------------------------------------------------------------------------
+
+def _stage_choices():
+    from .runplan import STAGES
+    return [(n, f'{n}. {s["name"]}') for n, s in STAGES.items()]
+
+
+class AssignForm(forms.Form):
+    pupil = forms.ChoiceField(widget=forms.Select(attrs={'class': SELECT}))
+    stage = forms.TypedChoiceField(coerce=int, initial=1, widget=forms.Select(attrs={'class': SELECT}),
+                                   help_text='Most pupils start at stage 1. You can change it at any time.')
+    notes = forms.CharField(required=False, widget=forms.Textarea(attrs={
+        'class': 'textarea textarea-bordered w-full', 'rows': 2,
+        'placeholder': 'Optional note the pupil sees with the piece'}))
+
+    def __init__(self, *args, piece, teacher, **kwargs):
+        super().__init__(*args, **kwargs)
+        from .services import pupil_choices
+        self.piece, self.teacher = piece, teacher
+        self.fields['pupil'].choices = [('', '— Choose a pupil —')] + pupil_choices(teacher)
+        self.fields['stage'].choices = _stage_choices()
+
+    def clean(self):
+        from .models import MemoryAssignment
+        from .services import parse_pupil_key
+        data = super().clean()
+        key = data.get('pupil')
+        if not key:
+            return data
+        parsed = parse_pupil_key(self.teacher, key)
+        if parsed is None:
+            raise forms.ValidationError('You can only assign pieces to pupils you are teaching.')
+        student, child = parsed
+        if MemoryAssignment.objects.filter(piece=self.piece, student=student, child_profile=child,
+                                           is_active=True).exists():
+            raise forms.ValidationError('This pupil already has this piece.')
+        data['student'], data['child_profile'] = student, child
+        return data
+
+
+class StageForm(forms.Form):
+    """A named stage, or free settings (R16)."""
+    kind = forms.ChoiceField(choices=[('stage', 'A named stage'), ('custom', 'My own settings')],
+                             widget=forms.RadioSelect)
+    stage = forms.TypedChoiceField(coerce=int, required=False, widget=forms.Select(attrs={'class': SELECT}))
+    gaps = forms.ChoiceField(required=False, widget=forms.Select(attrs={'class': SELECT}), choices=[
+        ('G1', 'Short gaps (1–2 bars) at phrase starts'),
+        ('G2', 'Gaps of 2–4 bars at phrase starts'),
+        ('G3', 'Gaps of 2–4 bars, may start mid-phrase'),
+        ('G4', 'Gaps of 4–8 bars, audio only as anchors'),
+        ('full', 'The whole part silent'),
+    ])
+    start = forms.ChoiceField(required=False, widget=forms.Select(attrs={'class': SELECT}), choices=[
+        ('beginning', 'The beginning'),
+        ('section', 'A random section'),
+        ('landmark', 'Any landmark'),
+    ])
+    lead_in = forms.ChoiceField(required=False, widget=forms.Select(attrs={'class': SELECT}), choices=[
+        ('4', '4 bars'), ('1', '1 bar'), ('', 'Count-in only'),
+    ], help_text='Ignored when starting from the beginning.')
+
+    def __init__(self, *args, assignment=None, **kwargs):
+        initial = kwargs.pop('initial', None) or {}
+        if assignment is not None:
+            s = assignment.run_settings()
+            initial.update({'kind': 'custom' if assignment.custom_settings else 'stage',
+                            'stage': assignment.stage, 'gaps': s['gaps'], 'start': s['start'],
+                            'lead_in': str(s['lead_in'] or '')})
+        super().__init__(*args, initial=initial, **kwargs)
+        self.fields['stage'].choices = _stage_choices()
+
+    def clean(self):
+        from .runplan import PlanError, clean_settings
+        data = super().clean()
+        if data.get('kind') == 'stage':
+            if not data.get('stage'):
+                raise forms.ValidationError('Please choose a stage.')
+            data['settings'] = None
+        else:
+            try:
+                data['settings'] = clean_settings({
+                    'gaps': data.get('gaps'), 'start': data.get('start'),
+                    'lead_in': int(data['lead_in']) if data.get('lead_in') else None})
+            except PlanError as exc:
+                raise forms.ValidationError(str(exc))
+        return data

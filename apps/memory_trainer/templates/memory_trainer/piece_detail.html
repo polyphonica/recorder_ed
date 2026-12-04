@@ -126,6 +126,39 @@
         {% endif %}
         {% endif %}
 
+        <!-- Pupils -->
+        <div id="pupils" class="card bg-base-200 shadow mb-6">
+            <div class="card-body">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <h2 class="card-title">Pupils</h2>
+                    {% if playable %}
+                    <a href="{% url 'memory_trainer:assign' piece.pk %}" class="btn btn-primary btn-sm"><i class="fas fa-user-plus mr-2"></i>Assign to a pupil</a>
+                    {% endif %}
+                </div>
+                {% if assignments %}
+                <div class="overflow-x-auto">
+                    <table class="table table-sm">
+                        <thead><tr><th>Pupil</th><th>Stage</th><th>Last practised</th><th></th></tr></thead>
+                        <tbody>
+                            {% for a in assignments %}
+                            <tr class="{% if not a.is_active %}opacity-60{% endif %}">
+                                <td class="font-medium">{{ a.student_display }}{% if not a.is_active %} <span class="badge badge-ghost badge-sm">No access</span>{% endif %}</td>
+                                <td>{{ a.stage_label }}</td>
+                                <td class="text-sm">{% if a.last_run %}{{ a.last_run|timesince }} ago{% else %}Not yet{% endif %}</td>
+                                <td class="text-right"><a href="{% url 'memory_trainer:assignment_detail' a.pk %}" class="btn btn-ghost btn-xs">Progress</a></td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                {% elif playable %}
+                <p class="text-sm text-base-content/60">No pupils yet. Try a stage below first if you like, then assign the piece.</p>
+                {% else %}
+                <p class="text-sm text-base-content/60">You can assign the piece once the score has been read and the pupil's part audio is added.</p>
+                {% endif %}
+            </div>
+        </div>
+
         <!-- Parts -->
         <div id="parts" class="card bg-base-200 shadow mb-6">
             <div class="card-body">

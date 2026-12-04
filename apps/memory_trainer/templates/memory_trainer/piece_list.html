@@ -21,7 +21,7 @@
             <div class="overflow-x-auto">
                 <table class="table table-zebra">
                     <thead>
-                        <tr><th>Piece</th><th>Parts</th><th>Status</th><th>Updated</th></tr>
+                        <tr><th>Piece</th><th>Parts</th><th>Pupils</th><th>Status</th><th>Updated</th></tr>
                     </thead>
                     <tbody>
                         {% for piece in pieces %}
@@ -31,6 +31,7 @@
                                 {% if piece.composer %}<div class="text-sm text-base-content/60">{{ piece.composer.name }}</div>{% endif %}
                             </td>
                             <td>{{ piece.part_count }}</td>
+                            <td>{{ piece.pupil_count }}</td>
                             <td>{% include 'memory_trainer/includes/status_badge.html' %}</td>
                             <td class="text-sm text-base-content/60">{{ piece.updated_at|date:"j M Y" }}</td>
                         </tr>

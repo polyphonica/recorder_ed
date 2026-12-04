@@ -126,3 +126,131 @@ class MemoryPart(models.Model):
 
     def __str__(self):
         return f'{self.piece.title}: {self.name}'
+
+
+class MemoryAssignment(models.Model):
+    """A piece given to one pupil (or one child of a guardian), with their stage."""
+
+    class Metronome(models.TextChoices):
+        THROUGHOUT = 'throughout', 'Throughout'
+        GAPS = 'gaps', 'Only during gaps'
+        OFF = 'off', 'Off'
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    piece = models.ForeignKey(MemoryPiece, on_delete=models.CASCADE, related_name='assignments')
+    teacher = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE,
+                                related_name='memory_assignments_given')
+    student = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE,
+                                related_name='memory_assignments')
+    child_profile = models.ForeignKey('accounts.ChildProfile', on_delete=models.CASCADE, null=True, blank=True,
+                                      related_name='memory_assignments')
+    stage = models.PositiveSmallIntegerField(default=1)
+    # The teacher's free settings instead of the named stage (R16): {gaps, start, lead_in}
+    custom_settings = models.JSONField(null=True, blank=True)
+    metronome = models.CharField(max_length=12, choices=Metronome.choices, default=Metronome.THROUGHOUT)
+    notes = models.TextField(blank=True, help_text='A note for the pupil')
+    is_active = models.BooleanField(default=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ['-created_at']
+        indexes = [
+            models.Index(fields=['student', 'is_active']),
+            models.Index(fields=['teacher', 'is_active']),
+        ]
+
+    def __str__(self):
+        return f'{self.piece.title} → {self.student_display}'
+
+    @property
+    def student_display(self):
+        if self.child_profile_id:
+            return self.child_profile.full_name
+        profile = getattr(self.student, 'profile', None)
+        return (getattr(profile, 'full_name', '') or self.student.get_full_name() or self.student.username)
+
+    def run_settings(self):
+        from .runplan import stage_settings
+        return dict(self.custom_settings) if self.custom_settings else stage_settings(self.stage)
+
+    @property
+    def stage_name(self):
+        from .runplan import STAGES
+        if self.custom_settings:
+            return 'Your teacher\'s settings'
+        return STAGES.get(self.stage, {}).get('name', '')
+
+    @property
+    def stage_label(self):
+        """For the teacher: 'Stage 4: Section starts', or the free settings spelt out."""
+        from .runplan import STAGES, describe_settings
+        if self.custom_settings:
+            return f'Own settings ({describe_settings(self.custom_settings)})'
+        return f'Stage {self.stage}: {STAGES.get(self.stage, {}).get("name", "")}'
+
+    @property
+    def stage_help(self):
+        from .runplan import STAGE_HELP
+        if self.custom_settings:
+            return ''
+        return STAGE_HELP.get(self.stage, '')
+
+
+class MemoryRun(models.Model):
+    """One run in the practice log (R25-R27)."""
+
+    class Mode(models.TextChoices):
+        RUN_THROUGH = 'run_through', 'Run-through'
+        SECTION_START = 'section_start', 'Section start'
+        COLD_START = 'cold_start', 'Cold start'
+
+    class Rating(models.TextChoices):
+        SOLID = 'solid', 'Solid'
+        SHAKY = 'shaky', 'Shaky'
+        LOST = 'lost', 'Lost'
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    assignment = models.ForeignKey(MemoryAssignment, on_delete=models.CASCADE, related_name='runs')
+    started_at = models.DateTimeField(auto_now_add=True)
+    rated_at = models.DateTimeField(null=True, blank=True)
+    stage = models.PositiveSmallIntegerField(null=True, blank=True, help_text='Blank for custom settings')
+    settings = models.JSONField(default=dict)
+    mode = models.CharField(max_length=20, choices=Mode.choices)
+    start_landmark = models.CharField(max_length=200, blank=True, help_text='Label, e.g. "C, second time"')
+    plan_seed = models.BigIntegerField(null=True, blank=True)
+    piece_revision = models.PositiveIntegerField(default=0)
+    share = models.FloatField(default=0)
+    rating = models.CharField(max_length=10, choices=Rating.choices, blank=True)
+
+    class Meta:
+        ordering = ['-started_at']
+        indexes = [models.Index(fields=['assignment', '-started_at'])]
+
+    def __str__(self):
+        return f'{self.assignment} {self.started_at:%Y-%m-%d %H:%M} {self.rating or "unrated"}'
+
+
+class MemoryStageChange(models.Model):
+    """Stage history. to_stage is blank when the teacher set free settings."""
+
+    class By(models.TextChoices):
+        PUPIL = 'pupil', 'Pupil'
+        TEACHER = 'teacher', 'Teacher'
+
+    class Reason(models.TextChoices):
+        STARTED = 'started', 'Assigned'
+        TEACHER = 'teacher', 'Set by the teacher'
+        SUGGESTED_UP = 'suggested_up', 'Suggested move up'
+        SUGGESTED_DOWN = 'suggested_down', 'Suggested move back'
+
+    assignment = models.ForeignKey(MemoryAssignment, on_delete=models.CASCADE, related_name='stage_changes')
+    from_stage = models.PositiveSmallIntegerField(null=True, blank=True)
+    to_stage = models.PositiveSmallIntegerField(null=True, blank=True)
+    settings = models.JSONField(null=True, blank=True)
+    changed_by = models.CharField(max_length=10, choices=By.choices)
+    reason = models.CharField(max_length=20, choices=Reason.choices)
+    at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ['-at']

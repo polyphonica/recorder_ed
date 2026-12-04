@@ -1,22 +1,37 @@
 from django.contrib import messages
 from django.db import transaction
-from django.db.models import Count
-from django.http import JsonResponse
+from django.db.models import Count, Max, Q
+from django.http import Http404, JsonResponse
+from django.utils import timezone
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.views import View
 from django.views.generic import ListView
 
-from apps.private_teaching.mixins import TeacherProfileCompletedMixin
+from apps.private_teaching.mixins import StudentProfileCompletedMixin, TeacherProfileCompletedMixin
 
-from .forms import LandmarkNamesForm, MemoryPartForm, MemoryPieceForm
-from .models import MemoryPart, MemoryPiece
-from .runplan import STAGES, PlanError, landmark_occurrences, make_plan, stage_settings
-from .services import delete_files_on_commit, request_import, request_part_processing
+from .forms import AssignForm, LandmarkNamesForm, MemoryPartForm, MemoryPieceForm, StageForm
+from .models import MemoryAssignment, MemoryPart, MemoryPiece, MemoryRun, MemoryStageChange
+from .runplan import STAGE_HELP, STAGES, PlanError, landmark_occurrences, make_plan, stage_settings
+from .services import (
+    delete_files_on_commit, is_playable, practice_summary, request_import, request_part_processing,
+    set_stage, start_run,
+)
 
 
 def _teacher_piece(request, pk):
     return get_object_or_404(MemoryPiece, pk=pk, teacher=request.user)
+
+
+def _player_parts(parts):
+    """Parts for the player. The URL checks access and then redirects to a
+    fresh signed link, so a page left open for hours still plays."""
+    return [{'name': p.name, 'role': p.role, 'url': reverse('memory_trainer:part_audio', kwargs={'part_pk': p.pk})}
+            for p in ready_parts_list(parts)]
+
+
+def ready_parts_list(parts):
+    return [p for p in parts if p.status == MemoryPart.Status.READY and p.audio_file]
 
 
 # ---------------------------------------------------------------------------
@@ -29,7 +44,9 @@ class PieceListView(TeacherProfileCompletedMixin, ListView):
 
     def get_queryset(self):
         return (MemoryPiece.objects.filter(teacher=self.request.user)
-                .select_related('composer').annotate(part_count=Count('parts')))
+                .select_related('composer')
+                .annotate(part_count=Count('parts', distinct=True),
+                          pupil_count=Count('assignments', filter=Q(assignments__is_active=True), distinct=True)))
 
 
 class PieceCreateView(TeacherProfileCompletedMixin, View):
@@ -98,10 +115,7 @@ class PieceDetailView(TeacherProfileCompletedMixin, View):
         structure = piece.structure or {}
         report = piece.import_report or {}
         parts = list(piece.parts.all())
-        listen_parts = [
-            {'name': p.name, 'role': p.role, 'url': p.audio_file.url}
-            for p in parts if p.status == MemoryPart.Status.READY and p.audio_file
-        ] if structure else []
+        listen_parts = _player_parts(parts) if structure else []
         start_points = landmark_occurrences(structure, piece.landmark_names) if structure else []
         player_config = {
             'parts': listen_parts,
@@ -126,6 +140,9 @@ class PieceDetailView(TeacherProfileCompletedMixin, View):
             'start_points': start_points,
             'start_options': [{'value': f"{o['key']}|{o['pass']}", 'label': o['label'], 'kind': o['kind']}
                               for o in start_points],
+            'assignments': (piece.assignments.select_related('student__profile', 'child_profile')
+                            .annotate(last_run=Max('runs__started_at')).order_by('-is_active', '-created_at')),
+            'playable': is_playable(piece),
             'bars': structure.get('bars', []),
             'processing': piece.status == MemoryPiece.Status.PROCESSING
             or any(p.status == MemoryPart.Status.PROCESSING for p in parts),
@@ -262,3 +279,195 @@ class PartDeleteView(TeacherProfileCompletedMixin, View):
             request_import(piece)
         messages.success(request, f'{part.name} removed.')
         return redirect(reverse('memory_trainer:piece_detail', kwargs={'pk': piece.pk}) + '#parts')
+
+
+# ---------------------------------------------------------------------------
+# Part audio (teacher or assigned pupil)
+# ---------------------------------------------------------------------------
+
+class PartAudioView(View):
+    def get(self, request, part_pk):
+        part = get_object_or_404(MemoryPart.objects.select_related('piece'), pk=part_pk,
+                                 status=MemoryPart.Status.READY)
+        user = request.user
+        if not user.is_authenticated:
+            raise Http404
+        allowed = part.piece.teacher_id == user.id or MemoryAssignment.objects.filter(
+            piece_id=part.piece_id, student=user, is_active=True).exists()
+        if not allowed or not part.audio_file:
+            raise Http404
+        response = redirect(part.audio_file.url)
+        response['Cache-Control'] = 'private, no-store'
+        return response
+
+
+# ---------------------------------------------------------------------------
+# Teacher: assigning and progress
+# ---------------------------------------------------------------------------
+
+class AssignView(TeacherProfileCompletedMixin, View):
+    template_name = 'memory_trainer/assign.html'
+
+    def get(self, request, pk):
+        piece = _teacher_piece(request, pk)
+        return render(request, self.template_name, self.context(piece, AssignForm(piece=piece, teacher=request.user)))
+
+    def post(self, request, pk):
+        piece = _teacher_piece(request, pk)
+        form = AssignForm(request.POST, piece=piece, teacher=request.user)
+        if not is_playable(piece):
+            messages.error(request, "Pupils can't practise this piece yet: finish setting it up first.")
+            return redirect('memory_trainer:piece_detail', pk=piece.pk)
+        if not form.is_valid():
+            return render(request, self.template_name, self.context(piece, form))
+        with transaction.atomic():
+            assignment = MemoryAssignment.objects.create(
+                piece=piece, teacher=request.user, student=form.cleaned_data['student'],
+                child_profile=form.cleaned_data['child_profile'], stage=form.cleaned_data['stage'],
+                notes=form.cleaned_data['notes'])
+            MemoryStageChange.objects.create(assignment=assignment, to_stage=assignment.stage,
+                                             changed_by='teacher', reason='started')
+        messages.success(request, f'"{piece.title}" assigned to {assignment.student_display}.')
+        return redirect(reverse('memory_trainer:piece_detail', kwargs={'pk': piece.pk}) + '#pupils')
+
+    @staticmethod
+    def context(piece, form):
+        return {'piece': piece, 'form': form, 'playable': is_playable(piece),
+                'stages': [{'n': n, 'name': s['name'], 'help': STAGE_HELP[n]} for n, s in STAGES.items()]}
+
+
+def _teacher_assignment(request, pk):
+    return get_object_or_404(
+        MemoryAssignment.objects.select_related('piece', 'student__profile', 'child_profile'),
+        pk=pk, teacher=request.user)
+
+
+class AssignmentDetailView(TeacherProfileCompletedMixin, View):
+    """The pupil's progress: stage, stage history and practice log (R27)."""
+    template_name = 'memory_trainer/assignment_detail.html'
+
+    def get(self, request, pk):
+        assignment = _teacher_assignment(request, pk)
+        return render(request, self.template_name, self.context(assignment, StageForm(assignment=assignment)))
+
+    def post(self, request, pk):
+        assignment = _teacher_assignment(request, pk)
+        form = StageForm(request.POST)
+        if not form.is_valid():
+            return render(request, self.template_name, self.context(assignment, form))
+        before = (assignment.stage, assignment.custom_settings)
+        if form.cleaned_data['settings'] is not None:
+            set_stage(assignment, settings=form.cleaned_data['settings'])
+        else:
+            set_stage(assignment, stage=form.cleaned_data['stage'])
+        if (assignment.stage, assignment.custom_settings) != before:
+            messages.success(request, f'{assignment.student_display} is now on: {assignment.stage_label}.')
+        return redirect('memory_trainer:assignment_detail', pk=assignment.pk)
+
+    @staticmethod
+    def context(assignment, form):
+        return {
+            'assignment': assignment,
+            'piece': assignment.piece,
+            'form': form,
+            'runs': assignment.runs.all()[:100],
+            'summary': practice_summary(assignment),
+            'changes': assignment.stage_changes.all()[:50],
+            'stages': [{'n': n, 'name': s['name'], 'help': STAGE_HELP[n]} for n, s in STAGES.items()],
+        }
+
+
+class AssignmentActiveView(TeacherProfileCompletedMixin, View):
+    """Stop (or restart) a pupil's access. The practice log is kept."""
+
+    def post(self, request, pk):
+        assignment = _teacher_assignment(request, pk)
+        assignment.is_active = request.POST.get('active') == '1'
+        assignment.save(update_fields=['is_active', 'updated_at'])
+        messages.success(request, f'{assignment.student_display} can {"now" if assignment.is_active else "no longer"} '
+                                  f'practise "{assignment.piece.title}".')
+        return redirect('memory_trainer:assignment_detail', pk=assignment.pk)
+
+
+# ---------------------------------------------------------------------------
+# Pupil
+# ---------------------------------------------------------------------------
+
+def _pupil_assignment(request, pk):
+    return get_object_or_404(
+        MemoryAssignment.objects.select_related('piece__composer', 'teacher__profile', 'child_profile'),
+        pk=pk, student=request.user, is_active=True)
+
+
+class MyPiecesView(StudentProfileCompletedMixin, ListView):
+    template_name = 'memory_trainer/my_pieces.html'
+    context_object_name = 'assignments'
+
+    def get_queryset(self):
+        return (MemoryAssignment.objects.filter(student=self.request.user, is_active=True)
+                .select_related('piece__composer', 'teacher__profile', 'child_profile')
+                .annotate(last_run=Max('runs__started_at'))
+                .order_by('piece__title'))
+
+
+class PupilPlayerView(StudentProfileCompletedMixin, View):
+    template_name = 'memory_trainer/pupil_player.html'
+
+    def get(self, request, pk):
+        assignment = _pupil_assignment(request, pk)
+        piece = assignment.piece
+        parts = list(piece.parts.all())
+        playable = is_playable(piece)
+        return render(request, self.template_name, {
+            'assignment': assignment,
+            'piece': piece,
+            'playable': playable,
+            'runs': assignment.runs.all()[:10],
+            'player_config': {
+                'parts': _player_parts(parts),
+                'clickFirstOnset': piece.structure.get('click_first_onset'),
+                'duration': piece.structure.get('duration'),
+                'startUrl': reverse('memory_trainer:run_start', kwargs={'pk': assignment.pk}),
+                'metronomeUrl': reverse('memory_trainer:pupil_metronome', kwargs={'pk': assignment.pk}),
+                'metronome': assignment.metronome,
+            } if playable else None,
+        })
+
+
+class PupilMetronomeView(StudentProfileCompletedMixin, View):
+    def post(self, request, pk):
+        assignment = _pupil_assignment(request, pk)
+        value = request.POST.get('metronome')
+        if value not in MemoryAssignment.Metronome.values:
+            return JsonResponse({'error': 'Unknown setting.'}, status=400)
+        assignment.metronome = value
+        assignment.save(update_fields=['metronome', 'updated_at'])
+        return JsonResponse({'metronome': value})
+
+
+class RunStartView(StudentProfileCompletedMixin, View):
+    """Log a new run and return its plan (no bar numbers: R32)."""
+
+    def post(self, request, pk):
+        assignment = _pupil_assignment(request, pk)
+        if not is_playable(assignment.piece):
+            return JsonResponse({'error': "This piece isn't ready yet."}, status=400)
+        try:
+            _, plan = start_run(assignment)
+        except PlanError as exc:
+            return JsonResponse({'error': str(exc)}, status=400)
+        plan['rate_url'] = reverse('memory_trainer:run_rate', kwargs={'run_pk': plan['run_id']})
+        return JsonResponse(plan)
+
+
+class RunRateView(StudentProfileCompletedMixin, View):
+    def post(self, request, run_pk):
+        run = get_object_or_404(MemoryRun.objects.select_related('assignment'), pk=run_pk,
+                                assignment__student=request.user, assignment__is_active=True)
+        rating = request.POST.get('rating')
+        if rating not in MemoryRun.Rating.values:
+            return JsonResponse({'error': 'Unknown rating.'}, status=400)
+        run.rating = rating
+        run.rated_at = timezone.now()
+        run.save(update_fields=['rating', 'rated_at'])
+        return JsonResponse({'rating': rating, 'label': run.get_rating_display()})

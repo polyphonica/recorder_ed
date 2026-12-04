@@ -1,0 +1,40 @@
+{% extends 'base.html' %}
+
+{% block title %}Memory Trainer{% endblock %}
+
+{% block content %}
+<div class="section-private-teaching min-h-screen bg-base-100">
+    <div class="container mx-auto px-4 py-8 max-w-3xl">
+        <h1 class="text-3xl font-bold">Memory Trainer</h1>
+        <p class="text-base-content/60 mt-1 mb-6">
+            Play along with your pieces. Bits of your part drop out, and you play them from memory.
+        </p>
+
+        {% for a in assignments %}
+        <a href="{% url 'memory_trainer:pupil_player' a.pk %}" class="card bg-base-200 shadow mb-3 hover:shadow-lg transition-shadow">
+            <div class="card-body py-4 flex-row items-center justify-between gap-4">
+                <div class="min-w-0">
+                    <h2 class="text-lg font-semibold">{{ a.piece.title }}</h2>
+                    <p class="text-sm text-base-content/60">
+                        {% if a.piece.composer %}{{ a.piece.composer.name }} · {% endif %}{{ a.stage_name }}
+                        {% if a.child_profile %}· for {{ a.child_profile.first_name }}{% endif %}
+                    </p>
+                    <p class="text-xs text-base-content/50 mt-1">
+                        {% if a.last_run %}Last practised {{ a.last_run|timesince }} ago{% else %}Not practised yet{% endif %}
+                    </p>
+                </div>
+                <span class="btn btn-primary btn-sm"><i class="fas fa-play mr-1"></i>Practise</span>
+            </div>
+        </a>
+        {% empty %}
+        <div class="card bg-base-200 shadow">
+            <div class="card-body items-center text-center py-12">
+                <i class="fas fa-brain text-4xl text-base-content/30 mb-2"></i>
+                <h2 class="text-xl font-semibold">No pieces yet</h2>
+                <p class="text-base-content/60">When your teacher gives you a piece to memorise, it appears here.</p>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+</div>
+{% endblock %}

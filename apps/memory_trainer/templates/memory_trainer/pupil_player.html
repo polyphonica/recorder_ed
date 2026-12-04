@@ -1,0 +1,153 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}{{ piece.title }} – Memory Trainer{% endblock %}
+
+{% block extra_head %}
+<style>
+    [x-cloak] { display: none !important; }
+    .mt-display { min-height: 11rem; border-radius: var(--rounded-box, 1rem); padding: 1.5rem 1rem;
+                  text-align: center; display: flex; flex-direction: column; justify-content: center;
+                  transition: background-color 0.15s; }
+    .mt-display.mt-turn { background: oklch(var(--wa, 0.8 0.15 80) / 0.3); }
+    .mt-landmark { font-size: 2.5rem; font-weight: 700; line-height: 1.1; overflow-wrap: anywhere; }
+    .mt-progress { height: 0.5rem; border-radius: 9999px; overflow: hidden; background: oklch(var(--bc, 0.3 0 0) / 0.1); }
+    .mt-progress > div { height: 100%; background: oklch(var(--p, 0.5 0.15 260)); }
+    .mt-num { font-variant-numeric: tabular-nums; }
+    .mt-rate { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.5rem; }
+    .mt-rate .btn { height: auto; min-height: 3.5rem; flex-direction: column; gap: 0.1rem; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="section-private-teaching min-h-screen bg-base-100">
+    <div class="container mx-auto px-4 py-6 max-w-2xl">
+        <a href="{% url 'memory_trainer:my_pieces' %}" class="btn btn-ghost btn-sm mb-2">
+            <i class="fas fa-arrow-left mr-2"></i>My pieces
+        </a>
+
+        <h1 class="text-2xl font-bold">{{ piece.title }}</h1>
+        <p class="text-base-content/60">
+            {% if piece.composer %}{{ piece.composer.name }}{% endif %}
+            {% if assignment.child_profile %}{% if piece.composer %} · {% endif %}for {{ assignment.child_profile.first_name }}{% endif %}
+        </p>
+
+        <div class="mt-4 mb-4">
+            <div class="text-sm uppercase tracking-wide text-base-content/60">Your stage</div>
+            <div class="text-lg font-semibold">{{ assignment.stage_name }}</div>
+            {% if assignment.stage_help %}<p class="text-sm text-base-content/70">{{ assignment.stage_help }}</p>{% endif %}
+        </div>
+
+        {% if assignment.notes %}
+        <div class="alert mb-4">
+            <i class="fas fa-comment"></i>
+            <span class="whitespace-pre-line text-sm">{{ assignment.notes }}</span>
+        </div>
+        {% endif %}
+
+        {% if player_config %}
+        {% csrf_token %}
+        <div class="card bg-base-200 shadow" x-data="memoriserPlayer(JSON.parse(document.getElementById('mt-player-config').textContent))">
+            <div class="card-body p-4">
+                <div class="mt-display bg-base-100" :class="inGap && 'mt-turn'">
+                    <template x-if="playing === 'stage' && countBeat">
+                        <div>
+                            <div class="text-sm uppercase tracking-wide text-base-content/60">Get ready</div>
+                            <div class="mt-landmark" x-text="plan.start_label || 'Beginning'"></div>
+                            <div class="text-4xl font-bold mt-2 mt-num" x-text="countBeat"></div>
+                        </div>
+                    </template>
+                    <template x-if="playing === 'stage' && !countBeat">
+                        <div>
+                            <div class="mt-landmark" x-text="landmark"></div>
+                            <div class="mt-3" x-show="inGap">
+                                <span class="badge badge-warning badge-lg">Your turn</span>
+                                <div class="mt-2 mt-num" x-text="barsLeft + (barsLeft === 1 ? ' bar left' : ' bars left')"></div>
+                            </div>
+                            <div class="mt-3 text-sm text-base-content/60" x-show="!inGap">Listen and play along</div>
+                        </div>
+                    </template>
+                    <template x-if="playing !== 'stage' && !lastRun">
+                        <div>
+                            <div class="text-lg font-semibold" x-show="!loading">Press Play when you're ready</div>
+                            <div x-show="loading"><span class="loading loading-spinner loading-md"></span><div class="mt-2">Preparing audio…</div></div>
+                        </div>
+                    </template>
+                    <template x-if="playing !== 'stage' && lastRun">
+                        <div>
+                            <template x-if="!rated">
+                                <div>
+                                    <div class="text-lg font-semibold mb-3">How did that go?</div>
+                                    <div class="mt-rate">
+                                        <button type="button" class="btn btn-success" @click="rate('solid')"><i class="fas fa-check"></i>Solid</button>
+                                        <button type="button" class="btn btn-warning" @click="rate('shaky')"><i class="fas fa-wave-square"></i>Shaky</button>
+                                        <button type="button" class="btn btn-error" @click="rate('lost')"><i class="fas fa-question"></i>Lost</button>
+                                    </div>
+                                </div>
+                            </template>
+                            <template x-if="rated">
+                                <div>
+                                    <div class="text-lg font-semibold">Saved. Ready for another?</div>
+                                    <p class="text-sm text-base-content/60 mt-1">Every run is different.</p>
+                                </div>
+                            </template>
+                        </div>
+                    </template>
+                </div>
+
+                <div class="mt-progress mt-3" x-show="playing === 'stage'" x-cloak>
+                    <div :style="`width:${pct(now)}%`"></div>
+                </div>
+
+                <div class="flex flex-wrap items-center justify-between gap-3 mt-3">
+                    <div class="flex gap-2">
+                        <button type="button" class="btn btn-primary" @click="playStage()" :disabled="loading">
+                            <i class="fas" :class="playing === 'stage' ? 'fa-rotate' : 'fa-play'"></i>
+                            <span x-text="playing === 'stage' ? 'Start again' : (lastRun ? 'Play again' : 'Play')"></span>
+                        </button>
+                        <button type="button" class="btn btn-ghost" x-show="playing === 'stage'" @click="stop()" x-cloak>
+                            <i class="fas fa-stop mr-1"></i>Stop
+                        </button>
+                    </div>
+                    <label class="flex items-center gap-2 text-sm">
+                        <span>Metronome</span>
+                        <select class="select select-bordered select-sm" x-model="metronome" @change="saveMetronome()">
+                            <option value="throughout">Throughout</option>
+                            <option value="gaps">Only during gaps</option>
+                            <option value="off">Off</option>
+                        </select>
+                    </label>
+                </div>
+                <p class="text-error text-sm mt-2" x-show="error" x-text="error" x-cloak></p>
+            </div>
+        </div>
+        {% else %}
+        <div class="alert alert-info">
+            <i class="fas fa-hourglass-half"></i>
+            <span>Your teacher is still getting this piece ready. Please check back soon.</span>
+        </div>
+        {% endif %}
+
+        {% if runs %}
+        <div class="mt-6">
+            <h2 class="font-semibold mb-2">Your recent runs</h2>
+            <ul class="text-sm divide-y divide-base-300">
+                {% for run in runs %}
+                <li class="py-1 flex justify-between gap-4">
+                    <span class="text-base-content/70">{{ run.started_at|date:"D j M, H:i" }}{% if run.start_landmark %} · from {{ run.start_landmark }}{% endif %}</span>
+                    <span>{% if run.rating %}{{ run.get_rating_display }}{% else %}<span class="text-base-content/50">Not rated</span>{% endif %}</span>
+                </li>
+                {% endfor %}
+            </ul>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+{% if player_config %}
+{{ player_config|json_script:"mt-player-config" }}
+<script src="{% static 'js/memoriser-player.js' %}"></script>
+{% endif %}
+{% endblock %}
