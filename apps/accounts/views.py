@@ -314,6 +314,16 @@ class TeacherPublicProfileView(DetailView):
             applicant=user, teacher=teacher, child_profile=None, status=TeacherStudentApplication.Status.ACCEPTED,
         ).exists()
 
+        # For search engines: what this teacher teaches, from their Instruments Taught list
+        name = teacher.get_full_name() or teacher.username
+        taught = [line.strip(' •-*').split(':')[0].strip()
+                  for line in (teacher.profile.instruments_taught or '').splitlines() if line.strip(' •-*')]
+        context['meta_title'] = f"{name} - " + (f"{', '.join(taught[:4])} Teacher" if taught else "Music Teacher") + " | Recorder-ed"
+        context['meta_description'] = (
+            f"{name} teaches {', '.join(taught)}. Book lessons online or in person on RECORDER-ED."
+            if taught else f"{name} is a music teacher on RECORDER-ED. Book lessons online or in person.")
+        context['meta_keywords'] = ', '.join(t.lower() + ' teacher' for t in taught) + (', ' if taught else '') + 'music lessons'
+
         return context
 
 

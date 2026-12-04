@@ -3,6 +3,10 @@
 
 {% block title %}{{ teacher.get_full_name|default:teacher.username }} - Teacher Profile{% endblock %}
 
+{% block meta_tags %}
+{% include 'includes/meta_tags.html' with page_title=meta_title page_description=meta_description page_keywords=meta_keywords page_url=request.build_absolute_uri %}
+{% endblock %}
+
 {% block content %}
 <style>
 .bio-content p {
