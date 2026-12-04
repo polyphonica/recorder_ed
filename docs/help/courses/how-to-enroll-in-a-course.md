@@ -16,7 +16,7 @@ Online courses are self-paced: a set of lessons, sometimes with quizzes and play
 
 Lessons marked **Preview** can be opened before you enrol, so you can try the teaching style first.
 
-![A course page with the enrol box](shot:pupil-course-detail)
+![A course page, with its lessons on the left and the price and enrolment box on the right](shot:pupil-course-detail)
 
 ## Enrol yourself
 
