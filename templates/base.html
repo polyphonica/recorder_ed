@@ -85,6 +85,20 @@
     <script src="https://cdn.jsdelivr.net/npm/driver.js@1.3.1/dist/driver.js.iife.js"></script>
 
     <!-- Additional head content -->
+    <style>
+        /* Phones: the navbar's two fixed halves overlapped (logo under the icons).
+           Let each side take the room it needs and tighten the icons. */
+        @media (max-width: 1023px) {
+            .site-navbar .navbar-start { width: auto; flex: 1 1 auto; min-width: 0; }
+            .site-navbar .navbar-end { width: auto; flex: 0 0 auto; }
+            .site-navbar .navbar-end > .dropdown { margin-right: 0; }
+            .site-navbar .site-logo { font-size: 1.05rem; padding-left: 0.25rem; padding-right: 0.25rem;
+                                      min-width: 0; white-space: nowrap; }
+        }
+        @media (max-width: 400px) {
+            .site-navbar .navbar-end .btn-circle { width: 2.5rem; height: 2.5rem; min-height: 2.5rem; }
+        }
+    </style>
     {% block extra_head %}{% endblock %}
 </head>
 <body class="bg-base-100 text-base-content min-h-screen {% if request.resolver_match.namespace == 'private_teaching' %}section-private-teaching{% elif request.resolver_match.namespace == 'workshops' %}section-workshops{% elif request.resolver_match.namespace == 'courses' %}section-courses{% endif %}">
@@ -92,7 +106,7 @@
     <a href="#main-content" class="sr-only focus:not-sr-only focus:absolute focus:top-0 focus:left-0 focus:z-50 focus:bg-primary focus:text-primary-content focus:px-4 focus:py-2 focus:m-2">Skip to main content</a>
 
     <!-- Navigation -->
-    <nav class="navbar bg-base-200 shadow-lg" role="navigation" aria-label="Main navigation">
+    <nav class="navbar bg-base-200 shadow-lg site-navbar" role="navigation" aria-label="Main navigation">
         <div class="navbar-start">
             <div class="dropdown lg:hidden" x-data="{open: false}" :class="{'dropdown-open': open}">
                 <button class="btn btn-ghost" @click="open = !open" @click.outside="open = false" aria-label="Open mobile menu" :aria-expanded="open" aria-haspopup="true">
@@ -131,7 +145,7 @@
                     {% endif %}
                 </ul>
             </div>
-            <a class="btn btn-ghost text-xl font-bold" href="{% url 'domain_selector' %}"{% if user.is_authenticated and user.is_instructor %} title="Your dashboard" aria-label="RECORDER-ED: your dashboard"{% endif %}>
+            <a class="btn btn-ghost text-xl font-bold site-logo" href="{% url 'domain_selector' %}"{% if user.is_authenticated and user.is_instructor %} title="Your dashboard" aria-label="RECORDER-ED: your dashboard"{% endif %}>
                 RECORDER-ED
             </a>
         </div>
