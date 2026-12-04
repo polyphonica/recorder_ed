@@ -190,9 +190,30 @@ class Command(BaseCommand):
         session = WorkshopSession.objects.create(workshop=workshop, start_datetime=start,
                                                  end_datetime=start + timedelta(minutes=90), max_participants=12)
         WorkshopRegistration.objects.create(session=session, student=pupil, email=pupil.email,
-                                            status='registered', payment_status='completed')
+                                            status='registered', payment_status='completed', payment_amount=25)
         WorkshopRegistration.objects.create(session=session, student=parent, child_profile=child, email=parent.email,
-                                            status='registered', payment_status='completed')
+                                            status='registered', payment_status='completed', payment_amount=25)
+        session.current_registrations = 2
+        session.meeting_url = 'https://meet.example.com/help-demo'
+        session.save(update_fields=['current_registrations', 'meeting_url'])
+        from apps.workshops.models import WorkshopMaterial
+        WorkshopMaterial.objects.create(
+            workshop=workshop, session=session, title='Ornament table (warm-up sheet)', material_type='link',
+            external_url='https://example.com/ornament-table', access_timing='always',
+            description='Have this open or printed for the session.')
+
+        # One the pupil hasn't booked, to show booking
+        other = Workshop.objects.create(
+            title='Consort Playing for Beginners', slug='help-demo-consort-beginners',
+            short_description='Play in a recorder consort for the first time.',
+            description='<p>A friendly online session on playing in parts with other recorder players.</p>',
+            learning_objectives='Keep your place in a part\nListen across the group\nStart and finish together',
+            instructor=teacher, delivery_method='online', status='published', price=18, is_free=False,
+            difficulty_level='beginner', duration_value=60, duration_unit='minutes', published_at=timezone.now())
+        for weeks in (4, 6):
+            start = timezone.make_aware(datetime.combine(today + timedelta(weeks=weeks), time(18, 30)))
+            WorkshopSession.objects.create(workshop=other, start_datetime=start,
+                                           end_datetime=start + timedelta(minutes=60), max_participants=10)
 
     def course(self, teacher, pupil):
         from apps.courses.models import Course, CourseEnrollment

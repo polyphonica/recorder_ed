@@ -59,4 +59,9 @@ class Command(BaseCommand):
                  .order_by('-lesson_date').first())
         if notes:
             values['pupil_lesson_notes'] = str(notes.pk)
+        from apps.workshops.models import WorkshopRegistration
+        booking = (WorkshopRegistration.objects.filter(student__username=DEMO_USERS['pupil'][0], status='registered')
+                   .order_by('session__start_datetime').first())
+        if booking:
+            values['pupil_workshop_session'] = str(booking.session_id)
         return values

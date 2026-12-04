@@ -12,7 +12,7 @@
 #   steps     optional actions first: {click: "<selector>"}, {wait: 500 (ms)}, {scroll_to: "<selector>"}
 #
 # Placeholders in a url, filled in by the script: {memory_assignment}, {demo_teacher}, {pupil_next_lesson},
-# {pupil_lesson_notes}.
+# {pupil_lesson_notes}, {pupil_workshop_session}.
 
 defaults:
   width: 1280
@@ -125,3 +125,34 @@ shots:
   - id: pupil-email-preferences
     role: pupil
     url: /accounts/email-preferences/
+
+  # Workshops
+  - id: pupil-workshop-list
+    role: pupil
+    url: /workshops/
+    crop: 'form:has-text("Apply Filters")'
+
+  - id: pupil-workshop-book
+    role: pupil
+    url: /workshops/help-demo-consort-beginners/
+    crop: 'div:has(> h4:has-text("Upcoming Sessions:"))'
+
+  - id: pupil-workshop-materials
+    role: pupil
+    url: /workshops/session/{pupil_workshop_session}/materials/
+
+  - id: pupil-workshop-cancel
+    role: pupil
+    url: /workshops/my/registrations/
+    crop: '.modal-box:has-text("Cancel Registration")'
+    steps:
+      - click: 'button[data-tip="Cancel your workshop registration"]'
+      - wait: 300
+
+  - id: parent-workshop-child
+    role: parent
+    url: /workshops/help-demo-consort-beginners/
+    crop: '.modal-box:has-text("Who is attending")'
+    steps:
+      - click: 'button[data-tip="Select who to register for this workshop"]'
+      - wait: 300
