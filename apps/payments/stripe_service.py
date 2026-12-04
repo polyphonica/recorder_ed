@@ -81,6 +81,9 @@ def create_checkout_session(
             'customer_email': student.email,
             'metadata': session_metadata,
         }
+        if student.email:
+            # In live mode Stripe emails a receipt to this address whatever the dashboard setting
+            session_params['payment_intent_data'] = {'receipt_email': student.email}
 
         # Add discount coupon if provided
         if coupon_id:
@@ -177,6 +180,9 @@ def create_checkout_session_with_items(
             'customer_email': student.email,
             'metadata': session_metadata,
         }
+        if student.email:
+            # In live mode Stripe emails a receipt to this address whatever the dashboard setting
+            session_params['payment_intent_data'] = {'receipt_email': student.email}
 
         # Add discount coupon if provided
         if coupon_id:
