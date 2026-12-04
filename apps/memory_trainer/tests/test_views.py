@@ -128,6 +128,8 @@ class PieceTests(MemoryTrainerTestBase):
         response = self.client.get(reverse('memory_trainer:piece_detail', kwargs={'pk': piece.pk}))
         self.assertContains(response, 'Nearly there')
         self.assertContains(response, 'Start, phrase 2')
+        # The private-teaching menu bar shows here, with Memory Trainer under Resources
+        self.assertContains(response, '<i class="fas fa-brain mr-2"></i>Memory Trainer', html=False)
 
     def test_preview_plan(self):
         piece = self.create_piece()

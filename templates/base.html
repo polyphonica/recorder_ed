@@ -385,7 +385,7 @@
     </nav>
 
     <!-- Tier 2: Domain-Specific Navigation -->
-    {% if user.is_authenticated and not user.is_staff and not playalong_teacher_area and request.resolver_match.namespace in 'private_teaching,lessons,expenses,audioplayer,assignments,aural_training,sight_reading,practice' %}
+    {% if user.is_authenticated and not user.is_staff and not playalong_teacher_area and request.resolver_match.namespace in 'private_teaching,lessons,expenses,audioplayer,assignments,aural_training,sight_reading,practice,memory_trainer' %}
         <div class="bg-base-300 shadow-sm">
             <div class="container mx-auto">
                 <div class="navbar justify-center py-2">
@@ -419,6 +419,7 @@
                                     <li><a href="{% url 'lesson_templates:library' %}"><i class="fas fa-book-open mr-2"></i>Lesson Templates</a></li>
                                     <li><a href="{% url 'quizzes:quiz_library' %}"><i class="fas fa-question-circle mr-2"></i>Quizzes</a></li>
                                     <li><a href="{% url 'sight_reading:example_library' %}"><i class="fas fa-eye mr-2"></i>Sight Reading</a></li>
+                                    <li><a href="{% url 'memory_trainer:piece_list' %}"><i class="fas fa-brain mr-2"></i>Memory Trainer</a></li>
                                     <li><a href="{% url 'aural_training:student_training' %}"><i class="fas fa-headphones mr-2"></i>Aural Training</a></li>
                                     <li><a href="{% url 'aural_training:glossary' %}"><i class="fas fa-book mr-2"></i>Music Glossary</a></li>
                                     <li class="divider"></li>
