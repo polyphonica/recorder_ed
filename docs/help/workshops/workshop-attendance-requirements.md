@@ -1,5 +1,5 @@
 ---
-title: On the day: joining and attending a workshop
+title: "On the day: joining and attending a workshop"
 summary: How to join an online session or arrive at a venue, and what happens if you're late or can't come.
 order: 6
 related: [what-to-bring-to-a-workshop, workshop-cancellation-and-refund-policy, supported-browsers-and-devices]
