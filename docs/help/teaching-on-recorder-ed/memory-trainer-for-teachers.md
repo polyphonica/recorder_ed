@@ -1,19 +1,30 @@
 ---
 title: Set up the Memory Trainer for a pupil
-summary: Prepare a piece in Sibelius, upload it, check it, and assign it to a pupil to memorise.
+summary: Prepare a piece in Sibelius or another notation program, upload it, check it, and assign it to a pupil to memorise.
 order: 17
 related: [memory-trainer-getting-started, memory-trainer-stages, give-pupils-play-alongs]
 last_reviewed: 2026-12-04
 ---
 
-The Memory Trainer helps pupils memorise a piece: the accompaniment plays, and their own part drops out for longer and longer stretches while they play from memory. Pieces are prepared in Sibelius.
+The Memory Trainer helps pupils memorise a piece: the accompaniment plays, and their own part drops out for longer and longer stretches while they play from memory. Pieces are prepared in a music notation program.
 
-## 1. Prepare the score in Sibelius
+## 1. Prepare the score
 
-- Add a **Wood Block** part that plays the beat. It's the metronome, and RECORDER-ED uses it to line everything up.
+You can use Sibelius or any other music notation program that can:
+
+- export the score as a **MIDI** file and as a **MusicXML** file;
+- export the audio of each part as a separate file (AIFF, WAV, MP3, M4A or FLAC), every file the same length;
+- include rehearsal marks and staff text in its MusicXML export.
+
+!!! note
+    So far the Memory Trainer has been tested with files from Sibelius. If files from another program aren't read correctly, the piece's page says what's wrong; [contact support](/support/contact/) if you get stuck.
+
+In the score:
+
+- Add a **Wood Block** part (or one named Click or Metronome) that plays the beat. It's the metronome, and RECORDER-ED uses it to line everything up.
 - Mark sections with **rehearsal marks** (A, B, C…). These are the places pupils learn to start from.
 - Mark the start of each phrase with staff text **P** on the pupil's staff, attached to the phrase's first note (including an upbeat).
-- Export, all from the same version of the score: the **MIDI** file, the **MusicXML** file, and the **audio of every part** (File › Export › Audio, one file per part).
+- Export, all from the same version of the score: the **MIDI** file, the **MusicXML** file, and the **audio of every part**, one file per part (in Sibelius, File › Export › Audio).
 
 ## 2. Upload and check
 
