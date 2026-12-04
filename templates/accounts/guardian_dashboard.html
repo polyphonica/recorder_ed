@@ -52,9 +52,9 @@
                             <div class="text-sm space-y-1">
                                 <p class="font-semibold">Enrollments:</p>
                                 <ul class="list-disc list-inside text-base-content/70">
-                                    <li>Courses: {{ child.course_enrollments.count }}</li>
-                                    <li>Workshops: {{ child.workshop_registrations.count }}</li>
-                                    <li>Lesson Requests: {{ child.lesson_requests.count }}</li>
+                                    <li>Courses: {{ child.courses_courseenrollment_set.count }}</li>
+                                    <li>Workshops: {{ child.workshops_workshopregistration_set.count }}</li>
+                                    <li>Lesson Requests: {{ child.private_teaching_lessonrequest_set.count }}</li>
                                 </ul>
                             </div>
 
