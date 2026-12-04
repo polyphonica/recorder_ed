@@ -14,7 +14,7 @@ You pay for everything on RECORDER-ED by debit or credit card. Payments are hand
 1. Add what you want to buy to the cart, or select the buy or enrol button.
 2. Select the checkout button, for example **Complete Payment**, **Proceed to Checkout** or **Buy Now**.
 3. You're taken to Stripe's secure payment page. Enter your card details and pay.
-4. You come back to RECORDER-ED, which confirms your booking or purchase. You're also sent a confirmation email.
+4. You come back to RECORDER-ED, which confirms your booking or purchase. You're emailed a receipt and a confirmation (see [Receipts and payment records](article:receipts-and-payment-records)).
 
 !!! note
     Lessons, workshops and digital products each have their own cart. The trolley icon at the top of the page opens the cart for the section you're in, so if a cart looks empty, open it from the right section (for example from a workshop page for workshop bookings).
@@ -40,4 +40,4 @@ Refunds go back to the card you paid with and usually take 5 to 10 working days 
 
 - Lessons: [Cancel or rearrange a lesson](article:cancel-or-reschedule-a-lesson)
 - Workshops: [Cancel a workshop booking](article:workshop-cancellation-and-refund-policy)
-- Courses: the 7-day trial in the [Course Terms and Conditions](/courses/terms-and-conditions/)
+- Courses: cancel within 7 days of enrolling for a refund of what you paid, minus the platform fee (see the [Course Terms and Conditions](/courses/terms-and-conditions/))

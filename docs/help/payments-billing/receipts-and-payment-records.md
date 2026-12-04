@@ -6,9 +6,12 @@ related: [paying-by-card, pay-for-lessons]
 last_reviewed: 2026-12-04
 ---
 
-TODO(check): Stripe isn't sending its own receipt emails (none on recent live payments). If "Successful payments" emails are turned on in the Stripe dashboard, add: "Stripe also emails you a receipt for each card payment."
+After every card payment you get two emails:
 
-After every payment, RECORDER-ED emails you a confirmation with what you bought and the amount. Keep these emails as your record.
+- a **receipt** from Stripe, our payment provider, showing the amount, the date and the last four digits of your card;
+- a **confirmation** from RECORDER-ED saying what you booked or bought.
+
+Keep these as your record. If the receipt doesn't arrive, check your spam or junk folder.
 
 You can also see what you've paid for on the site:
 

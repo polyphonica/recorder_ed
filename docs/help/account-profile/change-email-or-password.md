@@ -28,5 +28,3 @@ If the email doesn't arrive within a few minutes, check your spam or junk folder
 ## Change your email address
 
 Your email address is also how you sign in, so it can't be changed on your profile page. [Contact support](/support/contact/) from your current address, say which new address you'd like to use, and we'll move your account over. Your lessons, bookings and purchases stay as they are.
-
-TODO(check): email changes are support-only (no self-service page). Fine for now?
