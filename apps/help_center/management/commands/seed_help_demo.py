@@ -188,7 +188,8 @@ class Command(BaseCommand):
             published_at=timezone.now())
         start = timezone.make_aware(datetime.combine(today + timedelta(days=21), time(10, 0)))
         session = WorkshopSession.objects.create(workshop=workshop, start_datetime=start,
-                                                 end_datetime=start + timedelta(minutes=90), max_participants=12)
+                                                 end_datetime=start + timedelta(minutes=90), max_participants=12,
+                                                 timezone_name='Europe/London')
         WorkshopRegistration.objects.create(session=session, student=pupil, email=pupil.email,
                                             status='registered', payment_status='completed', payment_amount=25)
         WorkshopRegistration.objects.create(session=session, student=parent, child_profile=child, email=parent.email,
@@ -213,7 +214,8 @@ class Command(BaseCommand):
         for weeks in (4, 6):
             start = timezone.make_aware(datetime.combine(today + timedelta(weeks=weeks), time(18, 30)))
             WorkshopSession.objects.create(workshop=other, start_datetime=start,
-                                           end_datetime=start + timedelta(minutes=60), max_participants=10)
+                                           end_datetime=start + timedelta(minutes=60), max_participants=10,
+                                           timezone_name='Europe/London')
 
     def course(self, teacher, pupil):
         from apps.courses.models import Course, CourseEnrollment
