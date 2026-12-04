@@ -106,3 +106,11 @@ class MyCoursesChildNameTests(TestCase):
         CourseEnrollment.objects.create(course=course, student=parent, child_profile=child, payment_status='completed')
         self.client.force_login(parent)
         self.assertContains(self.client.get(reverse('courses:student_dashboard')), 'For Poppy')
+
+
+class CourseWithoutImageTests(TestCase):
+    def test_course_page_opens_when_the_course_has_no_image(self):
+        teacher = make_user('teacher', is_teacher=True)
+        Course.objects.create(slug='no-image', title='No Image', description='d', cost=10,
+                              instructor=teacher, status='published', published_at=timezone.now())
+        self.assertEqual(self.client.get(reverse('courses:detail', args=['no-image'])).status_code, 200)

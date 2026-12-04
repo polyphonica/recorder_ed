@@ -130,6 +130,11 @@ class Course(models.Model):
             models.Index(fields=['instructor', 'created_at']),
         ]
 
+    @property
+    def image_url(self):
+        """The image's URL, or '' when the course has no image."""
+        return self.image.url if self.image else ''
+
     def __str__(self):
         return f"{self.title} ({self.get_grade_display()})"
 
