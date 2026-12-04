@@ -28,9 +28,9 @@
                     <strong>This will delete:</strong>
                 </p>
                 <ul class="list-disc list-inside text-sm text-base-content/70 mt-2">
-                    <li>{{ child.course_enrollments.count }} course enrollment(s)</li>
-                    <li>{{ child.workshop_registrations.count }} workshop registration(s)</li>
-                    <li>{{ child.lesson_requests.count }} lesson request(s)</li>
+                    <li>{{ child.courses_courseenrollment_set.count }} course enrollment(s)</li>
+                    <li>{{ child.workshops_workshopregistration_set.count }} workshop registration(s)</li>
+                    <li>{{ child.private_teaching_lessonrequest_set.count }} lesson request(s)</li>
                 </ul>
             </div>
 
