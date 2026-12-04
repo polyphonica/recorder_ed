@@ -2488,8 +2488,11 @@ class MessageComposeView(LoginRequiredMixin, CreateView):
         # Generate subject
         form.instance.subject = f"{self.course.title} > Topic {self.lesson.topic.topic_number}: {self.lesson.topic.topic_title} > Lesson {self.lesson.lesson_number}: {self.lesson.lesson_title}"
 
-        messages.success(self.request, 'Your message has been sent to the instructor.')
-        return super().form_valid(form)
+        response = super().form_valid(form)
+        from apps.messaging.notifications import CourseMessageNotificationService
+        CourseMessageNotificationService.send_course_message_notification(self.object)
+        messages.success(self.request, 'Your message has been sent to the teacher.')
+        return response
 
     def get_success_url(self):
         return reverse('courses:view_lesson', kwargs={'lesson_id': self.lesson.id})
@@ -2556,6 +2559,8 @@ class MessageThreadView(LoginRequiredMixin, DetailView):
                 category=self.object.category,
                 parent_message=self.object
             )
+            from apps.messaging.notifications import CourseMessageNotificationService
+            CourseMessageNotificationService.send_course_message_notification(reply)
 
             messages.success(request, 'Your reply has been sent.')
             return redirect('courses:message_thread', message_id=self.object.id)

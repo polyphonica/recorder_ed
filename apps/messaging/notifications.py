@@ -82,3 +82,47 @@ class MessageNotificationService(BaseNotificationService):
         except Exception as e:
             logger.error(f"Failed to send new message notification: {str(e)}")
             return False
+
+
+class CourseMessageNotificationService(BaseNotificationService):
+    """Emails for questions asked on a course lesson (Ask Teacher) and the replies to them."""
+
+    @staticmethod
+    def send_course_message_notification(course_message):
+        """Email the recipient of a CourseMessage, unless they've turned message emails off."""
+        from types import SimpleNamespace
+        try:
+            recipient, sender = course_message.recipient, course_message.sender
+            if not CourseMessageNotificationService.check_opt_out(recipient, 'email_on_new_message'):
+                logger.info(f"Skipping course message email - {recipient.username} has notifications disabled")
+                return False
+            is_valid, email = CourseMessageNotificationService.validate_email(recipient, 'Recipient')
+            if not is_valid:
+                return False
+
+            thread = course_message.parent_message or course_message
+            context_info = f"Course: {course_message.course.title}"
+            if course_message.lesson:
+                context_info += f" (lesson: {course_message.lesson.lesson_title})"
+            context = {
+                'recipient': recipient,
+                'recipient_name': CourseMessageNotificationService.get_display_name(recipient),
+                'sender': sender,
+                'sender_name': CourseMessageNotificationService.get_display_name(sender),
+                'message': SimpleNamespace(content=course_message.body),
+                'context_info': context_info,
+                'conversation_url': CourseMessageNotificationService.build_absolute_url(
+                    'courses:message_thread', kwargs={'message_id': str(thread.id)}, use_https=True),
+                'site_name': CourseMessageNotificationService.get_site_name(),
+            }
+            return CourseMessageNotificationService.send_templated_email(
+                template_path='messaging/emails/new_message_notification.txt',
+                context=context,
+                recipient_list=[email],
+                default_subject='New Message',
+                fail_silently=False,
+                log_description=f"Course message notification to {recipient.username} from {sender.username}"
+            )
+        except Exception as e:
+            logger.error(f"Failed to send course message notification: {str(e)}")
+            return False

@@ -114,3 +114,41 @@ class CourseWithoutImageTests(TestCase):
         Course.objects.create(slug='no-image', title='No Image', description='d', cost=10,
                               instructor=teacher, status='published', published_at=timezone.now())
         self.assertEqual(self.client.get(reverse('courses:detail', args=['no-image'])).status_code, 200)
+
+
+class CourseMessageEmailTests(TestCase):
+    """Ask Teacher questions and replies are emailed, like other messages."""
+
+    def setUp(self):
+        from django.core import mail
+        self.mail = mail
+        self.teacher = make_user('teacher', is_teacher=True)
+        self.pupil = make_user('pupil', is_student=True)
+        course = Course.objects.create(slug='c', title='Consort Basics', description='d', cost=0,
+                                       instructor=self.teacher, status='published', published_at=timezone.now())
+        topic = Topic.objects.create(course=course, topic_number=1, topic_title='First')
+        self.lesson = Lesson.objects.create(topic=topic, slug='c-1', lesson_number=1, lesson_title='Holding it',
+                                            content='<p>x</p>', status='published')
+        CourseEnrollment.objects.create(course=course, student=self.pupil, payment_status='completed')
+
+    def ask(self):
+        self.client.force_login(self.pupil)
+        self.client.post(reverse('courses:message_compose', args=[self.lesson.id]),
+                         {'category': 'content_question', 'body': 'Which finger for B?'})
+
+    def test_question_and_reply_are_emailed(self):
+        from .models import CourseMessage
+        self.ask()
+        self.assertEqual([m.to for m in self.mail.outbox], [['teacher@example.com']])
+        self.assertIn('Which finger for B?', self.mail.outbox[0].body)
+        question = CourseMessage.objects.get()
+        self.client.force_login(self.teacher)
+        self.client.post(reverse('courses:message_thread', args=[question.id]), {'body': 'Left thumb and first finger.'})
+        self.assertEqual(self.mail.outbox[-1].to, ['pupil@example.com'])
+        self.assertIn(str(question.id), self.mail.outbox[-1].body)
+
+    def test_no_email_when_message_emails_are_turned_off(self):
+        self.teacher.profile.email_on_new_message = False
+        self.teacher.profile.save()
+        self.ask()
+        self.assertEqual(len(self.mail.outbox), 0)
