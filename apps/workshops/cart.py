@@ -64,25 +64,29 @@ class WorkshopCartManager(BaseCartManager):
             # Use workshop's regular price
             price = session.workshop.price
 
-        # Check if session already in cart
-        existing_item = WorkshopCartItem.objects.filter(
-            cart=cart,
-            session=session
-        ).first()
+        # Who is attending: parents book a place for each child (not for themselves)
+        from apps.accounts.models import ChildProfile
+        from .models import WorkshopRegistration
+        child_profile = None
+        if child_profile_id:
+            child_profile = ChildProfile.objects.filter(id=child_profile_id, guardian=self.user).first()
+            if child_profile is None:
+                return False, "Please choose which of your children is attending"
+        elif self.user.profile.is_guardian and self.user.children.exists():
+            return False, "Please choose which of your children is attending"
+        who = child_profile.first_name if child_profile else "You"
 
-        if existing_item:
-            return False, "This workshop session is already in your cart"
+        # One place per person per session
+        if WorkshopCartItem.objects.filter(cart=cart, session=session, child_profile=child_profile).exists():
+            return False, f"{session.workshop.title} is already in your cart for {child_profile.first_name}" \
+                if child_profile else "This workshop session is already in your cart"
+        if WorkshopRegistration.objects.filter(
+                session=session, student=self.user, child_profile=child_profile,
+                status__in=['registered', 'promoted', 'attended', 'waitlisted']).exists():
+            return False, f"{who} {'is' if child_profile else 'are'} already booked on this session"
 
         # Create new cart item
         try:
-            from apps.accounts.models import ChildProfile
-
-            child_profile = None
-            if child_profile_id:
-                try:
-                    child_profile = ChildProfile.objects.get(id=child_profile_id, guardian=self.user)
-                except ChildProfile.DoesNotExist:
-                    pass
 
             # Prepare cart item data
             cart_item_data = {
@@ -110,10 +114,10 @@ class WorkshopCartManager(BaseCartManager):
         except Exception as e:
             return False, f"Error adding workshop to cart: {str(e)}"
 
-    def remove_session(self, session_id):
-        """Remove a workshop session from cart.
+    def remove_session(self, session_id, child_profile_id=None):
+        """Remove a workshop session from cart (for one child, if booked for children).
 
-        For mandatory series, removes ALL sessions from that series.
+        For mandatory series, removes ALL sessions from that series for that person.
         """
         is_auth, error = self._require_authentication()
         if not is_auth:
@@ -126,16 +130,18 @@ class WorkshopCartManager(BaseCartManager):
         try:
             cart_item = WorkshopCartItem.objects.get(
                 cart=cart,
-                session_id=session_id
+                session_id=session_id,
+                child_profile_id=child_profile_id or None,
             )
             workshop = cart_item.session.workshop
 
             # Check if this is part of a mandatory series
             if workshop.is_series and workshop.require_full_series_registration:
-                # Count how many sessions from this series are in cart
+                # Count how many sessions from this series are in cart for this person
                 series_items = WorkshopCartItem.objects.filter(
                     cart=cart,
-                    session__workshop=workshop
+                    session__workshop=workshop,
+                    child_profile_id=cart_item.child_profile_id,
                 )
                 session_count = series_items.count()
 

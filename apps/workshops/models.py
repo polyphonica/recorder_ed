@@ -1172,7 +1172,7 @@ class WorkshopCartItem(models.Model):
         ordering = ['added_at']
         verbose_name = 'Workshop Cart Item'
         verbose_name_plural = 'Workshop Cart Items'
-        unique_together = ['cart', 'session']  # Prevent duplicates
+        unique_together = ['cart', 'session', 'child_profile']  # one place per person per session
         indexes = [
             models.Index(fields=['cart', 'added_at']),
             models.Index(fields=['session']),

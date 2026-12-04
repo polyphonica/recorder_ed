@@ -93,7 +93,7 @@
                                     {# Mandatory series - use confirmation #}
                                     <button type="button"
                                             class="btn btn-sm btn-error btn-outline"
-                                            onclick="confirmRemoveSeries('{{ item.session.id }}', '{{ item.session.workshop.title }}', {{ item.session.workshop.series_session_count }})">
+                                            onclick="confirmRemoveSeries('{{ item.session.id }}', '{{ item.session.workshop.title }}', {{ item.session.workshop.series_session_count }}, '{{ item.child_profile_id|default:'' }}')">
                                         <i class="fas fa-trash mr-1"></i>
                                         Remove Series
                                     </button>
@@ -101,6 +101,7 @@
                                     {# Individual session - direct removal #}
                                     <form method="post" action="{% url 'workshops:remove_from_cart' item.session.id %}">
                                         {% csrf_token %}
+                                        <input type="hidden" name="child_profile_id" value="{{ item.child_profile_id|default:'' }}">
                                         <button type="submit" class="btn btn-sm btn-error btn-outline">
                                             <i class="fas fa-trash mr-1"></i>
                                             Remove
@@ -219,6 +220,7 @@
             <label for="removeSeriesModal" class="btn btn-ghost">Cancel</label>
             <form id="removeSeriesForm" method="post" action="">
                 {% csrf_token %}
+                <input type="hidden" name="child_profile_id" id="removeSeriesChild" value="">
                 <button type="submit" class="btn btn-error">Yes, Remove Entire Series</button>
             </form>
         </div>
@@ -226,13 +228,14 @@
 </div>
 
 <script>
-function confirmRemoveSeries(sessionId, workshopTitle, sessionCount) {
+function confirmRemoveSeries(sessionId, workshopTitle, sessionCount, childId) {
     // Set modal content
     document.getElementById('seriesTitle').textContent = workshopTitle;
     document.getElementById('seriesCount').textContent = sessionCount;
 
     // Set form action
     document.getElementById('removeSeriesForm').action = `/workshops/cart/remove/${sessionId}/`;
+    document.getElementById('removeSeriesChild').value = childId || '';
 
     // Open modal
     document.getElementById('removeSeriesModal').checked = true;

@@ -432,6 +432,7 @@ class StripeWebhookView(View):
                     if workshop.is_series and workshop.require_full_series_registration:
                         is_mandatory_series = True
                         series_registration_id = uuid.uuid4()
+                        series_ids = {}
                         logger.info(f"Detected mandatory series purchase: {workshop.title}")
                         logger.info(f"Generated series_registration_id: {series_registration_id}")
 
@@ -470,7 +471,8 @@ class StripeWebhookView(View):
                             stripe_payment_intent_id=stripe_payment.stripe_payment_intent_id,
                             stripe_checkout_session_id=stripe_payment.stripe_checkout_session_id,
                             paid_at=timezone.now(),
-                            series_registration_id=series_registration_id  # Link series registrations together
+                            # One series per person: two children on the same series cancel separately
+                            series_registration_id=series_ids.setdefault(cart_item.child_profile_id, uuid.uuid4()) if series_registration_id else None
                         )
 
                         logger.info(f"  ✓ Created registration ID: {registration.id}")

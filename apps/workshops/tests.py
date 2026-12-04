@@ -751,3 +751,103 @@ class MyWorkshopsChildNameTests(TestCase):
         self.client.force_login(User.objects.get(username='help-demo-parent'))
         page = self.client.get(reverse('workshops:my_registrations'))
         self.assertContains(page, 'Booked for Poppy Morgan')
+
+
+class PupilCancellationRefundTests(TestCase):
+    """A pupil cancelling in time gets the price back minus the platform fee."""
+
+    def setUp(self):
+        from decimal import Decimal
+        from apps.payments.models import StripePayment
+        teacher = User.objects.create_user('teacher', 'teacher@example.com', 'pw')
+        start = timezone.now() + timedelta(days=10)
+        self.workshop = Workshop.objects.create(
+            title='Consort Day', slug='consort-day', description='d', short_description='s',
+            learning_objectives='l', instructor=teacher, price=30, status=Workshop.Status.PUBLISHED)
+        self.session = WorkshopSession.objects.create(
+            workshop=self.workshop, start_datetime=start, end_datetime=start + timedelta(hours=2),
+            max_participants=10, current_registrations=2)
+        self.parent = User.objects.create_user('parent', 'parent@example.com', 'pw')
+        self.parent.profile.profile_completed = True
+        self.parent.profile.is_guardian = True
+        self.parent.profile.save()
+        kids = [ChildProfile.objects.create(guardian=self.parent, first_name=n, last_name='M',
+                                            date_of_birth=date(2016, 1, 1)) for n in ('Poppy', 'Max')]
+        # Both children paid for in one checkout: one card payment
+        self.payment = StripePayment.objects.create(
+            stripe_payment_intent_id='pi_shared', domain='workshops', student=self.parent, teacher=teacher,
+            total_amount=Decimal('60'), platform_commission=Decimal('6'), teacher_share=Decimal('54'),
+            status='completed')
+        self.bookings = [WorkshopRegistration.objects.create(
+            session=self.session, student=self.parent, child_profile=kid, email=self.parent.email,
+            status='registered', payment_status='completed', payment_amount=30,
+            stripe_payment_intent_id='pi_shared') for kid in kids]
+        self.client.force_login(self.parent)
+
+    @patch('apps.payments.stripe_service.create_refund', return_value=type('R', (), {'id': 're_1'}))
+    def test_refund_keeps_the_platform_fee_and_works_for_each_booking_on_a_shared_payment(self, refund):
+        from decimal import Decimal
+        for booking in self.bookings:
+            self.client.post(reverse('workshops:registration_cancel', args=[booking.id]))
+        self.assertEqual([c.kwargs['amount'] for c in refund.call_args_list], [Decimal('27.00')] * 2)
+        self.payment.refresh_from_db()
+        self.assertEqual((self.payment.status, self.payment.refund_amount), ('refunded', Decimal('54.00')))
+
+
+class ParentBookingTests(TestCase):
+    """A parent books a separate place for each child, never for themselves."""
+
+    def setUp(self):
+        teacher = User.objects.create_user('teacher', 'teacher@example.com', 'pw')
+        start = timezone.now() + timedelta(days=10)
+        self.workshop = Workshop.objects.create(
+            title='Free Consort', slug='free-consort', description='d', short_description='s',
+            learning_objectives='l', instructor=teacher, price=0, is_free=True, status=Workshop.Status.PUBLISHED)
+        self.session = WorkshopSession.objects.create(
+            workshop=self.workshop, start_datetime=start, end_datetime=start + timedelta(hours=1),
+            max_participants=10)
+        self.parent = User.objects.create_user('parent', 'parent@example.com', 'pw')
+        self.parent.profile.profile_completed = True
+        self.parent.profile.is_guardian = True
+        self.parent.profile.save()
+        self.poppy, self.max = [ChildProfile.objects.create(guardian=self.parent, first_name=n, last_name='M',
+                                                            date_of_birth=date(2016, 1, 1)) for n in ('Poppy', 'Max')]
+        self.client.force_login(self.parent)
+
+    def add(self, child=None):
+        data = {'terms_accepted': 'true'}
+        if child:
+            data['child_profile_id'] = str(child.id)
+        return self.client.post(reverse('workshops:add_to_cart', args=[self.session.id]), data)
+
+    def items(self):
+        from .models import WorkshopCartItem
+        return WorkshopCartItem.objects.filter(cart__user=self.parent)
+
+    def test_each_child_gets_a_place_on_the_same_session(self):
+        self.add(self.poppy)
+        self.add(self.max)
+        self.add(self.max)  # twice for the same child: ignored
+        self.assertEqual(sorted(i.child_profile.first_name for i in self.items()), ['Max', 'Poppy'])
+
+        self.client.post(reverse('workshops:process_cart_payment'))
+        booked = WorkshopRegistration.objects.filter(session=self.session, student=self.parent)
+        self.assertEqual(sorted(r.child_profile.first_name for r in booked), ['Max', 'Poppy'])
+
+    def test_a_parent_cannot_book_a_place_for_themselves(self):
+        self.add()
+        self.assertFalse(self.items().exists())
+
+    def test_removing_one_child_leaves_the_other_in_the_cart(self):
+        self.add(self.poppy)
+        self.add(self.max)
+        self.client.post(reverse('workshops:remove_from_cart', args=[self.session.id]),
+                         {'child_profile_id': str(self.max.id)})
+        self.assertEqual([i.child_profile for i in self.items()], [self.poppy])
+
+    def test_workshop_page_offers_the_child_not_yet_booked(self):
+        WorkshopRegistration.objects.create(session=self.session, student=self.parent, child_profile=self.poppy,
+                                            email=self.parent.email, status='registered')
+        page = self.client.get(reverse('workshops:detail', args=[self.workshop.slug]))
+        self.assertContains(page, 'Poppy registered')
+        self.assertContains(page, f"', '{self.poppy.id}')")  # Poppy can't be picked again

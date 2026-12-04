@@ -204,17 +204,31 @@ class WorkshopDetailView(DetailView):
                 WorkshopRegistration.Status.ATTENDED,
                 WorkshopRegistration.Status.WAITLISTED,
             ]  # Exclude cancelled
-            ).select_related('session')
+            ).select_related('session', 'child_profile')
             
-            # Create a mapping for easy lookup
-            reg_map = {reg.session.id: reg for reg in registrations}
-            
-            # Add registration info to each session
+            # The user's own booking per session, and (for parents) which children are
+            # booked or already in the cart, so another child can still be booked
+            reg_map = {reg.session.id: reg for reg in registrations if reg.child_profile_id is None}
+            child_regs = {}
+            for reg in registrations:
+                if reg.child_profile_id:
+                    child_regs.setdefault(reg.session.id, []).append(reg)
+            children = list(self.request.user.children.all()) if self.request.user.profile.is_guardian else []
+            in_cart = {}
+            if children:
+                from .cart import WorkshopCartManager
+                cart = WorkshopCartManager(self.request).get_cart()
+                if cart:
+                    for item in cart.workshop_items.filter(session__workshop=workshop, child_profile__isnull=False):
+                        in_cart.setdefault(item.session_id, set()).add(item.child_profile_id)
+
             for session in upcoming_sessions:
-                if session.id in reg_map:
-                    session.user_registration = reg_map[session.id]
-                else:
-                    session.user_registration = None
+                session.user_registration = reg_map.get(session.id)
+                session.child_registrations = child_regs.get(session.id, [])
+                taken = {r.child_profile_id for r in session.child_registrations} | in_cart.get(session.id, set())
+                session.unavailable_child_ids = ','.join(str(i) for i in taken)
+                session.children_in_cart = [c for c in children if c.id in in_cart.get(session.id, set())]
+                session.can_book_another_child = any(c.id not in taken for c in children)
         
         # Get materials accessible before session (exclude session-specific materials)
         pre_materials = workshop.materials.filter(
@@ -365,12 +379,15 @@ class WorkshopRegistrationView(LoginRequiredMixin, CreateView):
             is_active=True
         )
         
-        # Check if user already registered (now safe since user is authenticated)
-        existing_registration = WorkshopRegistration.objects.filter(
+        # Check if user already registered (now safe since user is authenticated).
+        # Parents book a place per child, so for them this is checked per child in form_valid.
+        self.books_for_children = request.user.profile.is_guardian and request.user.children.exists()
+        existing_registration = None if self.books_for_children else WorkshopRegistration.objects.filter(
             student=request.user,
-            session=self.session
-        ).first()
-        
+            session=self.session,
+            child_profile__isnull=True,
+        ).exclude(status=WorkshopRegistration.Status.CANCELLED).first()
+
         if existing_registration:
             if existing_registration.status == WorkshopRegistration.Status.PROMOTED:
                 # Redirect promoted users to complete their payment
@@ -409,6 +426,15 @@ class WorkshopRegistrationView(LoginRequiredMixin, CreateView):
                     registration.child_profile = child
                 except ChildProfile.DoesNotExist:
                     messages.error(self.request, 'Invalid child selected.')
+                    return redirect('workshops:detail', slug=self.workshop.slug)
+                existing = WorkshopRegistration.objects.filter(
+                    session=self.session, student=self.request.user, child_profile=child,
+                ).exclude(status=WorkshopRegistration.Status.CANCELLED).first()
+                if existing and existing.status == WorkshopRegistration.Status.PROMOTED:
+                    messages.warning(self.request, 'Complete your payment to secure the workshop place.')
+                    return redirect('workshops:registration_confirm', registration_id=existing.id)
+                if existing:
+                    messages.info(self.request, f'{child.first_name} is already {existing.get_status_display().lower()} for this session.')
                     return redirect('workshops:detail', slug=self.workshop.slug)
 
         # WAITLIST FLOW: If session is full, add to waitlist directly (no payment)
@@ -752,6 +778,26 @@ class SubmitFeedbackView(LoginRequiredMixin, View):
         return redirect('workshops:my_registrations')
 
 
+def payment_to_refund(registration):
+    """
+    The card payment behind a booking. Bookings paid in one checkout share a payment,
+    so it may already be marked refunded by an earlier cancellation from that checkout.
+    """
+    from apps.payments.models import StripePayment
+    if not registration.stripe_payment_intent_id:
+        return None
+    return StripePayment.objects.filter(
+        stripe_payment_intent_id=registration.stripe_payment_intent_id,
+        status__in=['completed', 'refunded'],
+    ).first()
+
+
+def record_refund(payment, amount, refund_id):
+    """Mark the payment refunded, adding to anything already refunded from it."""
+    already = payment.refund_amount if payment.status == 'refunded' and payment.refund_amount else 0
+    payment.mark_refunded(refund_amount=already + amount, stripe_refund_id=refund_id)
+
+
 def offer_place_to_waitlisted(registration):
     """
     A place has opened up: give it to the first person on the waitlist.
@@ -883,8 +929,12 @@ class RegistrationCancelView(LoginRequiredMixin, View):
             print(f"[REFUND DEBUG] Is series cancellation: {is_series_cancellation}", flush=True)
             print(f"[REFUND DEBUG] Total refund amount: {total_refund_amount if is_series_cancellation else registration.payment_amount}", flush=True)
 
-            # Determine refund amount (series total or single registration)
-            refund_amount = total_refund_amount if is_series_cancellation else registration.payment_amount
+            # Determine refund amount (series total or single registration). When the pupil
+            # cancels, the platform fee is kept (workshop terms 3.1); a teacher cancelling
+            # refunds everything (CancelSessionView).
+            from apps.payments.utils import calculate_commission
+            paid_amount = total_refund_amount if is_series_cancellation else (registration.payment_amount or 0)
+            platform_fee, refund_amount = calculate_commission(paid_amount) if paid_amount else (0, 0)
             has_payment = registration.payment_status in ['paid', 'completed']
 
             if days_until_workshop >= settings.WORKSHOP_REFUND_DAYS and has_payment and refund_amount > 0:
@@ -898,10 +948,7 @@ class RegistrationCancelView(LoginRequiredMixin, View):
 
                     stripe_payment = None
                     if registration.stripe_payment_intent_id:
-                        stripe_payment = StripePayment.objects.filter(
-                            stripe_payment_intent_id=registration.stripe_payment_intent_id,
-                            status='completed'
-                        ).first()
+                        stripe_payment = payment_to_refund(registration)
 
                     print(f"[REFUND DEBUG] StripePayment found: {stripe_payment is not None}", flush=True)
 
@@ -914,27 +961,26 @@ class RegistrationCancelView(LoginRequiredMixin, View):
                             reason='requested_by_customer'
                         )
 
-                        # Update our record
-                        stripe_payment.mark_refunded(
-                            refund_amount=refund_amount,
-                            stripe_refund_id=refund.id
-                        )
+                        record_refund(stripe_payment, refund_amount, refund.id)
 
                         refund_processed = True
                         if is_series_cancellation:
                             session_count = len(registrations_to_cancel)
                             messages.success(
                                 request,
-                                f'You have cancelled the entire {session_count}-session series with 7 or more days notice. All sessions have been cancelled and a full refund of £{refund_amount:.2f} will be issued.'
+                                f'You have cancelled the entire {session_count}-session series with 7 or more days notice. All sessions have been cancelled and £{refund_amount:.2f} will be refunded (the £{platform_fee:.2f} platform fee is non-refundable).'
                             )
                         else:
                             messages.success(
                                 request,
-                                'You have cancelled with 7 or more days notice. Your registration has been cancelled and a refund will be issued.'
+                                f'You have cancelled with 7 or more days notice. Your registration has been cancelled and £{refund_amount:.2f} will be refunded (the £{platform_fee:.2f} platform fee is non-refundable).'
                             )
                     else:
-                        cancel_msg = f'Your {len(registrations_to_cancel)}-session series has been cancelled.' if is_series_cancellation else 'Your registration has been cancelled.'
-                        messages.success(request, cancel_msg)
+                        logger.error('No payment found to refund for workshop registration %s', registration.pk)
+                        messages.warning(
+                            request,
+                            'Your registration has been cancelled. Please contact support regarding your refund.'
+                        )
 
                 except Exception as e:
                     print(f"Failed to process automatic refund: {e}")
@@ -2046,10 +2092,7 @@ class CancelSessionView(LoginRequiredMixin, View):
 
                     stripe_payment = None
                     if registration.stripe_payment_intent_id:
-                        stripe_payment = StripePayment.objects.filter(
-                            stripe_payment_intent_id=registration.stripe_payment_intent_id,
-                            status='completed'
-                        ).first()
+                        stripe_payment = payment_to_refund(registration)
 
                     if stripe_payment:
                         refund = create_refund(
@@ -2057,10 +2100,7 @@ class CancelSessionView(LoginRequiredMixin, View):
                             amount=registration.payment_amount,
                             reason='requested_by_customer'
                         )
-                        stripe_payment.mark_refunded(
-                            refund_amount=registration.payment_amount,
-                            stripe_refund_id=refund.id
-                        )
+                        record_refund(stripe_payment, registration.payment_amount, refund.id)
                         total_refunded += registration.payment_amount
                         refund_count += 1
                     else:
@@ -2271,10 +2311,7 @@ class SessionRegistrationsView(LoginRequiredMixin, ListView):
                     try:
                         if registration.stripe_payment_intent_id:
                             # Find the StripePayment record
-                            stripe_payment = StripePayment.objects.filter(
-                                stripe_payment_intent_id=registration.stripe_payment_intent_id,
-                                status='completed'
-                            ).first()
+                            stripe_payment = payment_to_refund(registration)
 
                             if stripe_payment:
                                 # Create refund metadata
@@ -2295,10 +2332,7 @@ class SessionRegistrationsView(LoginRequiredMixin, ListView):
                                 )
 
                                 # Update our record
-                                stripe_payment.mark_refunded(
-                                    refund_amount=registration.payment_amount,
-                                    stripe_refund_id=refund.id
-                                )
+                                record_refund(stripe_payment, registration.payment_amount, refund.id)
 
                                 refunded_count += 1
 
@@ -3054,7 +3088,7 @@ class RemoveFromCartView(LoginRequiredMixin, View):
         session_id = kwargs.get('session_id')
         cart_manager = WorkshopCartManager(request)
 
-        success, message = cart_manager.remove_session(session_id)
+        success, message = cart_manager.remove_session(session_id, request.POST.get('child_profile_id'))
 
         if success:
             messages.success(request, message)
@@ -3182,6 +3216,7 @@ class CheckoutSuccessView(LoginRequiredMixin, TemplateView):
                     if workshop.is_series and workshop.require_full_series_registration:
                         is_mandatory_series = True
                         series_registration_id = uuid.uuid4()
+                        series_ids = {}
 
             # Process each cart item
             created_registrations = []
@@ -3205,7 +3240,8 @@ class CheckoutSuccessView(LoginRequiredMixin, TemplateView):
                     stripe_payment_intent_id=stripe_payment.stripe_payment_intent_id,
                     stripe_checkout_session_id=session_id,
                     paid_at=timezone.now(),
-                    series_registration_id=series_registration_id
+                    # One series per person: two children on the same series cancel separately
+                    series_registration_id=series_ids.setdefault(cart_item.child_profile_id, uuid.uuid4()) if series_registration_id else None
                 )
 
                 # Update session registration count
@@ -3370,6 +3406,7 @@ class ProcessCartPaymentView(LoginRequiredMixin, View):
                 if workshop.is_series and workshop.require_full_series_registration:
                     is_mandatory_series = True
                     series_registration_id = uuid.uuid4()
+                    series_ids = {}
 
         # Handle FREE checkout (either naturally free or 100% voucher discount)
         if final_total == Decimal('0.00'):
@@ -3389,7 +3426,7 @@ class ProcessCartPaymentView(LoginRequiredMixin, View):
                     status=WorkshopRegistration.Status.REGISTERED,
                     payment_status='not_required' if not applied_voucher else 'completed',
                     payment_amount=0,
-                    series_registration_id=series_registration_id
+                    series_registration_id=series_ids.setdefault(item.child_profile_id, uuid.uuid4()) if series_registration_id else None
                 )
 
                 # Create terms acceptance record

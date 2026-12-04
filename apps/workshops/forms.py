@@ -104,6 +104,13 @@ class WorkshopRegistrationForm(forms.ModelForm):
         if self.user and self.user.is_authenticated and self.user.profile.is_guardian:
             from apps.accounts.models import ChildProfile
             children = self.user.children.all()
+            if self.session:
+                # Children already booked on this session can't be booked again
+                from .models import WorkshopRegistration
+                children = children.exclude(id__in=WorkshopRegistration.objects.filter(
+                    session=self.session,
+                    status__in=['registered', 'promoted', 'attended', 'waitlisted'],
+                ).values('child_profile_id'))
 
             if children:
                 choices = [(str(child.id), f"{child.full_name} (Age: {child.age})") for child in children]

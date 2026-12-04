@@ -33,3 +33,11 @@ def get_user_registration_id(session, user):
         return registration.id
     except WorkshopRegistration.DoesNotExist:
         return None
+
+@register.filter
+def refund_after_fee(amount):
+    """What a pupil gets back when they cancel in time: the amount paid minus the platform fee."""
+    from apps.payments.utils import calculate_commission
+    if not amount:
+        return '0.00'
+    return f'{calculate_commission(amount)[1]:.2f}'

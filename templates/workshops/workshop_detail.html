@@ -487,7 +487,14 @@
                             {% if workshop.is_series and upcoming_sessions.count == workshop.series_session_count %}
                                 <div class="mb-4">
                                     {% if user.is_authenticated %}
-                                        {% if not workshop.instructor == user %}
+                                        {% if not workshop.instructor == user and user.profile.is_guardian and user.children.exists %}
+                                            {# Parents choose which child the series is for #}
+                                            <button type="button" class="btn btn-primary btn-lg w-full gap-2"
+                                                    onclick="openChildSelectionModal('{% url 'workshops:add_series_to_cart' workshop.id %}', '')">
+                                                <i class="fas fa-clipboard-list"></i>
+                                                Register a Child for Full Series
+                                            </button>
+                                        {% elif not workshop.instructor == user %}
                                             <form method="post" action="{% url 'workshops:add_series_to_cart' workshop.id %}">
                                                 {% csrf_token %}
 
@@ -573,11 +580,21 @@
                                                         </a>
                                                     {% else %}
                                                         {% comment %}Authenticated user with no registration - not the instructor{% endcomment %}
-                                                        {% if workshop.is_series and workshop.require_full_series_registration %}
+                                                        {% for reg in session.child_registrations %}
+                                                            <div class="badge {% if reg.status == 'waitlisted' %}badge-warning{% else %}badge-success{% endif %} w-full mt-2">
+                                                                {% if reg.status == 'waitlisted' %}📋 {{ reg.child_profile.first_name }}: on waitlist{% elif reg.status == 'promoted' %}{{ reg.child_profile.first_name }}: payment due{% else %}✓ {{ reg.child_profile.first_name }} registered{% endif %}
+                                                            </div>
+                                                        {% endfor %}
+                                                        {% for child in session.children_in_cart %}
+                                                            <div class="badge badge-accent w-full mt-2">✓ {{ child.first_name }} in cart</div>
+                                                        {% endfor %}
+                                                        {% if user.profile.is_guardian and user.children.exists and not session.can_book_another_child %}
+                                                            {# every child is booked or in the cart #}
+                                                        {% elif workshop.is_series and workshop.require_full_series_registration %}
                                                             <div class="text-xs text-center text-warning mt-2 p-2 bg-warning/10 rounded">
                                                                 Must register for complete series
                                                             </div>
-                                                        {% elif session.id in cart_session_ids %}
+                                                        {% elif session.id in cart_session_ids and not session.children_in_cart %}
                                                             <button class="btn btn-accent btn-sm w-full mt-2">
                                                                 ✓ In Cart
                                                             </button>
@@ -593,7 +610,7 @@
                                                                 {% if user.profile.is_guardian and user.children.exists %}
                                                                     {# Guardian with children - show modal for child selection #}
                                                                     <button type="button"
-                                                                            onclick="openChildSelectionModal('{{ session.id }}')"
+                                                                            onclick="openChildSelectionModal('{% url 'workshops:add_to_cart' session.id %}', '{{ session.unavailable_child_ids }}')"
                                                                             class="btn btn-primary btn-sm w-full mt-2 tooltip tooltip-top"
                                                                             data-tip="Select who to register for this workshop">
                                                                         <i class="fas fa-shopping-cart mr-1"></i>
@@ -1085,7 +1102,7 @@ function startWorkshopBookingTour() {
                 <!-- Option for each child -->
                 {% for child in user.children.all %}
                 <label class="flex items-center gap-3 p-3 border border-base-300 rounded-lg hover:bg-base-200 cursor-pointer">
-                    <input type="radio" name="attendee" value="{{ child.id }}" class="radio radio-primary" {% if forloop.first %}checked{% endif %}>
+                    <input type="radio" name="attendee" value="{{ child.id }}" class="radio radio-primary">
                     <span class="label-text font-medium">{{ child.full_name }} (Age: {{ child.age }})</span>
                 </label>
                 {% endfor %}
@@ -1106,10 +1123,22 @@ function startWorkshopBookingTour() {
 
 {% block extra_js %}
 <script>
-function openChildSelectionModal(sessionId) {
-    // Set the form action to the correct add-to-cart URL
+function openChildSelectionModal(actionUrl, unavailableIds) {
+    // Add-to-cart URL for a session, or for a whole series
     const form = document.getElementById('childSelectionForm');
-    form.action = `/workshops/cart/add/${sessionId}/`;
+    form.action = actionUrl;
+
+    // Children already booked (or in the cart) for this session can't be chosen again
+    const unavailable = (unavailableIds || '').split(',').filter(Boolean);
+    let firstFree = null;
+    document.querySelectorAll('input[name="attendee"]').forEach(radio => {
+        const taken = unavailable.includes(radio.value);
+        radio.disabled = taken;
+        radio.checked = false;
+        radio.closest('label').classList.toggle('opacity-50', taken);
+        if (!taken && !firstFree) firstFree = radio;
+    });
+    if (firstFree) firstFree.checked = true;
 
     // Update hidden field when radio selection changes
     const radioButtons = document.querySelectorAll('input[name="attendee"]');

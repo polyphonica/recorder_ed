@@ -252,7 +252,7 @@
                                         {% if registration.session.start_datetime > now %}
                                             <button class="btn btn-sm btn-warning tooltip"
                                                     data-tip="Cancel your workshop registration"
-                                                    onclick="confirmCancel('{{ registration.id }}', '{{ registration.session.workshop.title }}', '{{ registration.session.start_datetime|date:"c" }}', '{{ registration.payment_status }}')">
+                                                    onclick="confirmCancel('{{ registration.id }}', '{{ registration.session.workshop.title }}', '{{ registration.session.start_datetime|date:"c" }}', '{{ registration.payment_status }}', '{{ registration.payment_amount|refund_after_fee }}')">
                                                 <i class="fas fa-times"></i>
                                                 Cancel
                                             </button>
@@ -496,7 +496,7 @@ document.addEventListener('DOMContentLoaded', function() {
 });
 
 // Cancel Registration Function
-function confirmCancel(registrationId, workshopTitle, sessionDateTime, paymentStatus) {
+function confirmCancel(registrationId, workshopTitle, sessionDateTime, paymentStatus, refundAmount) {
     document.getElementById('workshopTitle').textContent = workshopTitle;
 
     // Calculate days until workshop
@@ -512,7 +512,7 @@ function confirmCancel(registrationId, workshopTitle, sessionDateTime, paymentSt
         // Eligible for refund
         refundMessage.style.display = 'block';
         refundMessage.className = 'alert alert-success mb-4';
-        refundMessageText.innerHTML = '<strong>Good news!</strong> You are cancelling with 7 or more days notice, so you will receive a full refund.';
+        refundMessageText.innerHTML = `<strong>Good news!</strong> You are cancelling with 7 or more days notice, so £${refundAmount} will be refunded. The platform fee is non-refundable.`;
     } else if (daysUntil < 7 && (paymentStatus === 'paid' || paymentStatus === 'completed')) {
         // Not eligible for refund
         refundMessage.style.display = 'block';
@@ -547,7 +547,7 @@ function confirmCancelSeries(registrationId, workshopTitle, sessionCount, earlie
         // Eligible for refund
         refundMessage.style.display = 'block';
         refundMessage.className = 'alert alert-success mb-4';
-        refundMessageText.innerHTML = `<strong>Good news!</strong> You are cancelling with 7 or more days notice. All ${sessionCount} sessions will be cancelled and you will receive a full refund of £${totalPaid.toFixed(2)}.`;
+        refundMessageText.innerHTML = `<strong>Good news!</strong> You are cancelling with 7 or more days notice. All ${sessionCount} sessions will be cancelled and you will be refunded what you paid, minus the non-refundable platform fee.`;
     } else if (daysUntil < 7 && totalPaid > 0) {
         // Not eligible for refund
         refundMessage.style.display = 'block';
