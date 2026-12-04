@@ -137,11 +137,17 @@ def set_stage(assignment, *, stage=None, settings=None, by='teacher', reason='te
         named = matching_stage(settings)
         if named:
             stage, settings = named, None
+    if settings is None and stage not in STAGES:
+        raise ValueError(f'There is no stage {stage}.')
+    if settings is not None:
+        unchanged = settings == assignment.custom_settings
+    else:
+        unchanged = not assignment.custom_settings and stage == assignment.stage
+    if unchanged:
+        return False  # don't restart the run count for suggestions
     if settings is not None:
         assignment.custom_settings = settings
     else:
-        if stage not in STAGES:
-            raise ValueError(f'There is no stage {stage}.')
         assignment.stage = stage
         assignment.custom_settings = None
     assignment.save(update_fields=['stage', 'custom_settings', 'updated_at'])
@@ -149,16 +155,20 @@ def set_stage(assignment, *, stage=None, settings=None, by='teacher', reason='te
         assignment=assignment, from_stage=from_stage,
         to_stage=None if settings else assignment.stage, settings=settings,
         changed_by=by, reason=reason)
+    return True
 
 
 def start_run(assignment):
     """Create a practice-log run and the plan the pupil's player carries out."""
     from .models import MemoryRun
+    from .progress import span_start
     from .runplan import make_plan, run_mode
 
     piece = assignment.piece
     settings = assignment.run_settings()
+    span = span_start(assignment)  # last section first: stage 1 starts part-way
     plan = make_plan(piece.structure, settings, names=piece.landmark_names,
+                     start_at=(span['key'], span['pass']) if span else None,
                      metronome=assignment.metronome,
                      audio_offset=((piece.import_report or {}).get('click_offset_ms') or 0) / 1000)
     run = MemoryRun.objects.create(
@@ -166,7 +176,8 @@ def start_run(assignment):
         stage=None if assignment.custom_settings else assignment.stage,
         settings=settings, mode=run_mode(settings),
         start_landmark=plan['start_label'][:200], plan_seed=plan['seed'],
-        piece_revision=piece.revision, share=plan['share'])
+        piece_revision=piece.revision, share=plan['share'],
+        span=assignment.span_sections if span else None)
     plan['run_id'] = str(run.id)
     return run, plan
 

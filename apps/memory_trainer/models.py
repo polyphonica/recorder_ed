@@ -148,6 +148,9 @@ class MemoryAssignment(models.Model):
     # The teacher's free settings instead of the named stage (R16): {gaps, start, lead_in}
     custom_settings = models.JSONField(null=True, blank=True)
     metronome = models.CharField(max_length=12, choices=Metronome.choices, default=Metronome.THROUGHOUT)
+    # Last section first (R24): how many section starts, counted back from the
+    # end in played order, stage 1 runs from. Grows as spans are solid.
+    span_sections = models.PositiveSmallIntegerField(default=1)
     notes = models.TextField(blank=True, help_text='A note for the pupil')
     is_active = models.BooleanField(default=True)
     created_at = models.DateTimeField(auto_now_add=True)
@@ -221,6 +224,8 @@ class MemoryRun(models.Model):
     plan_seed = models.BigIntegerField(null=True, blank=True)
     piece_revision = models.PositiveIntegerField(default=0)
     share = models.FloatField(default=0)
+    # Last section first: the span this run played (span_sections), else blank
+    span = models.PositiveSmallIntegerField(null=True, blank=True)
     rating = models.CharField(max_length=10, choices=Rating.choices, blank=True)
 
     class Meta:
@@ -243,6 +248,9 @@ class MemoryStageChange(models.Model):
         TEACHER = 'teacher', 'Set by the teacher'
         SUGGESTED_UP = 'suggested_up', 'Suggested move up'
         SUGGESTED_DOWN = 'suggested_down', 'Suggested move back'
+        STAYED = 'stayed', 'Chose to stay'
+        SPAN = 'span', 'Added a section (last section first)'
+        SPAN_RESET = 'span_reset', 'Back to the last section (last section first)'
 
     assignment = models.ForeignKey(MemoryAssignment, on_delete=models.CASCADE, related_name='stage_changes')
     from_stage = models.PositiveSmallIntegerField(null=True, blank=True)

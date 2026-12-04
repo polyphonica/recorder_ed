@@ -1,6 +1,6 @@
 # Memory Trainer: Build Plan (Phase 1)
 
-**Status:** Agreed; milestones 1–3 done and on production; milestone 4 (assignments + pupil player + practice log) built on branch `memory-trainer-m4`, on staging for testing · **Date:** 2026-12-02 · **App:** new `apps/memory_trainer`
+**Status:** Agreed; milestones 1–4 done and on production; milestone 5 (stage suggestions + last section first) built on branch `memory-trainer-m5` · **Date:** 2026-12-02 · **App:** new `apps/memory_trainer`
 
 Product brief (aims, stages, requirements R1–R32, decisions): https://claude.ai/artifact/FVGnGQnNzGNRWB8qaR8iFf
 This plan covers *how* to build phase 1. Requirement numbers (R…) refer to the brief.
@@ -206,7 +206,7 @@ Each milestone is one commit to `main` (one commit per feature) and is tested on
 2. **Import pipeline + teacher pages. Done 3 December 2026, notes below.** Models, upload form, Celery import, check page with report and landmark renaming, and parser unit tests with the fixtures.
 3. **Run plans + teacher preview. Done 4 December 2026, notes below.** Gap generator with property tests: every gap ends on a phrase start, shares within ±10%, G1 rules, lead-ins. Wire the player into the check page.
 4. **Assignments + pupil player + practice log. Built 4 December 2026 on branch `memory-trainer-m4`, notes below.** Assign flow, pupil list and player, ratings, run log, teacher progress page, navigation.
-5. **Stage suggestions + last-section-first.** Suggestion logic and tests, accept flow, stage history.
+5. **Stage suggestions + last-section-first.** Suggestion logic and tests, accept flow, stage history. **Built 4 December 2026 on branch `memory-trainer-m5`, notes below.**
 6. **Release.** Staging test with real pieces (and the deferred checks: D.C. al Fine, an upbeat opening bar, "P" inside a simple repeat), then deploy: `migrate`, restart gunicorn + celery.
 
 ---
@@ -281,6 +281,25 @@ Changes from the plan, and why:
 - **Pupils see** the stage name and a one-line description (`runplan.STAGE_HELP`), the teacher's note, the landmark name, "Your turn" with bars left, a progress bar (not the gap positions), and their last 10 runs. Never bar numbers (R32).
 - **Child profiles:** the guardian's login practises; each child's piece is listed "for <first name>".
 - **Finding a piece:** a staging test pupil couldn't find their piece from the menu link alone, so pupils with a piece also get a Memory Trainer button in their dashboard's Quick Actions, and an email when a piece is assigned.
+
+## Milestone 5 notes (4 December 2026)
+
+Migration `0003_suggestions_and_spans` (`MemoryAssignment.span_sections`, `MemoryRun.span`, three new stage-change reasons). Rules live in `apps/memory_trainer/progress.py`; 24 new tests in `tests/test_progress.py` (115 in the app).
+
+**Suggestions (R18), as agreed:** move up after the last 3 rated runs at the stage are solid and fall on at least 2 days; move back one stage after 3 lost. Decided while building:
+
+- Only runs since the latest stage change count, so a stage the teacher has just set isn't judged on older runs. Saving the stage form without changing it no longer records a change.
+- "Stay here" is recorded in the history, and the next suggestion needs 3 fresh runs.
+- No suggestions on the teacher's own settings, no move back from stage 1, no move up from stage 9.
+- The pupil sees the offer straight after rating a run, and as a banner on their player until they answer it. The teacher's progress page says what the pupil is being offered.
+
+**Last section first (R24), agreed with the user 4 December 2026:**
+
+- Stage 1 starts at the final section; after **2 solid runs in a row** the section before is added, automatically (no question to the pupil). A shaky or lost run breaks the pair.
+- Stages 2 and 3 use the whole piece.
+- Move-up is only suggested once the span covers the whole piece.
+- **Repeats:** the span grows through each section's *last* playing (Telemann Allegro: E, D, C, B, A, then the whole piece: 6 steps, not 11). From a section's last playing the span still includes everything after it, and a first-time start would add nothing new. A section in the first bar (after a count-in) counts as the beginning.
+- The teacher's progress page shows the span and has "Back to the last section"; the pupil sees "Learning the end first: play from E to the end" in place of the stage description.
 
 ## Risks
 

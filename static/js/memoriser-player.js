@@ -285,6 +285,10 @@
             // the last logged run, once it has ended or been stopped (pupil)
             lastRun: null,
             rated: '',
+            // after a rating (pupil): where the next run starts now, and any stage suggestion
+            spanGrew: null,
+            suggestion: null,
+            answerUrl: config.answerUrl || '',
             showBars: true,
             lead: 0,
             // display
@@ -320,6 +324,8 @@
                 this.error = '';
                 this.lastRun = null;
                 this.rated = '';
+                this.spanGrew = null;
+                this.suggestion = null;
                 let request;
                 if (config.startUrl) {
                     // The plan uses the saved metronome setting
@@ -434,6 +440,9 @@
                 try {
                     const res = await post(this.lastRun.rateUrl, { rating });
                     if (!res.ok) throw new Error('rate');
+                    const data = await res.json();
+                    this.spanGrew = data.span_grew || null;
+                    this.suggestion = data.suggestion || null;
                     this.rated = rating;
                     if (this.onRated) this.onRated(rating);
                 } catch (e) {

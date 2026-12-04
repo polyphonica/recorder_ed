@@ -68,6 +68,36 @@
             </div>
         </div>
 
+        {% if span or suggestion %}
+        <div class="card bg-base-200 shadow mb-6">
+            <div class="card-body gap-3">
+                {% if span %}
+                <div class="flex flex-wrap items-center justify-between gap-3">
+                    <div>
+                        <h2 class="font-semibold"><i class="fas fa-backward mr-2"></i>Last section first</h2>
+                        <p class="text-sm">Stage 1 runs from <strong>{{ span.label }}</strong> to the end ({{ span.included }} of {{ span.total }} sections).
+                            The section before is added after 2 solid runs in a row.</p>
+                    </div>
+                    {% if span.included > 1 %}
+                    <form method="post" action="{% url 'memory_trainer:span_reset' pk=assignment.pk %}">
+                        {% csrf_token %}
+                        <button class="btn btn-sm btn-outline">Back to the last section</button>
+                    </form>
+                    {% endif %}
+                </div>
+                {% endif %}
+                {% if suggestion %}
+                <div class="text-sm">
+                    <i class="fas fa-lightbulb mr-2"></i>
+                    {% if suggestion.direction == 'up' %}Three solid runs on different days: the pupil is being offered stage {{ suggestion.to_stage }}, {{ suggestion.to_name }}.
+                    {% else %}Three lost runs in a row: the pupil is being offered stage {{ suggestion.to_stage }}, {{ suggestion.to_name }}.{% endif %}
+                    They choose whether to move. You can also set the stage below.
+                </div>
+                {% endif %}
+            </div>
+        </div>
+        {% endif %}
+
         <!-- Set the stage -->
         <div class="card bg-base-200 shadow mb-6">
             <form method="post" class="card-body" x-data="{ kind: '{{ form.kind.value|default:'stage'|escapejs }}' }">
@@ -141,9 +171,14 @@
                     {% for change in changes %}
                     <li>
                         <span class="text-base-content/60">{{ change.at|date:"j M Y, H:i" }}</span> ·
+                        {% if change.reason == 'span' %}stage {{ change.to_stage }} now starts from {{ change.settings.span_start }} (last section first)
+                        {% elif change.reason == 'span_reset' %}stage {{ change.to_stage }} back to the last section, by you
+                        {% elif change.reason == 'stayed' %}pupil chose to stay on stage {{ change.to_stage }} instead of moving {% if change.settings.declined == 'up' %}up{% else %}back{% endif %}
+                        {% else %}
                         {% if change.to_stage %}stage {{ change.to_stage }}{% else %}own settings{% endif %}
                         {% if change.from_stage %}(from stage {{ change.from_stage }}){% endif %}
                         · {{ change.get_reason_display }}{% if change.changed_by == 'pupil' %}, accepted by the pupil{% endif %}
+                        {% endif %}
                     </li>
                     {% empty %}
                     <li class="text-base-content/60">No changes yet.</li>

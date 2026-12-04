@@ -13,6 +13,7 @@ from apps.private_teaching.mixins import StudentProfileCompletedMixin, TeacherPr
 from .forms import AssignForm, LandmarkNamesForm, MemoryPartForm, MemoryPieceForm, StageForm
 from .models import MemoryAssignment, MemoryPart, MemoryPiece, MemoryRun, MemoryStageChange
 from .notifications import send_piece_assigned
+from .progress import answer_suggestion, grow_span_if_solid, reset_span, span_info, suggestion
 from .runplan import STAGE_HELP, STAGES, PlanError, landmark_occurrences, make_plan, stage_settings
 from .services import (
     delete_files_on_commit, is_playable, practice_summary, request_import, request_part_processing,
@@ -374,6 +375,8 @@ class AssignmentDetailView(TeacherProfileCompletedMixin, View):
             'form': form,
             'runs': assignment.runs.all()[:100],
             'summary': practice_summary(assignment),
+            'span': span_info(assignment),
+            'suggestion': suggestion(assignment),
             'changes': assignment.stage_changes.all()[:50],
             'stages': [{'n': n, 'name': s['name'], 'help': STAGE_HELP[n]} for n, s in STAGES.items()],
         }
@@ -425,6 +428,9 @@ class PupilPlayerView(StudentProfileCompletedMixin, View):
             'piece': piece,
             'playable': playable,
             'runs': assignment.runs.all()[:10],
+            'span': span_info(assignment),
+            'suggestion': suggestion(assignment),
+            'answer_url': reverse('memory_trainer:suggestion_answer', kwargs={'pk': assignment.pk}),
             'player_config': {
                 'parts': _player_parts(parts),
                 'clickFirstOnset': piece.structure.get('click_first_onset'),
@@ -432,6 +438,7 @@ class PupilPlayerView(StudentProfileCompletedMixin, View):
                 'startUrl': reverse('memory_trainer:run_start', kwargs={'pk': assignment.pk}),
                 'metronomeUrl': reverse('memory_trainer:pupil_metronome', kwargs={'pk': assignment.pk}),
                 'metronome': assignment.metronome,
+                'answerUrl': reverse('memory_trainer:suggestion_answer', kwargs={'pk': assignment.pk}),
             } if playable else None,
         })
 
@@ -472,4 +479,35 @@ class RunRateView(StudentProfileCompletedMixin, View):
         run.rating = rating
         run.rated_at = timezone.now()
         run.save(update_fields=['rating', 'rated_at'])
-        return JsonResponse({'rating': rating, 'label': run.get_rating_display()})
+        assignment = run.assignment
+        span_grew = grow_span_if_solid(assignment)
+        assignment.refresh_from_db()
+        return JsonResponse({
+            'rating': rating,
+            'label': run.get_rating_display(),
+            # last section first: where the next run starts, if it moved back
+            'span_grew': span_grew,
+            'suggestion': suggestion(assignment),
+        })
+
+
+class SuggestionAnswerView(StudentProfileCompletedMixin, View):
+    """The pupil moves up (or back) as suggested, or stays where they are."""
+
+    def post(self, request, pk):
+        assignment = _pupil_assignment(request, pk)
+        accept = request.POST.get('answer') == 'move'
+        if answer_suggestion(assignment, accept) and accept:
+            assignment.refresh_from_db()
+            messages.success(request, f'You are now on: {assignment.stage_name}.')
+        return redirect('memory_trainer:pupil_player', pk=assignment.pk)
+
+
+class SpanResetView(TeacherProfileCompletedMixin, View):
+    """Last section first: start stage 1 from the final section again."""
+
+    def post(self, request, pk):
+        assignment = _teacher_assignment(request, pk)
+        reset_span(assignment)
+        messages.success(request, f'{assignment.student_display} will start again from the last section.')
+        return redirect('memory_trainer:assignment_detail', pk=assignment.pk)

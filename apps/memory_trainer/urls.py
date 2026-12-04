@@ -31,5 +31,7 @@ urlpatterns = [
     path('my/<uuid:pk>/', views.PupilPlayerView.as_view(), name='pupil_player'),
     path('my/<uuid:pk>/metronome/', views.PupilMetronomeView.as_view(), name='pupil_metronome'),
     path('my/<uuid:pk>/runs/start/', views.RunStartView.as_view(), name='run_start'),
+    path('my/<uuid:pk>/suggestion/', views.SuggestionAnswerView.as_view(), name='suggestion_answer'),
+    path('assignments/<uuid:pk>/span-reset/', views.SpanResetView.as_view(), name='span_reset'),
     path('runs/<uuid:run_pk>/rate/', views.RunRateView.as_view(), name='run_rate'),
 ]

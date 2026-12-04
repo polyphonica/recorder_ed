@@ -35,8 +35,24 @@
         <div class="mt-4 mb-4">
             <div class="text-sm uppercase tracking-wide text-base-content/60">Your stage</div>
             <div class="text-lg font-semibold">{{ assignment.stage_name }}</div>
-            {% if assignment.stage_help %}<p class="text-sm text-base-content/70">{{ assignment.stage_help }}</p>{% endif %}
+            {% if span %}
+            <p class="text-sm text-base-content/70"><i class="fas fa-backward mr-1"></i>Learning the end first: play from <strong>{{ span.label }}</strong> to the end.
+                Short bits of your part drop out: play them from memory. Two solid runs in a row and you'll start a section earlier.</p>
+            {% elif assignment.stage_help %}<p class="text-sm text-base-content/70">{{ assignment.stage_help }}</p>{% endif %}
         </div>
+
+        {% if suggestion %}
+        <div class="alert {% if suggestion.direction == 'up' %}alert-success{% else %}alert-info{% endif %} mb-4 flex-wrap">
+            <i class="fas {% if suggestion.direction == 'up' %}fa-arrow-up{% else %}fa-arrow-down{% endif %}"></i>
+            <span>{% if suggestion.direction == 'up' %}Three solid runs on different days. Ready for <strong>{{ suggestion.to_name }}</strong>?
+                {% else %}That's been hard going. Try <strong>{{ suggestion.to_name }}</strong> for a while?{% endif %}</span>
+            <form method="post" action="{{ answer_url }}" class="flex gap-2">
+                {% csrf_token %}
+                <button name="answer" value="move" class="btn btn-sm btn-primary">{% if suggestion.direction == 'up' %}Move up{% else %}Move back{% endif %}</button>
+                <button name="answer" value="stay" class="btn btn-sm btn-ghost">Stay here</button>
+            </form>
+        </div>
+        {% endif %}
 
         {% if assignment.notes %}
         <div class="alert mb-4">
@@ -85,10 +101,31 @@
                                     </div>
                                 </div>
                             </template>
-                            <template x-if="rated">
+                            <template x-if="rated && suggestion">
                                 <div>
-                                    <div class="text-lg font-semibold">Saved. Ready for another?</div>
-                                    <p class="text-sm text-base-content/60 mt-1">Every run is different.</p>
+                                    <div class="text-lg font-semibold" x-show="suggestion.direction === 'up'">Three solid runs on different days!</div>
+                                    <div class="text-lg font-semibold" x-show="suggestion.direction === 'down'">That's been hard going.</div>
+                                    <p class="mt-1">
+                                        <span x-text="suggestion.direction === 'up' ? 'Ready for ' : 'Try '"></span><strong x-text="suggestion.to_name"></strong><span x-text="suggestion.direction === 'up' ? '?' : ' for a while?'"></span>
+                                    </p>
+                                    <form method="post" :action="answerUrl" class="flex justify-center gap-2 mt-3">
+                                        {% csrf_token %}
+                                        <button name="answer" value="move" class="btn btn-primary" x-text="suggestion.direction === 'up' ? 'Move up' : 'Move back'"></button>
+                                        <button name="answer" value="stay" class="btn btn-ghost">Stay here</button>
+                                    </form>
+                                </div>
+                            </template>
+                            <template x-if="rated && !suggestion">
+                                <div>
+                                    <div class="text-lg font-semibold" x-show="!spanGrew">Saved. Ready for another?</div>
+                                    <p class="text-sm text-base-content/60 mt-1" x-show="!spanGrew">Every run is different.</p>
+                                    <template x-if="spanGrew">
+                                        <div>
+                                            <div class="text-lg font-semibold">Two solid runs in a row!</div>
+                                            <p class="mt-1" x-show="spanGrew !== 'the beginning'">Next time you'll start a section earlier, from <strong x-text="spanGrew"></strong>.</p>
+                                            <p class="mt-1" x-show="spanGrew === 'the beginning'">Next time you'll play the whole piece, from the beginning.</p>
+                                        </div>
+                                    </template>
                                 </div>
                             </template>
                         </div>
