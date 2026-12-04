@@ -190,10 +190,10 @@ class PupilTests(AssignmentTestBase):
         response = self.client.get(reverse('private_teaching:student_dashboard'))
         self.assertContains(response, '<i class="fas fa-brain mr-2"></i>Memory Trainer', html=False)
         self.assertContains(response, '1 piece to memorise')
-        self.assertContains(response, 'not practised yet')
+        self.assertContains(response, 'Not practised yet')
         MemoryRun.objects.create(assignment=self.a, stage=8, settings={}, mode='cold_start')
         response = self.client.get(reverse('private_teaching:student_dashboard'))
-        self.assertContains(response, 'last practised')
+        self.assertContains(response, 'Practised ')
         self.a.is_active = False
         self.a.save()
         response = self.client.get(reverse('private_teaching:student_dashboard'))

@@ -127,9 +127,9 @@
         <a href="{% url 'memory_trainer:my_pieces' %}" class="stat rounded-lg shadow-lg hover:shadow-xl transition-shadow cursor-pointer" style="background-color: #6366f1; color: white;">
             <div class="stat-title text-lg font-semibold" style="color: white;"><i class="fas fa-brain mr-1"></i>Memory Trainer</div>
             <div class="stat-value text-4xl" style="color: white;">{{ memory_piece_count }}</div>
-            <div class="stat-desc text-base mt-2" style="color: white;">
-                {% if memory_piece_count == 1 %}1 piece{% else %}{{ memory_piece_count }} pieces{% endif %} to memorise ·
-                {% if memory_last_run %}last practised {{ memory_last_run|timesince }} ago{% else %}not practised yet{% endif %}
+            <div class="stat-desc text-base mt-2" style="color: white; white-space: normal;">
+                {% if memory_piece_count == 1 %}1 piece{% else %}{{ memory_piece_count }} pieces{% endif %} to memorise<br>
+                <span style="opacity: 0.85;">{% if memory_last_run %}Practised {{ memory_last_run|timesince }} ago{% else %}Not practised yet{% endif %}</span>
             </div>
         </a>
         {% endif %}
