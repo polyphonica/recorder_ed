@@ -61,13 +61,13 @@
                     </svg>
                 </div>
                 <div class="ml-4">
-                    <h3 class="text-lg font-semibold text-green-900 mb-2">Eligible for Full Refund</h3>
+                    <h3 class="text-lg font-semibold text-green-900 mb-2">Eligible for a Refund</h3>
                     <p class="text-green-800 mb-3">
                         You enrolled {{ days_since_enrollment }} day{{ days_since_enrollment|pluralize }} ago, which is within our {{ trial_period_days }}-day trial period.
-                        You are eligible for a full refund of <strong>£{{ refund_amount }}</strong>.
+                        You will be refunded <strong>£{{ refund_amount }}</strong>: what you paid, minus the £{{ platform_fee }} platform fee, which isn't refundable.
                     </p>
                     <div class="bg-green-100 rounded-md p-3 text-sm text-green-800">
-                        <strong>Trial Period Policy:</strong> Cancel within {{ trial_period_days }} days of enrollment for a full refund, no questions asked.
+                        <strong>Trial Period Policy:</strong> Cancel within {{ trial_period_days }} days of enrollment for a refund of what you paid, minus the platform fee. No questions asked.
                     </div>
                 </div>
             </div>

@@ -66,3 +66,28 @@ class CourseTermsTests(TestCase):
         self.assertContains(page, 'Seven-Day Trial and Refunds')
         self.assertNotContains(page, 'not available at this time')
         self.assertContains(self.client.get(reverse('core:terms')), reverse('courses:view_terms'))
+
+
+class TrialRefundTests(TestCase):
+    """Cancelling within the 7-day trial refunds what was paid minus the platform fee."""
+
+    @patch('apps.payments.stripe_service.create_refund', return_value=SimpleNamespace(id='re_1'))
+    def test_trial_refund_keeps_the_platform_fee(self, refund):
+        from decimal import Decimal
+        from apps.payments.models import StripePayment
+        teacher = make_user('teacher', is_teacher=True)
+        pupil = make_user('pupil', is_student=True)
+        course = Course.objects.create(slug='consort', title='Consort Basics', description='d', cost=40,
+                                       instructor=teacher, status='published', published_at=timezone.now())
+        StripePayment.objects.create(stripe_payment_intent_id='pi_course', domain='courses', student=pupil,
+                                     teacher=teacher, total_amount=Decimal('40'), platform_commission=Decimal('4'),
+                                     teacher_share=Decimal('36'), status='completed')
+        enrollment = CourseEnrollment.objects.create(course=course, student=pupil, payment_status='completed',
+                                                     payment_amount=40, stripe_payment_intent_id='pi_course')
+        self.client.force_login(pupil)
+        page = self.client.get(reverse('courses:request_cancellation', args=[enrollment.id]))
+        self.assertContains(page, '£36.00')
+        self.client.post(reverse('courses:request_cancellation', args=[enrollment.id]), {'reason': 'Not for me'})
+        self.assertEqual(refund.call_args.kwargs['amount'], Decimal('36.00'))
+        enrollment.refresh_from_db()
+        self.assertFalse(enrollment.is_active)

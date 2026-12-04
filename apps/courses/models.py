@@ -927,9 +927,10 @@ class CourseCancellationRequest(BaseCancellationRequest):
         within_trial_period = now <= cutoff_date
 
         if within_trial_period:
-            # Eligible for full refund
+            # Eligible for a refund of what was paid, minus the platform fee (course terms 4.1)
+            from apps.payments.utils import calculate_commission
             self.is_eligible_for_refund = True
-            self.refund_amount = self.enrollment.payment_amount
+            self.refund_amount = calculate_commission(self.enrollment.payment_amount or 0)[1]
         else:
             # Not eligible
             self.is_eligible_for_refund = False

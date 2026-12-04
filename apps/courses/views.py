@@ -2786,12 +2786,15 @@ class CourseCancellationRequestView(LoginRequiredMixin, View):
         within_trial = days_since_enrollment <= 7
         progress = enrollment.progress_percentage
 
+        from apps.payments.utils import calculate_commission
+        platform_fee, trial_refund = calculate_commission(enrollment.payment_amount or 0)
         context = {
             'enrollment': enrollment,
             'days_since_enrollment': days_since_enrollment,
             'within_trial': within_trial,
             'eligible_for_refund': within_trial,
-            'refund_amount': enrollment.payment_amount if within_trial else 0,
+            'refund_amount': trial_refund if within_trial else 0,
+            'platform_fee': platform_fee,
             'progress': progress,
             'trial_period_days': 7,
         }
@@ -2891,7 +2894,7 @@ class CourseCancellationRequestView(LoginRequiredMixin, View):
 
                 messages.success(
                     request,
-                    f'Your course has been cancelled and a full refund of £{cancellation.refund_amount} has been processed. '
+                    f'Your course has been cancelled and a refund of £{cancellation.refund_amount} (the amount you paid minus the platform fee) has been processed. '
                     f'The refund will appear in your payment method within 5-10 business days.'
                 )
 

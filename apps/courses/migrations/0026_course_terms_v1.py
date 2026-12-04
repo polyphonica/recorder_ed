@@ -35,13 +35,13 @@ These terms apply when you enrol yourself, or a child in your care, on an online
 
 3.2. Your enrolment is personal to you, or to the child you enrolled. Please do not share your account or course content with anyone else.
 
-3.3. If a teacher withdraws a course, we will try to give enrolled students reasonable notice. If a course you paid for is withdrawn within 12 months of your enrolment, you may ask us for a refund, which we will consider fairly.
+3.3. If a teacher withdraws a course, we will give enrolled students reasonable notice where we can. If a course you paid for is withdrawn within 12 months of your enrolment, you are entitled to a full refund of the amount you paid, including the platform fee. Contact us to claim it.
 
 3.4. Teachers may update, correct or reorganise course content over time.
 
 ## 4. Seven-Day Trial and Refunds
 
-4.1. **Seven-day trial:** if you cancel within 7 days of enrolling, you will receive a **full refund** of the amount you paid, whatever progress you have made. Cancel from **My Courses** using **Cancel enrollment**. Your access to the course ends when you cancel.
+4.1. **Seven-day trial:** if you cancel within 7 days of enrolling, you will be refunded **the amount you paid, minus the platform fee**, whatever progress you have made. The platform fee is not refundable. Cancel from **My Courses** using **Cancel enrollment**. Your access to the course ends when you cancel.
 
 4.2. **After 7 days**, refunds are not normally given. You may still send a cancellation request with your reason; we review each request and may give a full or partial refund at our discretion, for example if a technical fault on our side stopped you using the course.
 
