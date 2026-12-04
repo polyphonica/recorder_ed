@@ -154,6 +154,11 @@
                                                     {% else %}badge-ghost{% endif %}">
                                                     {{ registration.get_status_display }}
                                                 </span>
+                                                {% if registration.child_profile %}
+                                                    <span class="badge badge-outline" title="Booked for {{ registration.child_profile.full_name }}">
+                                                        <i class="fas fa-child mr-1"></i>{{ registration.child_profile.first_name }}
+                                                    </span>
+                                                {% endif %}
                                                 {% if registration.attended %}
                                                     <span class="badge badge-success badge-outline">
                                                         <i class="fas fa-check mr-1"></i>
