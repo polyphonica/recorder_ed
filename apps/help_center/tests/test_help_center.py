@@ -176,7 +176,7 @@ class SyncTests(TestCase):
             1. Open **My Lessons**.
             2. Click **Pay now**.
 
-            ![The My Lessons page](shot:pupil-my-lessons)
+            ![The My Lessons page](shot:no-such-test-shot)
 
             !!! tip "Good to know"
                 You get a receipt by email.
@@ -204,14 +204,14 @@ class SyncTests(TestCase):
     def test_creates_drafts_with_rendered_content(self):
         output = self.sync()
         self.assertIn('2 created', output)
-        self.assertIn('screenshot "pupil-my-lessons" has no image yet', output)
+        self.assertIn('screenshot "no-such-test-shot" has no image yet', output)
         a = Article.objects.get(slug='pay-for-lessons')
         self.assertEqual((a.status, a.category.slug, a.order, a.last_reviewed), ('draft', 'private-lessons', 2,
                                                                                  date(2026, 12, 4)))
         self.assertEqual(a.source_path, 'docs/help/private-lessons/pay-for-lessons.md')
         self.assertIn('<h2 id="paying">Paying</h2>', a.content)
         self.assertIn('<strong>Pay now</strong>', a.content)
-        self.assertIn('help/screens/pupil-my-lessons.png', a.content)
+        self.assertIn('help/screens/no-such-test-shot.png', a.content)
         self.assertIn('class="help-shot"', a.content)
         self.assertIn('class="admonition tip"', a.content)
         self.assertIn('href="/help/article/cancel-a-lesson/"', a.content)
@@ -374,6 +374,11 @@ class DemoDataTests(TestCase):
             self.assertEqual(response.status_code, 200)
             self.assertEqual(response.wsgi_request.user.username, 'help-demo-pupil')
             self.assertEqual(response.context['upcoming_lessons'].count(), 2)
+            # The guardian dashboard counts the child's bookings (they used to render blank)
+            self.client.cookies['sessionid'] = sessions['parent']
+            response = self.client.get(reverse('accounts:guardian_dashboard'))
+            self.assertContains(response, 'Workshops: 1')
+            self.assertContains(response, 'Lesson Requests: 4')
             call_command('seed_help_demo', '--remove', stdout=StringIO())
             self.assertFalse(User.objects.filter(username__startswith='help-demo-').exists())
             self.assertFalse(MemoryAssignment.objects.exists())
