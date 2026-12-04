@@ -131,8 +131,9 @@ def _search(query):
                   + SearchVector('summary', weight='B', config='english')
                   + SearchVector('content', weight='C', config='english'))
         search = SearchQuery(query, search_type='websearch', config='english')
-        ranked = (articles.annotate(rank=SearchRank(vector, search)).filter(rank__gt=0.0)
-                  .order_by('-rank', 'title'))
+        # Filter on a real match: PostgreSQL ranks non-matches 1e-20, not 0
+        ranked = (articles.annotate(document=vector, rank=SearchRank(vector, search))
+                  .filter(document=search).order_by('-rank', 'title'))
         if ranked.exists():
             return ranked
     return articles.filter(Q(title__icontains=query) | Q(summary__icontains=query)
