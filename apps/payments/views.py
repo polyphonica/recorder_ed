@@ -599,6 +599,7 @@ class StripeWebhookView(View):
                     enrollment.payment_status = 'completed'
                     enrollment.paid_at = timezone.now()
                     enrollment.stripe_payment_intent_id = stripe_payment.stripe_payment_intent_id
+                    enrollment.is_active = True  # access starts once paid
                     enrollment.save()
 
                     # Update course enrollment count

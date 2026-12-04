@@ -1251,7 +1251,7 @@ class CourseEnrollView(LoginRequiredMixin, View):
                 course=course,
                 student=request.user,
                 child_profile=child
-            ).first()
+            ).exclude(payment_status='pending').first()
 
             if existing_enrollment:
                 messages.info(request, f'{child.full_name} is already enrolled in {course.title}.')
@@ -1283,7 +1283,7 @@ class CourseEnrollView(LoginRequiredMixin, View):
                 course=course,
                 student=request.user,
                 child_profile=None
-            ).first()
+            ).exclude(payment_status='pending').first()
 
             if existing_enrollment:
                 messages.info(request, f'You are already enrolled in {course.title}.')
@@ -1313,13 +1313,14 @@ class CourseEnrollView(LoginRequiredMixin, View):
 
         if is_paid_course and final_cost > 0:
             # PAID COURSE (with or without partial voucher): proceed to Stripe
-            enrollment = CourseEnrollment.objects.create(
+            # No access until payment completes (webhook or success page sets is_active).
+            # An earlier checkout that wasn't finished is reused, so the pupil can try again.
+            enrollment, _ = CourseEnrollment.objects.update_or_create(
                 course=course,
                 student=request.user,
                 child_profile=child,
                 payment_status='pending',
-                payment_amount=final_cost,
-                is_active=True
+                defaults={'payment_amount': final_cost, 'is_active': False},
             )
 
             # Create T&Cs acceptance record
@@ -1516,7 +1517,8 @@ class CourseCheckoutSuccessView(BaseCheckoutSuccessView):
                 if session and session.payment_status == 'paid':
                     obj.payment_status = 'completed'
                     obj.paid_at = timezone.now()
-                    obj.save(update_fields=['payment_status', 'paid_at'])
+                    obj.is_active = True
+                    obj.save(update_fields=['payment_status', 'paid_at', 'is_active'])
             except Exception:
                 pass  # Webhook will handle it
 
