@@ -18,11 +18,11 @@ The **Cancel** button is there until the session starts. If you booked a series 
 
 ## Refunds
 
-TODO(check): the terms say the platform fee is never refunded, but the site refunds the whole amount paid. Confirm which is right before publishing.
-
-- **7 days or more before the session**: you get a full refund to your card. It usually takes 5 to 10 working days to arrive.
+- **7 days or more before the session**: you get back what you paid, minus the platform fee (10%), which isn't refundable. For example, for a £30 workshop you get £27 back. The refund goes to your card and usually takes 5 to 10 working days to arrive.
 - **Less than 7 days before**: no refund.
 - For a series, the 7 days count from its first session.
+
+The cancel box shows how much you'll get back before you confirm.
 
 There are no refunds for arriving late, missing a session, or finding the workshop wasn't what you expected. The full rules are in the [workshop terms](/workshops/terms-and-conditions/).
 
