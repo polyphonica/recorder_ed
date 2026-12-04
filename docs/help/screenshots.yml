@@ -41,3 +41,28 @@ shots:
   - id: parent-children
     role: parent
     url: /accounts/guardian/dashboard/
+
+  - id: pupil-log-practice
+    role: pupil
+    url: /private-teaching/practice/log/
+
+  - id: pupil-clip-recorder
+    role: pupil
+    url: /private-teaching/practice/log/
+    crop: '.card:has(h2:has-text("Clips for Your Teacher"))'
+    steps:
+      - scroll_to: 'h2:has-text("Clips for Your Teacher")'
+      - click: 'button:has-text("Add a clip")'
+      - wait: 300
+
+  - id: pupil-memory-trainer-player
+    role: pupil
+    url: /memory-trainer/my/{memory_assignment}/
+
+  - id: parent-add-child
+    role: parent
+    url: /accounts/guardian/child/add/
+
+  - id: parent-log-practice
+    role: parent
+    url: /private-teaching/practice/log/

@@ -94,7 +94,11 @@ def main():
     failures = []
 
     with sync_playwright() as p:
-        browser = p.chromium.launch()
+        # Staging is plain HTTP, where browsers switch the microphone off; treat it as
+        # secure (with a fake microphone) so recording screens look as they do on the live site
+        browser = p.chromium.launch(args=[
+            f'--unsafely-treat-insecure-origin-as-secure={args.base_url}',
+            '--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream'])
         contexts = {}
 
         def context_for(role, mobile):
