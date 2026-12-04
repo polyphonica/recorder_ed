@@ -1,0 +1,5 @@
+# Development-only tools (not installed on staging or production)
+-r requirements.txt
+
+# Help-centre screenshots (scripts/help_screenshots.py); then: python -m playwright install chromium
+playwright==1.55.0

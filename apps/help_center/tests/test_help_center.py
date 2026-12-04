@@ -340,3 +340,40 @@ class AdminPortalHelpTests(HelpTestBase):
         response = self.client.get(reverse('admin_portal:help_dashboard'), {'status': 'stale'})
         self.assertEqual([a.slug for a in response.context['articles']], ['pay-for-lessons'])
         self.assertEqual(response.context['counts']['stale'], 1)
+
+
+class DemoDataTests(TestCase):
+    def test_refuses_on_production_settings(self):
+        with self.settings(DEBUG=False, SETTINGS_MODULE='recordered.settings'):
+            with self.assertRaisesMessage(CommandError, 'only for staging'):
+                call_command('seed_help_demo', stdout=StringIO())
+            with self.assertRaisesMessage(CommandError, 'only for staging'):
+                call_command('help_demo_sessions', stdout=StringIO())
+
+    def test_seed_is_repeatable_and_removable(self):
+        import json
+        from apps.memory_trainer.models import MemoryAssignment
+        from apps.private_teaching.models import TeacherStudentApplication
+        from lessons.models import Lesson
+        with self.settings(DEBUG=True):
+            call_command('seed_help_demo', stdout=StringIO())
+            call_command('seed_help_demo', stdout=StringIO())  # again: replaced, not doubled
+            pupil = User.objects.get(username='help-demo-pupil')
+            self.assertFalse(pupil.has_usable_password())
+            self.assertEqual(Lesson.objects.filter(student=pupil).count(), 4)
+            self.assertEqual(TeacherStudentApplication.objects.filter(status='accepted').count(), 2)
+            self.assertTrue(User.objects.get(username='help-demo-parent').profile.is_guardian)
+            out = StringIO()
+            call_command('help_demo_sessions', stdout=out)
+            data = json.loads(out.getvalue())
+            sessions = data['sessions']
+            self.assertEqual(set(sessions), {'teacher', 'pupil', 'parent'})
+            self.assertEqual(data['placeholders'], {})  # no Memory Trainer piece to copy in tests
+            self.client.cookies['sessionid'] = sessions['pupil']
+            response = self.client.get(reverse('private_teaching:student_dashboard'))
+            self.assertEqual(response.status_code, 200)
+            self.assertEqual(response.wsgi_request.user.username, 'help-demo-pupil')
+            self.assertEqual(response.context['upcoming_lessons'].count(), 2)
+            call_command('seed_help_demo', '--remove', stdout=StringIO())
+            self.assertFalse(User.objects.filter(username__startswith='help-demo-').exists())
+            self.assertFalse(MemoryAssignment.objects.exists())

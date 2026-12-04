@@ -1,0 +1,43 @@
+# Screenshots for help articles, captured from staging by scripts/help_screenshots.py
+# as static/help/screens/<id>.png. Articles use them as ![Alt text](shot:<id>).
+#
+# Each shot:
+#   id        file name (lower case, hyphens)
+#   role      demo account: pupil, parent or teacher (see seed_help_demo)
+#   url       page path
+#   crop      optional CSS selector: capture just that element (default: the visible window)
+#   full_page optional true: the whole page, top to bottom
+#   mobile    optional true: an iPhone-sized window (for shot-mobile:<id>)
+#   steps     optional actions first: {click: "<selector>"}, {wait: 500 (ms)}, {scroll_to: "<selector>"}
+#
+# The {memory_assignment} placeholder in a url is filled in by the script.
+
+defaults:
+  width: 1280
+  height: 800
+
+shots:
+  - id: pupil-dashboard
+    role: pupil
+    url: /private-teaching/dashboard/
+
+  - id: pupil-my-lessons
+    role: pupil
+    url: /private-teaching/my-lessons/
+
+  - id: pupil-practice-log
+    role: pupil
+    url: /private-teaching/practice/
+
+  - id: pupil-memory-trainer-pieces
+    role: pupil
+    url: /memory-trainer/my/
+
+  - id: pupil-memory-trainer-player-mobile
+    role: pupil
+    url: /memory-trainer/my/{memory_assignment}/
+    mobile: true
+
+  - id: parent-children
+    role: parent
+    url: /accounts/guardian/dashboard/
