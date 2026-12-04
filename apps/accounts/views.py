@@ -428,26 +428,9 @@ def transfer_account_view(request, child_id):
                 new_user.profile.profile_completed = True
                 new_user.profile.save()
 
-                # Transfer all enrollments
-                from apps.courses.models import CourseEnrollment
-                CourseEnrollment.objects.filter(child_profile=child).update(
-                    student=new_user,
-                    child_profile=None
-                )
-
-                # Transfer all workshop registrations
-                from apps.workshops.models import WorkshopRegistration
-                WorkshopRegistration.objects.filter(child_profile=child).update(
-                    student=new_user,
-                    child_profile=None
-                )
-
-                # Transfer all lesson requests
-                from apps.private_teaching.models import LessonRequest
-                LessonRequest.objects.filter(child_profile=child).update(
-                    student=new_user,
-                    child_profile=None
-                )
+                # Move all the child's records to their own account (apps/accounts/transfer.py)
+                from apps.accounts.transfer import transfer_child_records
+                transfer_child_records(child, new_user)
 
                 # Delete the child profile
                 guardian_user = child.guardian
