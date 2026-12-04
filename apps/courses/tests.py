@@ -55,3 +55,14 @@ class PaidCourseAccessTests(TestCase):
         enrollment.refresh_from_db()
         self.assertEqual((enrollment.payment_status, enrollment.is_active), ('completed', True))
         self.assertEqual(self.client.get(reverse('courses:view_lesson', args=[self.lesson.id])).status_code, 200)
+
+
+class CourseTermsTests(TestCase):
+    def test_version_one_terms_show_on_the_course_terms_page_and_general_terms_link_to_them(self):
+        import importlib
+        from django.apps import apps
+        importlib.import_module('apps.courses.migrations.0026_course_terms_v1').create_terms(apps, None)
+        page = self.client.get(reverse('courses:view_terms'))
+        self.assertContains(page, 'Seven-Day Trial and Refunds')
+        self.assertNotContains(page, 'not available at this time')
+        self.assertContains(self.client.get(reverse('core:terms')), reverse('courses:view_terms'))
