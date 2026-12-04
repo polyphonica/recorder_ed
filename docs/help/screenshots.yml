@@ -163,3 +163,14 @@ shots:
     role: pupil
     url: /accounts/password_change/
     crop: '.card:has-text("Change Your Password")'
+
+  # Courses
+  - id: pupil-course-detail
+    role: pupil
+    url: /courses/help-demo-recorder-foundations/
+  - id: pupil-my-courses
+    role: pupil
+    url: /courses/my-courses/
+  - id: pupil-course-progress
+    role: pupil
+    url: /courses/my-progress/help-demo-recorder-foundations/

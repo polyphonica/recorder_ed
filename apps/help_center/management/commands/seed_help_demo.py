@@ -223,8 +223,18 @@ class Command(BaseCommand):
             slug='help-demo-recorder-foundations', title='Recorder Foundations',
             description='<p>A step-by-step course for new descant recorder players.</p>',
             cost=39, instructor=teacher, status='published', published_at=timezone.now())
-        CourseEnrollment.objects.create(course=course, student=pupil, payment_status='completed',
-                                        paid_at=timezone.now())
+        enrollment = CourseEnrollment.objects.create(course=course, student=pupil, payment_status='completed',
+                                                     paid_at=timezone.now())
+        from apps.courses.models import Lesson as CourseLesson, LessonProgress, Topic
+        topic = Topic.objects.create(course=course, topic_number=1, topic_title='First notes')
+        titles = ['Holding the recorder', 'Your first note: B', 'A and G: three-note tunes']
+        for number, title in enumerate(titles, start=1):
+            lesson = CourseLesson.objects.create(
+                topic=topic, slug=f'help-demo-foundations-{number}', lesson_number=number, lesson_title=title,
+                content=f'<p>{title}.</p>', status='published', is_preview=(number == 1))
+            if number == 1:
+                LessonProgress.objects.create(enrollment=enrollment, lesson=lesson, is_completed=True,
+                                              completed_at=timezone.now())
 
     def memory_trainer(self, teacher, pupil):
         """Copy a ready piece already on this site (files are shared, not duplicated)."""
