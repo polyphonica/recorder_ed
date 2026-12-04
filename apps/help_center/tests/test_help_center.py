@@ -383,3 +383,17 @@ class DemoDataTests(TestCase):
             call_command('seed_help_demo', '--remove', stdout=StringIO())
             self.assertFalse(User.objects.filter(username__startswith='help-demo-').exists())
             self.assertFalse(MemoryAssignment.objects.exists())
+
+
+class HelpLinksForVisitorsTests(TestCase):
+    """Signed-out visitors can reach the help centre from the homepage and the footer."""
+
+    def test_homepage_links_to_help_centre(self):
+        response = self.client.get(reverse('domain_selector'))
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, f'href="{reverse("help_center:home")}"', count=2)
+
+    def test_footer_on_other_pages_links_to_help_centre(self):
+        response = self.client.get(reverse('core:about'))
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, '>Help Center</a>')
