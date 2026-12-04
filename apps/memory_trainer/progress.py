@@ -9,7 +9,8 @@ Agreed 4 December 2026:
 - Teacher's own settings: no suggestions.
 - Last section first: stage 1 starts at the final section (each section's last
   playing, so repeats don't add steps); after 2 solid runs
-  in a row the section before is added (automatically). Move-up is only
+  in a row the section before is added (automatically). Each run has a
+  4-bar lead-in, and the recorder plays the span's first 2 bars. Move-up is only
   suggested once the span covers the whole piece. Stages 2-3 use the whole
   piece.
 
@@ -24,6 +25,9 @@ from .runplan import EPS, STAGES, Timeline, landmark_occurrences
 RUNS_TO_MOVE = 3
 DAYS_TO_MOVE_UP = 2
 SOLID_TO_GROW_SPAN = 2
+# Bars all parts play before a part-way start, so the pupil hears the music
+# arrive there (agreed 4 December 2026)
+SPAN_LEAD_IN_BARS = 4
 
 
 # ---------------------------------------------------------------------------

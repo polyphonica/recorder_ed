@@ -161,12 +161,14 @@ def set_stage(assignment, *, stage=None, settings=None, by='teacher', reason='te
 def start_run(assignment):
     """Create a practice-log run and the plan the pupil's player carries out."""
     from .models import MemoryRun
-    from .progress import span_start
+    from .progress import SPAN_LEAD_IN_BARS, span_start
     from .runplan import make_plan, run_mode
 
     piece = assignment.piece
     settings = assignment.run_settings()
     span = span_start(assignment)  # last section first: stage 1 starts part-way
+    if span:
+        settings = dict(settings, lead_in=SPAN_LEAD_IN_BARS)
     plan = make_plan(piece.structure, settings, names=piece.landmark_names,
                      start_at=(span['key'], span['pass']) if span else None,
                      metronome=assignment.metronome,

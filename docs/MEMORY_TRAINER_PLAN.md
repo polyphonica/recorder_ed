@@ -299,6 +299,7 @@ Migration `0003_suggestions_and_spans` (`MemoryAssignment.span_sections`, `Memor
 - Stages 2 and 3 use the whole piece.
 - Move-up is only suggested once the span covers the whole piece.
 - **Repeats:** the span grows through each section's *last* playing (Telemann Allegro: E, D, C, B, A, then the whole piece: 6 steps, not 11). From a section's last playing the span still includes everything after it, and a first-time start would add nothing new. A section in the first bar (after a count-in) counts as the beginning.
+- **Finding the way in** (fixed after the first staging test, where runs from E started with bass alone): each part-way run has a **4-bar lead-in** with all parts, recorder included (`progress.SPAN_LEAD_IN_BARS`), and G1 keeps the recorder for the first 2 bars of the run as well as of the piece. A short last section then has little to silence (Telemann E: about 12%).
 - The teacher's progress page shows the span and has "Back to the last section"; the pupil sees "Learning the end first: play from E to the end" in place of the stage description.
 
 ## Risks

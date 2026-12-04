@@ -154,7 +154,19 @@ class LastSectionFirstTests(ProgressTestBase):
         start, _ = self.rate('shaky')
         self.assertEqual((start['start'], start['start_label']), (80.0, 'F'))
         self.assertEqual(MemoryRun.objects.get().span, 1)
-        self.assertIsNotNone(start['count_in'])
+        # 4 bars of all parts before F, no click count-in
+        self.assertEqual(start['lead_in'], {'from': 72.0, 'to': 80.0})
+        self.assertIsNone(start['count_in'])
+
+    def test_recorder_plays_the_first_two_bars_of_the_span(self):
+        for span in range(1, 6):
+            MemoryAssignment.objects.filter(pk=self.a.pk).update(span_sections=span)
+            self.a.refresh_from_db()
+            for _ in range(15):
+                start, _ = self.rate('shaky')
+                self.assertTrue(start['gaps'], 'stage 1 still has gaps')
+                self.assertGreaterEqual(start['gaps'][0]['from'], start['start'] + 4.0 - 1e-6,
+                                        f"gap in the first 2 bars from {start['start_label']}")
 
     def test_two_solid_in_a_row_adds_the_section_before(self):
         _, first = self.rate('solid')

@@ -272,8 +272,12 @@ def choose_gaps(structure, level, seg_from, seg_to, seed, first_from=None):
     boundaries = sorted(set(rejoin_points(structure)) | {seg_from, seg_to})
     protected = []
     if level == 'G1':
-        # R9: never bars 1-2 or the final bar of the piece
+        # R9: never bars 1-2 or the final bar of the piece. Bars 1-2 of the
+        # run too, when it starts part-way (last section first), so the pupil
+        # finds their place by playing along.
         protected.append((0.0, tl.time(2.0)))
+        if seg_from > EPS:
+            protected.append((seg_from, tl.time(min(tl.pos(seg_from) + 2.0, float(len(tl.bars))))))
         protected.append((tl.time(len(tl.bars) - 1.0), tl.duration))
     cands = _candidates(tl, level, seg_from, seg_to, boundaries, protected, first_from)
     if not cands:
