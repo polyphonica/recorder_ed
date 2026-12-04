@@ -150,8 +150,8 @@ class Command(BaseCommand):
         from lessons.models import LessonAssignment
         a = Assignment.objects.create(
             title='Ornaments in the Telemann',
-            instructions='<p>Listen to the recording and mark where the trills are played. '
-                         'Upload a photo of your marked copy.</p>',
+            instructions='Listen to the recording and mark where the trills are played. '
+                         'Upload a photo of your marked copy.',
             created_by=teacher, difficulty='intermediate')
         LessonAssignment.objects.create(assignment=a, student=pupil, teacher=teacher)
 
