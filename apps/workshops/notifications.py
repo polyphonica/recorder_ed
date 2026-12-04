@@ -13,13 +13,7 @@ class WaitlistNotificationService(BaseNotificationService):
     def send_promotion_notification(registration, promotion):
         """Send initial promotion notification to student"""
         try:
-            # Check if student has opted out of workshop emails
-            if not WaitlistNotificationService.check_opt_out(
-                registration.student,
-                'workshop_email_notifications'
-            ):
-                logger.info(f"Student {registration.student.username} has opted out of workshop emails")
-                return False
+            # Always sent, whatever the email preferences: it's about the booking itself
 
             # Validate student email
             is_valid, student_email = WaitlistNotificationService.validate_email(
@@ -72,13 +66,7 @@ class WaitlistNotificationService(BaseNotificationService):
     def send_promotion_reminder(registration, promotion):
         """Send reminder notification before deadline"""
         try:
-            # Check if student has opted out of workshop emails
-            if not WaitlistNotificationService.check_opt_out(
-                registration.student,
-                'workshop_email_notifications'
-            ):
-                logger.info(f"Student {registration.student.username} has opted out - skipping promotion reminder")
-                return False
+            # Always sent, whatever the email preferences: it's about the booking itself
 
             now = timezone.now()
             hours_remaining = (promotion.expires_at - now).total_seconds() / 3600
@@ -307,13 +295,7 @@ class StudentNotificationService(BaseNotificationService):
     def send_registration_confirmation(registration):
         """Send registration confirmation email to student for a single workshop"""
         try:
-            # Check if student has opted out of workshop emails
-            if not StudentNotificationService.check_opt_out(
-                registration.student,
-                'workshop_email_notifications'
-            ):
-                logger.info(f"Student {registration.student.username} has opted out - skipping registration confirmation")
-                return False
+            # Always sent, whatever the email preferences: it's about the booking itself
 
             # Validate student email
             is_valid, student_email = StudentNotificationService.validate_email(

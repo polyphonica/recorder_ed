@@ -736,6 +736,12 @@ class CancellationWaitlistTests(TestCase):
         self.assertContains(page, 'Complete your payment')
         self.assertNotContains(page, 'meet.example.com')
 
+    def test_waitlist_offer_is_emailed_even_to_someone_who_turned_off_workshop_emails(self):
+        self.waiting.profile.workshop_email_notifications = False
+        self.waiting.profile.save()
+        self._cancel()
+        self.assertTrue(any('waiting@example.com' in m.to for m in mail.outbox))
+
     def test_free_place_goes_straight_to_the_next_person(self):
         Workshop.objects.filter(pk=self.workshop.pk).update(price=0, is_free=True)
         self._cancel()
