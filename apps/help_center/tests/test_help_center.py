@@ -80,6 +80,14 @@ class VisibilityTests(HelpTestBase):
         self.assertContains(response, '1 article')
         self.assertNotContains(response, '>Payments<')
 
+    def test_home_categories_follow_order(self):
+        self.category.order = 2
+        self.category.save()
+        first = Category.objects.create(name='Zebra first', slug='zebra', description='x', order=0)
+        Article.objects.create(category=first, title='Z', slug='z', content='x', status='published')
+        categories = list(self.client.get(reverse('help_center:home')).context['categories'])
+        self.assertEqual([c.slug for c in categories], ['zebra', 'private-lessons'])
+
     def test_promoted_ties_follow_category_order(self):
         self.category.order = 2
         self.category.save()

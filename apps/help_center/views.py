@@ -24,7 +24,8 @@ def _published_categories():
     return (Category.objects.filter(is_active=True)
             .annotate(published_count=Count('articles', filter=Q(articles__status='published')))
             .prefetch_related(Prefetch('articles', queryset=Article.objects.published(),
-                                       to_attr='published_articles')))
+                                       to_attr='published_articles'))
+            .order_by('order', 'name'))
 
 
 def home(request):
