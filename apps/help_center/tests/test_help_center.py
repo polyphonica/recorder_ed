@@ -80,6 +80,17 @@ class VisibilityTests(HelpTestBase):
         self.assertContains(response, '1 article')
         self.assertNotContains(response, '>Payments<')
 
+    def test_promoted_ties_follow_category_order(self):
+        self.category.order = 2
+        self.category.save()
+        welcome_cat = Category.objects.create(name='Getting Started', slug='getting-started', description='x', order=0)
+        Article.objects.create(category=welcome_cat, title='Welcome', slug='welcome', content='x',
+                               status='published', is_promoted=True, order=0)
+        Article.objects.create(category=self.category, title='Newer article', slug='newer', content='x',
+                               status='published', is_promoted=True, order=0)
+        promoted = list(self.client.get(reverse('help_center:home')).context['promoted_articles'])
+        self.assertEqual([a.slug for a in promoted], ['welcome', 'newer'])
+
 
 class FeedbackTests(HelpTestBase):
     def url(self):

@@ -32,7 +32,8 @@ def home(request):
     Help center homepage with category grid and promoted articles.
     """
     categories = _published_categories()
-    promoted_articles = Article.objects.published().filter(is_promoted=True).select_related('category')[:9]
+    promoted_articles = (Article.objects.published().filter(is_promoted=True).select_related('category')
+                        .order_by('order', 'category__order', 'title')[:9])
     return render(request, 'help_center/home.html', {
         'categories': categories,
         'promoted_articles': promoted_articles,
