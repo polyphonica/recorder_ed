@@ -343,7 +343,7 @@
                     unlocked: p.unlocked,
                 };
             });
-            currentLevel = data.current_level;
+            currentLevel = Math.min(Math.max(data.current_level || 0, 0), levels.length - 1);
             return data;
         } catch (error) {
             console.error('Failed to load progress:', error);

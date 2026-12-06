@@ -69,13 +69,18 @@ class LoadProgressAPIView(APIView):
         })
 
     def _calculate_level(self, progress_records):
-        """Calculate current level based on unlocked intervals"""
+        """
+        The current level: the index (0-7) of the highest level whose intervals
+        are all unlocked. Level 0's intervals are always unlocked.
+        """
         unlocked = {p.interval for p in progress_records if p.unlocked}
 
+        current = 0
         for level, intervals in enumerate(LEVEL_INTERVALS):
             if not all(i in unlocked for i in intervals):
-                return level
-        return len(LEVEL_INTERVALS)
+                break
+            current = level
+        return current
 
 
 class StartSessionAPIView(APIView):
