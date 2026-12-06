@@ -5,7 +5,7 @@ from django.test import TestCase, override_settings
 from django.urls import reverse
 
 from apps.accounts.models import ChildProfile
-from apps.aural_training.models import SkillProgress, VoiceSettings, suggest_voice_type
+from apps.aural_training.models import SkillProgress, StudentIntervalProgress, VoiceSettings, suggest_voice_type
 
 User = get_user_model()
 
@@ -158,3 +158,52 @@ class PagesTests(TestCase):
         res = self.client.get(reverse('aural_training:student_training'))
         self.assertNotContains(res, 'Start here: Sing the Scale')
         self.assertContains(res, 'const VOICE_TONIC = 45;')
+
+
+class ResetProgressAPITests(TestCase):
+    url = '/aural-training/api/progress/reset/'
+
+    def setUp(self):
+        self.user = make_user('resetter', guardian=True)
+        self.client.force_login(self.user)
+        self.client.get('/aural-training/api/progress/')   # creates interval rows
+        StudentIntervalProgress.objects.filter(student=self.user).update(unlocked=True, attempts=3)
+        SkillProgress.objects.create(student=self.user, skill='scale.up', passed=True)
+        VoiceSettings.objects.create(student=self.user, voice_type='lower', tonic_midi=45)
+
+    def reset(self, **data):
+        return self.client.post(self.url, data, content_type='application/json')
+
+    def test_reset_intervals_goes_back_to_level_one_and_keeps_scale(self):
+        self.assertEqual(self.reset(scope='intervals').status_code, 200)
+        data = self.client.get('/aural-training/api/progress/').json()
+        self.assertEqual(data['current_level'], 0)
+        self.assertEqual(data['total_attempts'], 0)
+        self.assertTrue(SkillProgress.objects.filter(student=self.user).exists())
+
+    def test_reset_scale_keeps_voice_unless_asked(self):
+        self.reset(scope='scale')
+        self.assertFalse(SkillProgress.objects.filter(student=self.user).exists())
+        self.assertTrue(VoiceSettings.objects.filter(student=self.user).exists())
+        self.assertTrue(StudentIntervalProgress.objects.filter(student=self.user, attempts=3).exists())
+
+        self.reset(scope='scale', include_voice=True)
+        self.assertFalse(VoiceSettings.objects.filter(student=self.user).exists())
+
+    def test_reset_for_a_child_leaves_the_parent_alone(self):
+        child = make_child(self.user, 8)
+        SkillProgress.objects.create(student=self.user, child_profile=child, skill='scale.up')
+        self.reset(scope='scale', child_profile=str(child.id))
+        self.assertFalse(SkillProgress.objects.filter(child_profile=child).exists())
+        self.assertTrue(SkillProgress.objects.filter(student=self.user, child_profile=None).exists())
+
+    def test_cannot_reset_another_familys_child(self):
+        other = make_user('other-parent', guardian=True)
+        child = make_child(other, 8)
+        SkillProgress.objects.create(student=other, child_profile=child, skill='scale.up')
+        self.assertEqual(self.reset(scope='scale', child_profile=str(child.id)).status_code, 404)
+        self.assertTrue(SkillProgress.objects.filter(child_profile=child).exists())
+
+    def test_unknown_scope_rejected(self):
+        self.assertEqual(self.reset(scope='everything').status_code, 400)
+        self.assertTrue(SkillProgress.objects.exists())

@@ -302,6 +302,19 @@
 </div>
 </div>
 
+<dialog id="reset-all-dialog" class="modal">
+    <div class="modal-box">
+        <h3 class="font-bold text-lg">Reset interval training?</h3>
+        <p class="py-3">Your interval scores and unlocked levels will be cleared and you'll start again at Level 1. Your Sing the Scale progress isn't affected.</p>
+        <p class="text-error text-sm hidden" id="reset-all-error">Sorry, that didn't work. Please try again.</p>
+        <div class="modal-action">
+            <form method="dialog"><button class="btn btn-ghost">Cancel</button></form>
+            <button type="button" class="btn btn-error" id="reset-all-confirm">Reset</button>
+        </div>
+    </div>
+    <form method="dialog" class="modal-backdrop"><button>close</button></form>
+</dialog>
+
 <script src="{% static 'js/aural/aural-core.js' %}"></script>
 <script src="{% static 'js/aural/audio-engine.js' %}"></script>
 <script>
@@ -620,8 +633,29 @@
         newQuestion();
     }
 
-    async function resetAllProgress() {
-        if (!confirm('This will reset all your aural training progress. Are you sure?')) return;
+    function resetAllProgress() {
+        document.getElementById('reset-all-error').classList.add('hidden');
+        document.getElementById('reset-all-dialog').showModal();
+    }
+
+    async function confirmResetAll() {
+        const btn = document.getElementById('reset-all-confirm');
+        btn.disabled = true;
+        try {
+            const res = await fetch(API_CONFIG.baseUrl + 'progress/reset/', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json', 'X-CSRFToken': API_CONFIG.csrfToken },
+                body: JSON.stringify({ scope: 'intervals' }),
+            });
+            if (!res.ok) throw new Error('Reset failed: ' + res.status);
+        } catch (error) {
+            console.error(error);
+            document.getElementById('reset-all-error').classList.remove('hidden');
+            btn.disabled = false;
+            return;
+        }
+        btn.disabled = false;
+        document.getElementById('reset-all-dialog').close();
         currentLevel = 0;
         consecutiveCorrect = 0;
         sessionCorrect = 0;
@@ -631,7 +665,6 @@
         Object.keys(intervals).forEach(key => {
             intervalProgress[key] = { attempts: 0, correct: 0, unlocked: levels[0].intervals.includes(key) };
         });
-        // TODO: Call API to reset progress on server
         updateLevelInfo();
         updateProgressDisplay();
         updateStats();
@@ -861,6 +894,7 @@
     });
 
     document.getElementById('reset-all-btn').addEventListener('click', resetAllProgress);
+    document.getElementById('reset-all-confirm').addEventListener('click', confirmResetAll);
 
     // Initialize
     async function init() {

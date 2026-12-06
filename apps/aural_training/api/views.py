@@ -298,3 +298,29 @@ class SkillAttemptAPIView(APIView):
         progress.last_practised_at = timezone.now()
         progress.save()
         return Response(SkillProgressSerializer(progress).data)
+
+
+class ResetProgressAPIView(APIView):
+    """
+    POST: start again.
+      scope 'intervals': clear interval scores and unlocked levels (back to level 1).
+      scope 'scale': clear Sing the Scale scores; with include_voice, also the
+      voice and key so the student chooses them again.
+    Session history is kept.
+    """
+    permission_classes = [IsAuthenticated]
+
+    def post(self, request):
+        child = get_child_profile(request, request.data.get('child_profile'))
+        scope = request.data.get('scope')
+        if scope == 'intervals':
+            StudentIntervalProgress.objects.filter(student=request.user, child_profile=child).delete()
+        elif scope == 'scale':
+            SkillProgress.objects.filter(
+                student=request.user, child_profile=child, skill__startswith='scale.',
+            ).delete()
+            if request.data.get('include_voice'):
+                VoiceSettings.objects.filter(student=request.user, child_profile=child).delete()
+        else:
+            return Response({'error': "scope must be 'intervals' or 'scale'"}, status=status.HTTP_400_BAD_REQUEST)
+        return Response({'reset': scope})

@@ -132,6 +132,7 @@
             <div class="flex flex-wrap items-center gap-2 mb-4">
                 <span class="badge badge-lg badge-primary gap-2 py-4" id="voice-chip"><i class="fas fa-music"></i><span id="voice-chip-text">Your key</span></span>
                 <button type="button" class="btn btn-sm btn-ghost" id="voice-change">Change</button>
+                <button type="button" class="btn btn-sm btn-ghost" id="start-again"><i class="fas fa-rotate-left mr-1"></i>Start again</button>
                 <div class="join" role="group" aria-label="Playing speed" id="speed-buttons">
                     <button type="button" class="btn btn-sm join-item" data-speed="slow" title="1.2 seconds per note"><i class="fas fa-shoe-prints mr-1"></i>Slow</button>
                     <button type="button" class="btn btn-sm join-item" data-speed="steady" title="0.9 seconds per note">Steady</button>
@@ -215,6 +216,23 @@
     </div>
 </div>
 </div>
+
+<dialog id="start-again-dialog" class="modal">
+    <div class="modal-box">
+        <h3 class="font-bold text-lg">Start Sing the Scale again?</h3>
+        <p class="py-3">Your scores for all four steps will be cleared and you'll start again at step 1. Your Intervals progress isn't affected.</p>
+        <label class="label cursor-pointer justify-start gap-3">
+            <input type="checkbox" class="checkbox checkbox-primary" id="start-again-voice">
+            <span class="label-text">Also choose my voice and key again</span>
+        </label>
+        <p class="text-error text-sm mt-2 hidden" id="start-again-error">Sorry, that didn't work. Please try again.</p>
+        <div class="modal-action">
+            <form method="dialog"><button class="btn btn-ghost">Cancel</button></form>
+            <button type="button" class="btn btn-error" id="start-again-confirm">Start again</button>
+        </div>
+    </div>
+    <form method="dialog" class="modal-backdrop"><button>close</button></form>
+</dialog>
 
 {{ trainer_config|json_script:"scale-config" }}
 <script src="{% static 'js/aural/aural-core.js' %}"></script>

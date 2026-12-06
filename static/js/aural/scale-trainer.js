@@ -699,6 +699,38 @@
     $('key-save').addEventListener('click', saveVoice);
     $('key-find').addEventListener('click', findKeyWithMic);
     $('voice-change').addEventListener('click', showSetup);
+    $('start-again').addEventListener('click', () => {
+        if (state.run) return;
+        $('start-again-voice').checked = false;
+        $('start-again-error').classList.add('hidden');
+        $('start-again-dialog').showModal();
+    });
+    $('start-again-confirm').addEventListener('click', async () => {
+        const btn = $('start-again-confirm');
+        const includeVoice = $('start-again-voice').checked;
+        btn.disabled = true;
+        try {
+            await api('progress/reset/', 'POST', { scope: 'scale', include_voice: includeVoice });
+            $('start-again-dialog').close();
+            stopRun();
+            state.skills = {};
+            if (includeVoice) {
+                state.voice = Object.assign({}, cfg.voice, {
+                    saved: false, voice_type: null, tonic_midi: cfg.defaultTonics.child, five_note_mode: false,
+                    playback_speed: state.voice.playback_speed,
+                });
+                showSetup();
+            } else {
+                showTrainer();
+                selectStage('listen', false);
+            }
+        } catch (e) {
+            console.error(e);
+            $('start-again-error').classList.remove('hidden');
+        } finally {
+            btn.disabled = false;
+        }
+    });
     document.querySelectorAll('#speed-buttons .btn').forEach(b => b.addEventListener('click', () => setSpeed(b.dataset.speed)));
     $('mic-on').addEventListener('click', ensureMic);
     $('mic-retry').addEventListener('click', () => { state.mic = 'off'; ensureMic(); });
