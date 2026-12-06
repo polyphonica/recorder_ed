@@ -1,5 +1,8 @@
 from django.contrib import admin
-from .models import StudentIntervalProgress, AuralTrainingSession, AuralTestSet, AuralTest, GlossaryTerm
+from .models import (
+    StudentIntervalProgress, AuralTrainingSession, AuralTestSet, AuralTest, GlossaryTerm,
+    VoiceSettings, SkillProgress,
+)
 
 
 @admin.register(StudentIntervalProgress)
@@ -64,3 +67,17 @@ class GlossaryTermAdmin(admin.ModelAdmin):
     list_display = ['term', 'grade', 'created_by', 'is_shared', 'order', 'created_at']
     list_filter = ['grade', 'is_shared']
     search_fields = ['term', 'definition', 'created_by__email', 'created_by__first_name', 'created_by__last_name']
+
+
+@admin.register(VoiceSettings)
+class VoiceSettingsAdmin(admin.ModelAdmin):
+    list_display = ['student', 'child_profile', 'voice_type', 'tonic_midi', 'five_note_mode', 'updated_at']
+    list_filter = ['voice_type', 'five_note_mode']
+    search_fields = ['student__email', 'student__first_name', 'student__last_name']
+
+
+@admin.register(SkillProgress)
+class SkillProgressAdmin(admin.ModelAdmin):
+    list_display = ['student', 'child_profile', 'skill', 'attempts', 'best_score', 'max_score', 'passed', 'last_practised_at']
+    list_filter = ['skill', 'passed']
+    search_fields = ['student__email', 'student__first_name', 'student__last_name']

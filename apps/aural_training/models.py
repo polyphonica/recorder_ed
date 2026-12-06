@@ -244,3 +244,131 @@ class AuralTest(models.Model):
 
     def __str__(self):
         return f"{self.test_set.name} — {self.title}"
+
+
+# ---------------------------------------------------------------------------
+# Scale singing
+# ---------------------------------------------------------------------------
+
+VOICE_TYPE_CHOICES = [
+    ('child', 'Child / unchanged voice'),
+    ('higher', 'Higher voice'),
+    ('lower', 'Lower voice'),
+    ('changing', 'Changing voice'),
+]
+
+# Suggested doh (MIDI note number) for each voice type. Students can move it
+# up or down a semitone at a time to find a comfortable key.
+DEFAULT_TONIC_MIDI = {
+    'child': 60,     # C4
+    'higher': 62,    # D4
+    'lower': 45,     # A2
+    'changing': 43,  # G2
+}
+
+# Lowest and highest doh a student can choose (G2 to G4).
+MIN_TONIC_MIDI = 43
+MAX_TONIC_MIDI = 67
+
+
+class VoiceSettings(models.Model):
+    """
+    The key a student sings in: their voice type and the pitch of doh.
+    One row per student, or per child profile for guardians' children.
+    """
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    student = models.ForeignKey(User, on_delete=models.CASCADE, related_name='aural_voice_settings')
+    child_profile = models.ForeignKey(
+        'accounts.ChildProfile',
+        on_delete=models.CASCADE,
+        null=True,
+        blank=True,
+        related_name='aural_voice_settings',
+    )
+    voice_type = models.CharField(max_length=10, choices=VOICE_TYPE_CHOICES, default='child')
+    tonic_midi = models.PositiveSmallIntegerField(
+        default=60,
+        validators=[MinValueValidator(MIN_TONIC_MIDI), MaxValueValidator(MAX_TONIC_MIDI)],
+        help_text="MIDI note number of doh (60 = middle C)",
+    )
+    five_note_mode = models.BooleanField(
+        default=False,
+        help_text="Sing only doh to soh (for narrow or changing voices)",
+    )
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        verbose_name = 'Voice Settings'
+        verbose_name_plural = 'Voice Settings'
+        constraints = [
+            models.UniqueConstraint(
+                fields=['student', 'child_profile'], name='unique_voice_settings_per_learner',
+            ),
+            models.UniqueConstraint(
+                fields=['student'], condition=models.Q(child_profile__isnull=True),
+                name='unique_voice_settings_per_student_self',
+            ),
+        ]
+
+    def __str__(self):
+        name = self.child_profile.full_name if self.child_profile else self.student.get_full_name()
+        return f"{name} - {self.get_voice_type_display()} (doh {self.tonic_midi})"
+
+
+SKILL_CHOICES = [
+    ('scale.listen', 'Scale: listen and sing along'),
+    ('scale.up', 'Scale: sing going up'),
+    ('scale.down', 'Scale: sing going down'),
+    ('scale.jump', 'Scale: jump to a note'),
+]
+
+
+class SkillProgress(models.Model):
+    """
+    A student's progress on one aural skill. Only scores are stored, never audio.
+    """
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    student = models.ForeignKey(User, on_delete=models.CASCADE, related_name='aural_skill_progress')
+    child_profile = models.ForeignKey(
+        'accounts.ChildProfile',
+        on_delete=models.CASCADE,
+        null=True,
+        blank=True,
+        related_name='aural_skill_progress',
+    )
+    skill = models.CharField(max_length=40, choices=SKILL_CHOICES)
+    attempts = models.PositiveIntegerField(default=0)
+    best_score = models.PositiveSmallIntegerField(default=0)
+    last_score = models.PositiveSmallIntegerField(default=0)
+    max_score = models.PositiveSmallIntegerField(default=0)
+    passed = models.BooleanField(default=False)
+    last_practised_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        verbose_name = 'Skill Progress'
+        verbose_name_plural = 'Skill Progress'
+        constraints = [
+            models.UniqueConstraint(
+                fields=['student', 'child_profile', 'skill'], name='unique_skill_progress_per_learner',
+            ),
+            models.UniqueConstraint(
+                fields=['student', 'skill'], condition=models.Q(child_profile__isnull=True),
+                name='unique_skill_progress_per_student_self',
+            ),
+        ]
+
+    def __str__(self):
+        name = self.child_profile.full_name if self.child_profile else self.student.get_full_name()
+        return f"{name} - {self.get_skill_display()} ({self.best_score}/{self.max_score})"
+
+
+def suggest_voice_type(child_profile=None):
+    """
+    Suggest a voice type from the child's age. Returns None when we shouldn't
+    guess (adults, or children old enough that their voice may have changed).
+    """
+    if child_profile is None or not child_profile.date_of_birth:
+        return None
+    if child_profile.age < 12:
+        return 'child'
+    return None

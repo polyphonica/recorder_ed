@@ -8,26 +8,81 @@ from django.contrib.auth.decorators import login_required
 from django.db.models import Q
 
 
+def learner_context(request):
+    """
+    Who is practising: the user themselves, or one of their children
+    (chosen with ?child=<id>). Returns template context for both pages.
+    """
+    from apps.accounts.models import ChildProfile
+    from .models import SkillProgress, VoiceSettings
+
+    user = request.user
+    child_profiles = []
+    selected_child = None
+    if hasattr(user, 'profile') and user.profile.is_guardian:
+        child_profiles = list(ChildProfile.objects.filter(guardian=user))
+        wanted = request.GET.get('child', '')
+        selected_child = next((c for c in child_profiles if str(c.id) == wanted), None)
+
+    voice = VoiceSettings.objects.filter(student=user, child_profile=selected_child).first()
+    scale_passed = SkillProgress.objects.filter(
+        student=user, child_profile=selected_child, skill='scale.up', passed=True,
+    ).exists()
+
+    return {
+        'api_base_url': '/aural-training/api/',
+        'child_profiles': child_profiles,
+        'selected_child': selected_child,
+        'child_query': f'?child={selected_child.id}' if selected_child else '',
+        'voice_settings': voice,
+        'scale_passed': scale_passed,
+    }
+
+
 class StudentTrainingView(LoginRequiredMixin, TemplateView):
     """
-    Main aural training interface for students.
-    Serves the adapted POC as a Django template.
+    Interval training. Intervals start on the student's own doh.
     """
     template_name = 'aural_training/student_training.html'
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
+        context.update(learner_context(self.request))
+        context['active_tab'] = 'intervals'
+        return context
 
-        # Pass API base URL for JS
-        context['api_base_url'] = '/aural-training/api/'
 
-        # For child profile selection if user is a guardian
-        if hasattr(self.request.user, 'profile') and self.request.user.profile.is_guardian:
-            from apps.accounts.models import ChildProfile
-            context['child_profiles'] = ChildProfile.objects.filter(
-                guardian=self.request.user
-            )
+class ScaleTrainingView(LoginRequiredMixin, TemplateView):
+    """
+    Sing the major scale in a key that suits the student's voice.
+    """
+    template_name = 'aural_training/scale_training.html'
 
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        context.update(learner_context(self.request))
+        context['active_tab'] = 'scale'
+
+        from django.middleware.csrf import get_token
+        from .api.views import voice_settings_payload
+        from .models import SkillProgress, DEFAULT_TONIC_MIDI, MIN_TONIC_MIDI, MAX_TONIC_MIDI
+        child = context['selected_child']
+        skills = SkillProgress.objects.filter(
+            student=self.request.user, child_profile=child, skill__startswith='scale.',
+        )
+        context['trainer_config'] = {
+            'apiBase': context['api_base_url'],
+            'csrfToken': get_token(self.request),
+            'childProfile': str(child.id) if child else None,
+            'voice': voice_settings_payload(context['voice_settings'], child),
+            'defaultTonics': DEFAULT_TONIC_MIDI,
+            'minTonic': MIN_TONIC_MIDI,
+            'maxTonic': MAX_TONIC_MIDI,
+            'skills': {
+                p.skill: {'passed': p.passed, 'best': p.best_score, 'max': p.max_score, 'attempts': p.attempts}
+                for p in skills
+            },
+        }
         return context
 
 
@@ -83,6 +138,7 @@ class AuralTestsView(LoginRequiredMixin, TemplateView):
 
         context['test_sets'] = test_sets
         context['is_teacher'] = is_teacher
+        context['active_tab'] = 'tests'
         return context
 
 

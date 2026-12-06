@@ -84,14 +84,18 @@
     </div>
 
     <!-- Tab Bar -->
-    <div class="tabs tabs-boxed mb-6">
-        <a href="{% url 'aural_training:student_training' %}" class="tab tab-active">
-            <i class="fas fa-music mr-2"></i>Interval Training
-        </a>
-        <a href="{% url 'aural_training:aural_tests' %}" class="tab">
-            <i class="fas fa-headphones mr-2"></i>Aural Tests
-        </a>
+    {% include 'aural_training/_tabs.html' %}
+
+    {% if not scale_passed %}
+    <div class="alert alert-info mb-6">
+        <i class="fas fa-stairs text-2xl"></i>
+        <div class="flex-1">
+            <h3 class="font-bold">Start here: Sing the Scale</h3>
+            <p class="text-sm">Intervals are much easier once you can sing up and down the major scale. Sing up from the first note and count the steps to the second.</p>
+        </div>
+        <a href="{% url 'aural_training:scale_training' %}{{ child_query }}" class="btn btn-primary">Sing the Scale</a>
     </div>
+    {% endif %}
 
     <!-- Loading Overlay -->
     <div id="loading-overlay" class="fixed inset-0 bg-base-100/90 flex items-center justify-center z-50">
@@ -102,7 +106,12 @@
         <!-- Mode Selection Card -->
         <div class="card card-section shadow-xl mb-6">
             <div class="card-body">
-                <h2 class="card-title text-2xl mb-2">Progressive Interval Training</h2>
+                <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+                    <h2 class="card-title text-2xl">Progressive Interval Training</h2>
+                    <a href="{% url 'aural_training:scale_training' %}{{ child_query }}" class="badge badge-lg badge-outline gap-2 py-3" title="Intervals start on your own doh. Change it on the Sing the Scale page.">
+                        <i class="fas fa-music"></i><span id="interval-key-chip">Your key</span> &middot; change
+                    </a>
+                </div>
                 <p class="text-base-content/70 mb-4">Choose a mode to begin practicing</p>
 
                 <!-- Mode Selector -->
@@ -166,6 +175,18 @@
                     <button class="btn btn-warning" id="hint-btn">
                         <i class="fas fa-lightbulb mr-2"></i>Show Hint
                     </button>
+                    <button class="btn btn-info" id="sing-it-btn">
+                        <i class="fas fa-stairs mr-2"></i>Sing it
+                    </button>
+                </div>
+
+                <!-- Sing-it hint -->
+                <div id="sing-it-section" class="alert mb-4 hidden">
+                    <i class="fas fa-stairs"></i>
+                    <div>
+                        <h4 class="font-bold">Sing it to find it</h4>
+                        <p id="sing-it-text"></p>
+                    </div>
                 </div>
 
                 <!-- Pre-answer Hint -->
@@ -281,7 +302,12 @@
 </div>
 </div>
 
+<script src="{% static 'js/aural/aural-core.js' %}"></script>
+<script src="{% static 'js/aural/audio-engine.js' %}"></script>
 <script>
+    // The student's own doh (set on the Sing the Scale page); intervals start here.
+    const VOICE_TONIC = {{ voice_settings.tonic_midi|default:60 }};
+
     // API Configuration
     const API_CONFIG = {
         baseUrl: '{{ api_base_url }}',
@@ -423,73 +449,13 @@
         intervalProgress[key] = { attempts: 0, correct: 0, unlocked: levels[0].intervals.includes(key) };
     });
 
-    // Audio setup - clean piano-like sound
-    let synth;
-    let audioReadyPromise;
-
-    function initAudio() {
-        audioReadyPromise = new Promise((resolve) => {
-            // Try loading real piano samples first
-            try {
-                synth = new Tone.Sampler({
-                    urls: {
-                        A1: "A1.mp3", A2: "A2.mp3", A3: "A3.mp3", A4: "A4.mp3", A5: "A5.mp3",
-                        C2: "C2.mp3", C3: "C3.mp3", C4: "C4.mp3", C5: "C5.mp3", C6: "C6.mp3",
-                        "D#2": "Ds2.mp3", "D#3": "Ds3.mp3", "D#4": "Ds4.mp3", "D#5": "Ds5.mp3",
-                        "F#2": "Fs2.mp3", "F#3": "Fs3.mp3", "F#4": "Fs4.mp3", "F#5": "Fs5.mp3"
-                    },
-                    release: 1,
-                    baseUrl: "https://tonejs.github.io/audio/salamander/",
-                    onload: () => {
-                        console.log('Piano samples loaded');
-                        resolve();
-                    },
-                    onerror: () => {
-                        console.log('Sample load failed, using fallback');
-                        useFallbackSynth();
-                        resolve();
-                    }
-                }).toDestination();
-
-                // Fallback after timeout
-                setTimeout(() => {
-                    if (!synth.loaded) {
-                        console.log('Sample timeout, using fallback');
-                        useFallbackSynth();
-                        resolve();
-                    }
-                }, 8000);
-            } catch (e) {
-                useFallbackSynth();
-                resolve();
-            }
-
-            function useFallbackSynth() {
-                synth = new Tone.PolySynth(Tone.Synth).toDestination();
-                synth.set({
-                    oscillator: { type: 'triangle8' },
-                    envelope: { attack: 0.005, decay: 0.3, sustain: 0.1, release: 1.2 }
-                });
-            }
-        });
-    }
-    initAudio();
-
-    function midiToNoteName(midi) {
-        const notes = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
-        const octave = Math.floor(midi / 12) - 1;
-        const note = notes[midi % 12];
-        return note + octave;
-    }
-
     async function playIntervalSound(intervalKey, direction = 'ascending', harmonic = false) {
-        await Tone.start();
-        await audioReadyPromise; // Wait for audio to be ready
+        const synth = await AuralAudio.ready();
         synth.releaseAll();
-        const rootMidi = 60; // C4
+        const rootMidi = VOICE_TONIC;
         const semitones = intervals[intervalKey].semitones;
-        const lowNote = midiToNoteName(rootMidi);
-        const highNote = midiToNoteName(rootMidi + semitones);
+        const lowNote = AuralCore.midiToNoteName(rootMidi);
+        const highNote = AuralCore.midiToNoteName(rootMidi + semitones);
         const now = Tone.now();
 
         if (harmonic) {
@@ -730,6 +696,29 @@
         document.getElementById('hint-btn').disabled = true;
     }
 
+    // "doh → soh" for an interval, or descending "soh → doh".
+    function degreePath(intervalKey, direction) {
+        const [from, to] = AuralCore.INTERVAL_DEGREES[intervalKey];
+        const a = AuralCore.degreeName(from), b = AuralCore.degreeName(to);
+        return direction === 'ascending' ? `${a} → ${b}` : `${b} → ${a}`;
+    }
+
+    async function singIt() {
+        if (!currentInterval) return;
+        const up = currentInterval.direction === 'ascending';
+        document.getElementById('sing-it-text').innerHTML = up
+            ? 'Sing the <strong>first</strong> note as <strong>doh</strong>, then sing <strong>up</strong> the scale (doh re mi fa…) until you reach the second note. Count the notes you sang, including both ends: 5 notes means a 5th. If the second note falls between two scale notes, the interval is probably minor.'
+            : 'Sing the <strong>first</strong> note as the <strong>top doh</strong>, then sing <strong>down</strong> the scale (doh ti la soh…) until you reach the second note. Count the notes you sang, including both ends: 5 notes means a 5th. If the second note falls between two scale notes, the interval is probably minor.';
+        document.getElementById('sing-it-section').classList.remove('hidden');
+        const semis = intervals[currentInterval.interval].semitones;
+        const first = up ? VOICE_TONIC : VOICE_TONIC + semis;
+        const second = up ? VOICE_TONIC + semis : VOICE_TONIC;
+        const btn = document.getElementById('sing-it-btn');
+        btn.disabled = true;
+        await AuralAudio.playSequence([first, second], 1.2);
+        btn.disabled = false;
+    }
+
     async function checkAnswer(selectedInterval) {
         if (hasAnswered) return;
         hasAnswered = true; sessionTotal++;
@@ -744,7 +733,7 @@
             sessionCorrect++; currentStreak++; consecutiveCorrect++;
             intervalProgress[currentInterval.interval].correct++;
             feedbackEl.className = 'alert alert-success mb-4';
-            let html = `<i class="fas fa-check-circle"></i><div><strong>Correct!</strong> That was the ${correctInfo.name} (${currentInterval.direction}).`;
+            let html = `<i class="fas fa-check-circle"></i><div><strong>Correct!</strong> That was the ${correctInfo.name} (${currentInterval.direction}): <strong>${degreePath(currentInterval.interval, currentInterval.direction)}</strong>.`;
             if (currentStreak >= 3) {
                 html += ` <span class="badge badge-warning">Streak: ${currentStreak}</span>`;
                 document.getElementById('streak').classList.add('streak-bonus');
@@ -768,7 +757,7 @@
         } else {
             currentStreak = 0; consecutiveCorrect = 0;
             feedbackEl.className = 'alert alert-error mb-4';
-            feedbackEl.innerHTML = `<i class="fas fa-times-circle"></i><div><strong>Not quite.</strong> That was the <strong>${correctInfo.name}</strong>, not ${selectedInfo.name}.<br><span class="text-sm">${correctInfo.name}: ${correctInfo.semitones} semitones | ${selectedInfo.name}: ${selectedInfo.semitones} semitones</span></div>`;
+            feedbackEl.innerHTML = `<i class="fas fa-times-circle"></i><div><strong>Not quite.</strong> That was the <strong>${correctInfo.name}</strong> (${degreePath(currentInterval.interval, currentInterval.direction)}), not ${selectedInfo.name}.<br><span class="text-sm">${correctInfo.name}: ${correctInfo.semitones} semitones | ${selectedInfo.name}: ${selectedInfo.semitones} semitones</span></div>`;
         }
 
         feedbackEl.classList.remove('hidden');
@@ -803,6 +792,7 @@
         document.getElementById('notation-section').classList.add('hidden');
         document.getElementById('hint-section').classList.add('hidden');
         document.getElementById('pre-hint-section').classList.add('hidden');
+        document.getElementById('sing-it-section').classList.add('hidden');
         document.getElementById('next-btn').classList.add('hidden');
         document.getElementById('hint-btn').disabled = false;
         renderAnswerButtons();
@@ -815,6 +805,8 @@
     // Event listeners
     document.getElementById('play-btn').addEventListener('click', playInterval);
     document.getElementById('hint-btn').addEventListener('click', showHint);
+    document.getElementById('sing-it-btn').addEventListener('click', singIt);
+    document.getElementById('interval-key-chip').textContent = 'Your key: ' + AuralCore.keyName(VOICE_TONIC);
     document.getElementById('next-btn').addEventListener('click', newQuestion);
 
     document.getElementById('drill-play-asc').addEventListener('click', async () => {

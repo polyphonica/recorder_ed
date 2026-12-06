@@ -1,7 +1,8 @@
 from django.urls import path
 from .views import (
     LoadProgressAPIView, StartSessionAPIView,
-    RecordAnswerAPIView, UnlockIntervalsAPIView, EndSessionAPIView
+    RecordAnswerAPIView, UnlockIntervalsAPIView, EndSessionAPIView,
+    VoiceSettingsAPIView, ScaleProgressAPIView, SkillAttemptAPIView,
 )
 
 app_name = 'aural_training_api'
@@ -12,4 +13,7 @@ urlpatterns = [
     path('session/answer/', RecordAnswerAPIView.as_view(), name='record-answer'),
     path('session/unlock/', UnlockIntervalsAPIView.as_view(), name='unlock-intervals'),
     path('session/end/', EndSessionAPIView.as_view(), name='end-session'),
+    path('voice/', VoiceSettingsAPIView.as_view(), name='voice-settings'),
+    path('scale/progress/', ScaleProgressAPIView.as_view(), name='scale-progress'),
+    path('skill/attempt/', SkillAttemptAPIView.as_view(), name='skill-attempt'),
 ]

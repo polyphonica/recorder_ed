@@ -2,12 +2,18 @@ from rest_framework.views import APIView
 from rest_framework.response import Response
 from rest_framework.permissions import IsAuthenticated
 from rest_framework import status
+from rest_framework.exceptions import NotFound
+from django.core.exceptions import ValidationError as DjangoValidationError
 from django.utils import timezone
 
-from apps.aural_training.models import StudentIntervalProgress, AuralTrainingSession
+from apps.aural_training.models import (
+    StudentIntervalProgress, AuralTrainingSession, VoiceSettings, SkillProgress,
+    DEFAULT_TONIC_MIDI, suggest_voice_type,
+)
 from .serializers import (
     IntervalProgressSerializer, SessionSerializer,
-    RecordAnswerSerializer, UnlockIntervalsSerializer
+    RecordAnswerSerializer, UnlockIntervalsSerializer,
+    VoiceSettingsSerializer, SkillProgressSerializer, SkillAttemptSerializer,
 )
 
 
@@ -187,3 +193,101 @@ class EndSessionAPIView(APIView):
         session.save()
 
         return Response(SessionSerializer(session).data)
+
+
+# ---------------------------------------------------------------------------
+# Scale singing: voice settings and skill progress
+# ---------------------------------------------------------------------------
+
+# A skill counts as passed at this fraction of the maximum score.
+PASS_FRACTION = 0.75
+
+
+def get_child_profile(request, child_profile_id):
+    """
+    Return the guardian's own ChildProfile for this id, or None for the
+    student themselves. Raises NotFound if the child isn't theirs.
+    """
+    if not child_profile_id:
+        return None
+    from apps.accounts.models import ChildProfile
+    try:
+        return ChildProfile.objects.get(id=child_profile_id, guardian=request.user)
+    except (ChildProfile.DoesNotExist, ValueError, DjangoValidationError):
+        raise NotFound('Child profile not found')
+
+
+def voice_settings_payload(settings_obj, child_profile):
+    """Saved settings, or a suggested default when there are none yet."""
+    if settings_obj:
+        return {
+            'saved': True,
+            'voice_type': settings_obj.voice_type,
+            'tonic_midi': settings_obj.tonic_midi,
+            'five_note_mode': settings_obj.five_note_mode,
+        }
+    suggested = suggest_voice_type(child_profile)
+    return {
+        'saved': False,
+        'voice_type': suggested,
+        'tonic_midi': DEFAULT_TONIC_MIDI[suggested or 'child'],
+        'five_note_mode': False,
+    }
+
+
+class VoiceSettingsAPIView(APIView):
+    """
+    GET: the student's voice settings (or a suggestion if not set).
+    PUT: save them.
+    """
+    permission_classes = [IsAuthenticated]
+
+    def get(self, request):
+        child = get_child_profile(request, request.query_params.get('child_profile'))
+        obj = VoiceSettings.objects.filter(student=request.user, child_profile=child).first()
+        return Response(voice_settings_payload(obj, child))
+
+    def put(self, request):
+        child = get_child_profile(request, request.data.get('child_profile'))
+        serializer = VoiceSettingsSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        obj, _ = VoiceSettings.objects.update_or_create(
+            student=request.user, child_profile=child, defaults=serializer.validated_data,
+        )
+        return Response(voice_settings_payload(obj, child))
+
+
+class ScaleProgressAPIView(APIView):
+    """GET: progress on each scale-singing skill."""
+    permission_classes = [IsAuthenticated]
+
+    def get(self, request):
+        child = get_child_profile(request, request.query_params.get('child_profile'))
+        records = SkillProgress.objects.filter(
+            student=request.user, child_profile=child, skill__startswith='scale.',
+        )
+        return Response({'skills': SkillProgressSerializer(records, many=True).data})
+
+
+class SkillAttemptAPIView(APIView):
+    """POST: record one attempt at a skill (score only, never audio)."""
+    permission_classes = [IsAuthenticated]
+
+    def post(self, request):
+        child = get_child_profile(request, request.data.get('child_profile'))
+        serializer = SkillAttemptSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        data = serializer.validated_data
+
+        progress, _ = SkillProgress.objects.get_or_create(
+            student=request.user, child_profile=child, skill=data['skill'],
+        )
+        progress.attempts += 1
+        progress.last_score = data['score']
+        progress.max_score = data['max_score']
+        progress.best_score = max(progress.best_score, data['score'])
+        if data['score'] >= data['max_score'] * PASS_FRACTION:
+            progress.passed = True
+        progress.last_practised_at = timezone.now()
+        progress.save()
+        return Response(SkillProgressSerializer(progress).data)

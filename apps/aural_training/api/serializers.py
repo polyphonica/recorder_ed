@@ -1,5 +1,8 @@
 from rest_framework import serializers
-from apps.aural_training.models import StudentIntervalProgress, AuralTrainingSession
+from apps.aural_training.models import (
+    StudentIntervalProgress, AuralTrainingSession, SkillProgress,
+    VOICE_TYPE_CHOICES, SKILL_CHOICES, MIN_TONIC_MIDI, MAX_TONIC_MIDI,
+)
 
 
 class IntervalProgressSerializer(serializers.ModelSerializer):
@@ -47,3 +50,26 @@ class UnlockIntervalsSerializer(serializers.Serializer):
     intervals = serializers.ListField(
         child=serializers.ChoiceField(choices=StudentIntervalProgress.INTERVAL_CHOICES)
     )
+
+
+class VoiceSettingsSerializer(serializers.Serializer):
+    voice_type = serializers.ChoiceField(choices=VOICE_TYPE_CHOICES)
+    tonic_midi = serializers.IntegerField(min_value=MIN_TONIC_MIDI, max_value=MAX_TONIC_MIDI)
+    five_note_mode = serializers.BooleanField(required=False, default=False)
+
+
+class SkillProgressSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = SkillProgress
+        fields = ['skill', 'attempts', 'best_score', 'last_score', 'max_score', 'passed', 'last_practised_at']
+
+
+class SkillAttemptSerializer(serializers.Serializer):
+    skill = serializers.ChoiceField(choices=SKILL_CHOICES)
+    score = serializers.IntegerField(min_value=0, max_value=20)
+    max_score = serializers.IntegerField(min_value=1, max_value=20)
+
+    def validate(self, data):
+        if data['score'] > data['max_score']:
+            raise serializers.ValidationError('score cannot be more than max_score')
+        return data
