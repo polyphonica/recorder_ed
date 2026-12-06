@@ -330,6 +330,14 @@ SKILL_CHOICES = [
     ('scale.up', 'Scale: sing going up'),
     ('scale.down', 'Scale: sing going down'),
     ('scale.jump', 'Scale: jump to a note'),
+    ('cadence.level1', 'Cadences: level 1 (perfect, imperfect)'),
+    ('cadence.level2', 'Cadences: level 2 (adds plagal)'),
+    ('cadence.level3', 'Cadences: level 3 (adds interrupted)'),
+    ('cadence.level4', 'Cadences: level 4 (end of a phrase)'),
+    ('cadence.level5', 'Cadences: level 5 (minor: perfect, imperfect)'),
+    ('cadence.level6', 'Cadences: level 6 (minor: adds plagal)'),
+    ('cadence.level7', 'Cadences: level 7 (minor: adds interrupted)'),
+    ('cadence.level8', 'Cadences: level 8 (minor: end of a phrase)'),
 ]
 
 

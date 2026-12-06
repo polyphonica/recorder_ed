@@ -109,6 +109,37 @@ class StudentProgressView(LoginRequiredMixin, TemplateView):
         return context
 
 
+class CadenceTrainingView(LoginRequiredMixin, TemplateView):
+    """
+    Recognise perfect, plagal, imperfect and interrupted cadences, in levels.
+    """
+    template_name = 'aural_training/cadence_training.html'
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        context.update(learner_context(self.request))
+        context['active_tab'] = 'cadences'
+
+        from django.middleware.csrf import get_token
+        from .models import SkillProgress
+        child = context['selected_child']
+        voice = context['voice_settings']
+        skills = SkillProgress.objects.filter(
+            student=self.request.user, child_profile=child, skill__startswith='cadence.',
+        )
+        context['trainer_config'] = {
+            'apiBase': context['api_base_url'],
+            'csrfToken': get_token(self.request),
+            'childProfile': str(child.id) if child else None,
+            'playbackSpeed': voice.playback_speed if voice else 'steady',
+            'skills': {
+                p.skill: {'passed': p.passed, 'best': p.best_score, 'max': p.max_score, 'attempts': p.attempts}
+                for p in skills
+            },
+        }
+        return context
+
+
 # ---------------------------------------------------------------------------
 # Aural Tests tab
 # ---------------------------------------------------------------------------

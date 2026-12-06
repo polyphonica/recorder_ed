@@ -82,10 +82,24 @@
         return timers;
     }
 
+    // Play chords (arrays of MIDI numbers) one after another, the last one held a little longer.
+    // onChord(index) is called as each sounds. Resolves when the last chord has finished.
+    async function playChords(chords, gapSeconds = 1.2, onChord = null) {
+        const s = await ready();
+        s.releaseAll();
+        const start = Tone.now() + 0.05;
+        chords.forEach((midis, i) => {
+            const last = i === chords.length - 1;
+            s.triggerAttackRelease(midis.map(name), gapSeconds * (last ? 1.6 : 0.95), start + i * gapSeconds);
+            if (onChord) setTimeout(() => onChord(i), (0.05 + i * gapSeconds) * 1000);
+        });
+        await new Promise(r => setTimeout(r, (0.05 + (chords.length + 0.6) * gapSeconds) * 1000));
+    }
+
     function stop() {
         if (synth) synth.releaseAll();
     }
 
     init();
-    window.AuralAudio = { ready, play, playSequence, stop };
+    window.AuralAudio = { ready, play, playSequence, playChords, stop };
 })();

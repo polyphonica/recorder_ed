@@ -1,0 +1,157 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Aural Training - Cadences{% endblock %}
+
+{% block extra_head %}
+<script src="https://cdn.jsdelivr.net/npm/tone@14.8.49/build/Tone.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/vexflow/4.2.2/vexflow-min.js"></script>
+<style>
+    .aural-training-container { max-width: 960px; margin: 0 auto; }
+    .hidden { display: none !important; }
+    .level-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 8px; }
+    .level-btn { height: auto; min-height: 3.5rem; flex-direction: column; align-items: flex-start; text-align: left; padding-top: .5rem; padding-bottom: .5rem; }
+    .answer-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; }
+    .notation-box { background: #fff; color: #000; border-radius: 1rem; padding: 8px; overflow-x: auto; }
+    .notation-box svg { display: block; margin: 0 auto; }
+    .chord-playing { outline: 3px solid var(--color-primary); }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="section-private-teaching">
+<div class="container mx-auto px-4 py-8">
+    <div class="mb-6">
+        <div class="flex flex-wrap items-center justify-between gap-4">
+            <div>
+                <h1 class="text-4xl font-bold mb-2">Aural Training</h1>
+                <p class="text-base-content/70">Hear the last two chords of a phrase and name the cadence - helps prepare for ABRSM and Trinity aural and harmony work</p>
+            </div>
+            {% if user.profile.is_teacher %}
+            <a href="{% url 'private_teaching:teacher_dashboard' %}" class="btn btn-outline">
+                <i class="fas fa-arrow-left mr-2"></i>Back to Dashboard
+            </a>
+            {% else %}
+            <a href="{% url 'private_teaching:student_dashboard' %}" class="btn btn-outline">
+                <i class="fas fa-arrow-left mr-2"></i>Back to Dashboard
+            </a>
+            {% endif %}
+        </div>
+    </div>
+
+    {% include 'aural_training/_tabs.html' %}
+
+    <div class="aural-training-container">
+
+        {% if child_profiles %}
+        <div class="flex flex-wrap items-center gap-3 mb-4">
+            <label for="learner-select" class="font-semibold">Who is practising?</label>
+            <select id="learner-select" class="select select-bordered select-sm">
+                <option value="">Me</option>
+                {% for child in child_profiles %}
+                <option value="{{ child.id }}" {% if selected_child and selected_child.id == child.id %}selected{% endif %}>{{ child.first_name }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        {% endif %}
+
+        <!-- Levels -->
+        <div class="card card-section shadow-xl mb-6">
+            <div class="card-body">
+                <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+                    <h2 class="card-title text-2xl">Cadences</h2>
+                    <button type="button" class="btn btn-sm btn-outline btn-error" id="start-again" title="Clear your cadence levels and start again at level 1"><i class="fas fa-rotate-left mr-1"></i>Reset levels</button>
+                </div>
+                <div class="level-grid" id="level-list"></div>
+                <p class="text-sm opacity-70 mt-3">Score 8 out of 10 in a round to unlock the next level.</p>
+            </div>
+        </div>
+
+        <!-- Key and learning -->
+        <div class="card card-section shadow-xl mb-6">
+            <div class="card-body">
+                <div class="flex flex-wrap items-end gap-3 mb-3">
+                    <label class="form-control">
+                        <span class="label-text font-semibold mb-1">Key</span>
+                        <select id="key-select" class="select select-bordered"></select>
+                    </label>
+                    <button type="button" class="btn btn-outline" id="key-chord-btn"><i class="fas fa-volume-high mr-2"></i>Hear the key chord</button>
+                </div>
+
+                <details class="collapse collapse-arrow bg-base-200" id="learn-panel">
+                    <summary class="collapse-title font-semibold"><i class="fas fa-graduation-cap mr-2"></i>Learn the cadences</summary>
+                    <div class="collapse-content">
+                        <p class="text-sm opacity-70 mb-3">Press a cadence to hear it in your key.</p>
+                        <div class="grid gap-2" id="learn-list"></div>
+                    </div>
+                </details>
+            </div>
+        </div>
+
+        <!-- Round -->
+        <div class="card card-section shadow-xl mb-6">
+            <div class="card-body">
+                <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+                    <h3 class="card-title text-xl" id="round-title">Level 1</h3>
+                    <div class="flex gap-2">
+                        <span class="badge badge-lg badge-outline hidden" id="question-count">Question 1 of 10</span>
+                        <span class="badge badge-lg badge-primary hidden" id="round-score">Round: 0/0</span>
+                    </div>
+                </div>
+                <p class="text-base-content/70 mb-4" id="round-intro">Listen to the chords and choose the cadence you hear at the end.</p>
+
+                <div class="flex flex-wrap justify-center gap-3 mb-4 p-4 bg-primary/10 rounded-box">
+                    <button type="button" class="btn btn-primary btn-lg" id="start-round-btn"><i class="fas fa-play mr-2"></i>Start a round</button>
+                    <button type="button" class="btn btn-primary btn-lg hidden" id="play-btn"><i class="fas fa-rotate-right mr-2"></i>Hear it again</button>
+                </div>
+
+                <div class="answer-grid mb-4 hidden" id="answer-buttons"></div>
+
+                <div id="feedback" class="alert mb-4 hidden" aria-live="polite"></div>
+
+                <div id="notation-section" class="mb-4 hidden">
+                    <div class="notation-box" id="notation-output"></div>
+                    <p class="text-sm opacity-70 mt-2 text-center" id="notation-caption"></p>
+                </div>
+
+                <div class="flex flex-wrap gap-2 mb-2 hidden" id="compare-buttons">
+                    <button type="button" class="btn btn-outline btn-sm" id="hear-answer"><i class="fas fa-volume-high mr-1"></i>Hear the answer</button>
+                    <button type="button" class="btn btn-outline btn-sm hidden" id="hear-chosen"><i class="fas fa-volume-high mr-1"></i>Hear what you chose</button>
+                </div>
+
+                <div id="round-result" class="alert mb-2 hidden" aria-live="polite"></div>
+
+                <div class="flex flex-wrap gap-2">
+                    <button type="button" class="btn btn-primary hidden" id="next-btn">Next question <i class="fas fa-arrow-right ml-2"></i></button>
+                    <button type="button" class="btn btn-primary hidden" id="next-level-btn">Go to the next level <i class="fas fa-arrow-right ml-2"></i></button>
+                </div>
+            </div>
+        </div>
+
+        <div class="alert">
+            <i class="fas fa-gauge"></i>
+            <span>Chords play at your speed from <a class="link link-primary" href="{% url 'aural_training:scale_training' %}{{ child_query }}">Sing the Scale</a> (Slow, Steady or Quick).</span>
+        </div>
+    </div>
+</div>
+</div>
+
+<dialog id="start-again-dialog" class="modal">
+    <div class="modal-box">
+        <h3 class="font-bold text-lg">Reset your cadence levels?</h3>
+        <p class="py-3">Your cadence levels will be cleared and you'll start again at level 1. Sing the Scale and Intervals aren't affected.</p>
+        <p class="text-error text-sm hidden" id="start-again-error">Sorry, that didn't work. Please try again.</p>
+        <div class="modal-action">
+            <form method="dialog"><button class="btn btn-ghost">Cancel</button></form>
+            <button type="button" class="btn btn-error" id="start-again-confirm">Reset levels</button>
+        </div>
+    </div>
+    <form method="dialog" class="modal-backdrop"><button>close</button></form>
+</dialog>
+
+{{ trainer_config|json_script:"cadence-config" }}
+<script src="{% static 'js/aural/aural-core.js' %}"></script>
+<script src="{% static 'js/aural/audio-engine.js' %}"></script>
+<script src="{% static 'js/aural/cadence-core.js' %}"></script>
+<script src="{% static 'js/aural/cadence-trainer.js' %}"></script>
+{% endblock %}

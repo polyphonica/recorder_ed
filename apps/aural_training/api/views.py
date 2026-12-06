@@ -265,15 +265,21 @@ class VoiceSettingsAPIView(APIView):
 
 
 class ScaleProgressAPIView(APIView):
-    """GET: progress on each scale-singing skill."""
+    """GET: progress on each scale-singing (or cadence) skill."""
     permission_classes = [IsAuthenticated]
+    prefix = 'scale.'
 
     def get(self, request):
         child = get_child_profile(request, request.query_params.get('child_profile'))
         records = SkillProgress.objects.filter(
-            student=request.user, child_profile=child, skill__startswith='scale.',
+            student=request.user, child_profile=child, skill__startswith=self.prefix,
         )
         return Response({'skills': SkillProgressSerializer(records, many=True).data})
+
+
+class CadenceProgressAPIView(ScaleProgressAPIView):
+    """GET: progress on each cadence level."""
+    prefix = 'cadence.'
 
 
 class SkillAttemptAPIView(APIView):
@@ -306,6 +312,7 @@ class ResetProgressAPIView(APIView):
       scope 'intervals': clear interval scores and unlocked levels (back to level 1).
       scope 'scale': clear Sing the Scale scores; with include_voice, also the
       voice and key so the student chooses them again.
+      scope 'cadences': clear cadence levels (back to level 1).
     Session history is kept.
     """
     permission_classes = [IsAuthenticated]
@@ -321,6 +328,12 @@ class ResetProgressAPIView(APIView):
             ).delete()
             if request.data.get('include_voice'):
                 VoiceSettings.objects.filter(student=request.user, child_profile=child).delete()
+        elif scope == 'cadences':
+            SkillProgress.objects.filter(
+                student=request.user, child_profile=child, skill__startswith='cadence.',
+            ).delete()
         else:
-            return Response({'error': "scope must be 'intervals' or 'scale'"}, status=status.HTTP_400_BAD_REQUEST)
+            return Response(
+                {'error': "scope must be 'intervals', 'scale' or 'cadences'"}, status=status.HTTP_400_BAD_REQUEST,
+            )
         return Response({'reset': scope})
