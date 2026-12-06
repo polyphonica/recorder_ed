@@ -132,6 +132,11 @@
             <div class="flex flex-wrap items-center gap-2 mb-4">
                 <span class="badge badge-lg badge-primary gap-2 py-4" id="voice-chip"><i class="fas fa-music"></i><span id="voice-chip-text">Your key</span></span>
                 <button type="button" class="btn btn-sm btn-ghost" id="voice-change">Change</button>
+                <div class="join" role="group" aria-label="Playing speed" id="speed-buttons">
+                    <button type="button" class="btn btn-sm join-item" data-speed="slow" title="1.2 seconds per note"><i class="fas fa-shoe-prints mr-1"></i>Slow</button>
+                    <button type="button" class="btn btn-sm join-item" data-speed="steady" title="0.9 seconds per note">Steady</button>
+                    <button type="button" class="btn btn-sm join-item" data-speed="quick" title="0.6 seconds per note"><i class="fas fa-forward mr-1"></i>Quick</button>
+                </div>
                 <span class="flex-1"></span>
                 <span class="text-sm opacity-70 hidden" id="mic-on-label"><i class="fas fa-microphone text-success mr-1"></i>Listening</span>
             </div>

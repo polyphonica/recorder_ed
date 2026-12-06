@@ -225,6 +225,7 @@ def voice_settings_payload(settings_obj, child_profile):
             'voice_type': settings_obj.voice_type,
             'tonic_midi': settings_obj.tonic_midi,
             'five_note_mode': settings_obj.five_note_mode,
+            'playback_speed': settings_obj.playback_speed,
         }
     suggested = suggest_voice_type(child_profile)
     return {
@@ -232,6 +233,7 @@ def voice_settings_payload(settings_obj, child_profile):
         'voice_type': suggested,
         'tonic_midi': DEFAULT_TONIC_MIDI[suggested or 'child'],
         'five_note_mode': False,
+        'playback_speed': 'steady',
     }
 
 

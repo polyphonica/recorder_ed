@@ -59,6 +59,18 @@ class VoiceSettingsAPITests(TestCase):
         self.assertTrue(settings.five_note_mode)
         self.assertEqual(VoiceSettings.objects.count(), 1)
 
+    def test_playback_speed_saved_and_kept_when_left_out(self):
+        self.assertEqual(self.client.get(self.url).json()['playback_speed'], 'steady')
+        self.client.put(self.url, {'voice_type': 'child', 'tonic_midi': 60, 'playback_speed': 'slow'}, content_type='application/json')
+        self.client.put(self.url, {'voice_type': 'child', 'tonic_midi': 62}, content_type='application/json')
+        data = self.client.get(self.url).json()
+        self.assertEqual(data['playback_speed'], 'slow')
+        self.assertEqual(data['tonic_midi'], 62)
+
+    def test_unknown_speed_rejected(self):
+        res = self.client.put(self.url, {'voice_type': 'child', 'tonic_midi': 60, 'playback_speed': 'turbo'}, content_type='application/json')
+        self.assertEqual(res.status_code, 400)
+
     def test_out_of_range_key_rejected(self):
         res = self.client.put(self.url, {'voice_type': 'child', 'tonic_midi': 90}, content_type='application/json')
         self.assertEqual(res.status_code, 400)

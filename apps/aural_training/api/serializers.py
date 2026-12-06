@@ -1,7 +1,7 @@
 from rest_framework import serializers
 from apps.aural_training.models import (
     StudentIntervalProgress, AuralTrainingSession, SkillProgress,
-    VOICE_TYPE_CHOICES, SKILL_CHOICES, MIN_TONIC_MIDI, MAX_TONIC_MIDI,
+    VOICE_TYPE_CHOICES, SKILL_CHOICES, PLAYBACK_SPEED_CHOICES, MIN_TONIC_MIDI, MAX_TONIC_MIDI,
 )
 
 
@@ -56,6 +56,8 @@ class VoiceSettingsSerializer(serializers.Serializer):
     voice_type = serializers.ChoiceField(choices=VOICE_TYPE_CHOICES)
     tonic_midi = serializers.IntegerField(min_value=MIN_TONIC_MIDI, max_value=MAX_TONIC_MIDI)
     five_note_mode = serializers.BooleanField(required=False, default=False)
+    # Left out of a save, the stored speed is kept.
+    playback_speed = serializers.ChoiceField(choices=PLAYBACK_SPEED_CHOICES, required=False)
 
 
 class SkillProgressSerializer(serializers.ModelSerializer):

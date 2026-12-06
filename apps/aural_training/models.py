@@ -266,6 +266,12 @@ DEFAULT_TONIC_MIDI = {
     'changing': 43,  # G2
 }
 
+PLAYBACK_SPEED_CHOICES = [
+    ('slow', 'Slow'),
+    ('steady', 'Steady'),
+    ('quick', 'Quick'),
+]
+
 # Lowest and highest doh a student can choose (G2 to G4).
 MIN_TONIC_MIDI = 43
 MAX_TONIC_MIDI = 67
@@ -294,6 +300,10 @@ class VoiceSettings(models.Model):
     five_note_mode = models.BooleanField(
         default=False,
         help_text="Sing only doh to soh (for narrow or changing voices)",
+    )
+    playback_speed = models.CharField(
+        max_length=10, choices=PLAYBACK_SPEED_CHOICES, default='steady',
+        help_text="How fast the app plays the scale",
     )
     updated_at = models.DateTimeField(auto_now=True)
 

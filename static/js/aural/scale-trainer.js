@@ -17,6 +17,7 @@
     const SING_TIMEOUT_MS = 10000;   // give up on a scale if nothing new is sung for this long
     const JUMP_TIMEOUT_MS = 15000;
     const PROMPT_IGNORE_MS = 400;    // ignore the mic briefly after the piano stops
+    const SPEED_SECONDS = { slow: 1.2, steady: 0.9, quick: 0.6 };   // per note
 
     const state = {
         voice: Object.assign({}, cfg.voice),
@@ -55,6 +56,34 @@
     }
 
     // ------------------------------------------------------------------ Scale helpers
+
+    // Seconds per note when the app plays the scale.
+    function noteGap() {
+        return SPEED_SECONDS[state.voice.playback_speed] || SPEED_SECONDS.steady;
+    }
+
+    function renderSpeed() {
+        const speed = state.voice.playback_speed || 'steady';
+        document.querySelectorAll('#speed-buttons .btn').forEach(b => {
+            const on = b.dataset.speed === speed;
+            b.classList.toggle('btn-primary', on);
+            b.setAttribute('aria-pressed', on ? 'true' : 'false');
+        });
+    }
+
+    async function setSpeed(speed) {
+        state.voice.playback_speed = speed;
+        renderSpeed();
+        try {
+            const v = state.voice;
+            await api('voice/', 'PUT', {
+                voice_type: v.voice_type, tonic_midi: v.tonic_midi,
+                five_note_mode: v.five_note_mode, playback_speed: speed,
+            });
+        } catch (e) {
+            console.error(e);
+        }
+    }
 
     function scaleNotes(voice = state.voice) {
         return Core.scaleMidis(voice.tonic_midi, voice.five_note_mode);
@@ -126,6 +155,7 @@
             const v = state.draftVoice;
             state.voice = await api('voice/', 'PUT', {
                 voice_type: v.voice_type, tonic_midi: v.tonic_midi, five_note_mode: v.five_note_mode,
+                playback_speed: v.playback_speed || 'steady',
             });
             showTrainer();
         } catch (e) {
@@ -174,6 +204,7 @@
         const d = keyDescription(state.voice);
         $('voice-chip-text').textContent = 'Your key: ' + d.name + ' (' + d.range + ')';
         drawLadder();
+        renderSpeed();
         renderStages();
         renderMicPanel();
         if (!state.run) selectStage(firstUnpassedStage(), false);
@@ -448,7 +479,7 @@
         const sequence = notes.concat(notes.slice(0, -1).reverse());
         const rungIndex = sequence.map((m) => notes.indexOf(m));
         let lit = null;
-        await Audio.playSequence(sequence, 0.7, (i) => {
+        await Audio.playSequence(sequence, noteGap(), (i) => {
             if (lit !== null) markRung(lit, 'playing', false);
             lit = rungIndex[i];
             markRung(lit, 'playing', true);
@@ -525,7 +556,7 @@
             $('stage-stop').onclick = async () => {
                 showButtons([]);
                 setTuning({ dir: 0, text: 'Listen to the scale - did yours sound the same?' });
-                await Audio.playSequence(targets, 0.6, (i) => {
+                await Audio.playSequence(targets, noteGap(), (i) => {
                     order.forEach(r => markRung(r, 'playing', false));
                     markRung(order[i], 'playing', true);
                 });
@@ -602,7 +633,7 @@
                 await wait(1200);
             } else {
                 setTuning({ dir: 0, text: 'This is ' + name + ' - listen.' });
-                await Audio.playSequence(notes.slice(0, degree + 1), 0.4);
+                await Audio.playSequence(notes.slice(0, degree + 1), noteGap());
                 await wait(800);
             }
         }
@@ -668,6 +699,7 @@
     $('key-save').addEventListener('click', saveVoice);
     $('key-find').addEventListener('click', findKeyWithMic);
     $('voice-change').addEventListener('click', showSetup);
+    document.querySelectorAll('#speed-buttons .btn').forEach(b => b.addEventListener('click', () => setSpeed(b.dataset.speed)));
     $('mic-on').addEventListener('click', ensureMic);
     $('mic-retry').addEventListener('click', () => { state.mic = 'off'; ensureMic(); });
     document.querySelectorAll('.stage-btn').forEach(b => b.addEventListener('click', () => {
