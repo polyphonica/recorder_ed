@@ -106,6 +106,7 @@ class Command(BaseCommand):
         self.workshop(teacher, pupil, parent, child, today)
         self.course(teacher, pupil)
         self.memory_trainer(teacher, pupil)
+        self.aural(pupil)
 
     # ------------------------------------------------------------------
     def lessons(self, teacher, student, child, subject, today):
@@ -256,3 +257,27 @@ class Command(BaseCommand):
             part.save()
         MemoryAssignment.objects.create(piece=piece, teacher=teacher, student=pupil, stage=4,
                                         notes='Start with the B section this week.')
+
+    def aural(self, pupil):
+        """Some progress in each part of the aural trainer, for the teacher's progress page."""
+        from datetime import timedelta
+        from apps.aural_training.models import (
+            AuralTrainingSession, SkillProgress, StudentIntervalProgress, VoiceSettings,
+        )
+        now = timezone.now()
+        VoiceSettings.objects.create(student=pupil, voice_type='higher', tonic_midi=62)
+        for skill, best, max_score, passed, tries in (
+            ('scale.listen', 1, 1, True, 1), ('scale.up', 7, 8, True, 3), ('scale.down', 5, 8, False, 2),
+            ('cadence.level1', 9, 10, True, 2), ('cadence.level2', 6, 10, False, 1),
+        ):
+            SkillProgress.objects.create(student=pupil, skill=skill, best_score=best, last_score=best,
+                                         max_score=max_score, passed=passed, attempts=tries,
+                                         last_practised_at=now - timedelta(days=1))
+        for interval, attempts, correct in (('P5', 14, 13), ('P8', 12, 12), ('P4', 9, 7), ('M3', 3, 2)):
+            StudentIntervalProgress.objects.create(student=pupil, interval=interval, attempts=attempts,
+                                                   correct=correct, unlocked=True)
+        for days, asked, right in ((3, 20, 17), (1, 18, 17)):
+            session = AuralTrainingSession.objects.create(student=pupil, mode='training', questions_attempted=asked,
+                                                          questions_correct=right, highest_streak=8, current_level=2)
+            AuralTrainingSession.objects.filter(pk=session.pk).update(
+                started_at=now - timedelta(days=days), ended_at=now - timedelta(days=days) + timedelta(minutes=12))

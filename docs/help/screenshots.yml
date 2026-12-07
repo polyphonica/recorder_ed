@@ -224,3 +224,42 @@ shots:
   - id: teacher-tasks
     role: teacher
     url: /tasks/
+
+  # Aural training (pupil has a voice and some progress from seed_help_demo; the parent has none)
+  - id: pupil-aural-find-your-voice
+    role: parent
+    url: /aural-training/scale/
+    steps:
+      - wait: 1500
+
+  - id: pupil-aural-sing-the-scale
+    role: pupil
+    url: /aural-training/scale/
+    steps:
+      - wait: 1500
+
+  - id: pupil-aural-intervals-answer
+    role: pupil
+    url: /aural-training/
+    crop: '#training-section'
+    steps:
+      - wait: 2000
+      - click: '#play-btn'
+      - wait: 2800
+      - click: '#answer-buttons button >> nth=0'
+      - wait: 800
+
+  - id: pupil-aural-cadences-answer
+    role: pupil
+    url: /aural-training/cadences/
+    steps:
+      - wait: 2000
+      - click: 'button:has-text("Start a round")'
+      - wait: 6000
+      - click: '#answer-buttons button >> nth=0'
+      - wait: 1500
+
+  - id: teacher-aural-progress
+    role: teacher
+    url: /private-teaching/teacher/students/{demo_pupil}/progress/?filter=aural
+    full_page: true

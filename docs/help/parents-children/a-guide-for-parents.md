@@ -4,7 +4,7 @@ summary: How lessons, workshops, courses, practice and emails work when you look
 order: 0
 promoted: true
 related: [add-and-manage-children, practise-for-your-child, booking-workshops-for-children]
-last_reviewed: 2026-12-04
+last_reviewed: 2026-12-07
 ---
 
 Children under 18 don't have their own RECORDER-ED accounts. Everything is done from your account as a parent or guardian, and you choose which child each booking is for. Add your children first: see [Add and manage your children](article:add-and-manage-children).
@@ -22,7 +22,7 @@ You pay for everything from your account. Lists such as **My Lessons**, **My Wor
 
 ## Practice and homework
 
-Your child's practice log, Memory Trainer pieces, assignments and quizzes are all on your account too. Sit with your child while they practise and log it for them: see [Practise for your child](article:practise-for-your-child). Where a page has a **Child** filter, choose a child to see only theirs.
+Your child's practice log, Memory Trainer pieces, assignments and quizzes are all on your account too. Sit with your child while they practise and log it for them: see [Practise for your child](article:practise-for-your-child). Where a page has a **Child** filter, choose a child to see only theirs. In [Aural training](article:aural-training), choose your child under **Who is practising?**: each child keeps their own voice, levels and scores.
 
 ## Emails
 

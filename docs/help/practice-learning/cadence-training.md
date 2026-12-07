@@ -1,0 +1,48 @@
+---
+title: Recognise cadences
+summary: Tell perfect, plagal, imperfect and interrupted cadences apart by ear, in 8 levels across major and minor keys.
+order: 11
+related: [interval-training, aural-training, exams-and-registrations]
+last_reviewed: 2026-12-07
+---
+
+A cadence is the pair of chords at the end of a phrase. It tells you whether the music sounds finished or not, a bit like a full stop or a comma. Recognising cadences is part of many graded aural tests. Open **Aural Training**, then the **Cadences** tab. Parents: choose your child under **Who is practising?** first.
+
+## The four cadences
+
+| Cadence | Chords | What it sounds like |
+|---|---|---|
+| **Perfect** | V – I | Finished, like a full stop |
+| **Plagal** | IV – I | Finished and gentle: the "Amen" at the end of a hymn |
+| **Imperfect** | ends on V | Unfinished, like a comma or a question |
+| **Interrupted** | V – vi | A surprise: you expect the home chord but hear another |
+
+Select **Learn the cadences**, then a cadence, to hear it in the current key.
+
+## The levels
+
+| Level | You choose between |
+|---|---|
+| 1 | Perfect and imperfect |
+| 2 | Adds plagal |
+| 3 | Adds interrupted |
+| 4 | All four, at the end of a short phrase |
+| 5–8 | The same four steps again, in minor keys |
+
+A round is 10 questions. Score 8 out of 10 to unlock the next level.
+
+## Answer a round
+
+1. Choose a **Key**, or **Surprise me** for a different key each question. You hear the key chord first; **Hear the key chord** plays it again.
+2. Select **Start a round**.
+3. Listen to the chords, then choose the cadence you hear at the end. **Hear it again** replays them.
+4. RECORDER-ED tells you if you were right and names the cadence and chords. The chords are written on a stave, with the cadence highlighted and the chord numbers underneath. **Hear the answer** and **Hear what you chose** let you compare.
+5. Select **Next question**. At the end of a passed round, **Go to the next level**.
+
+![An answered cadence question, with the chords written out](shot:pupil-aural-cadences-answer)
+
+The chords play at the speed you chose in Sing the Scale (**Slow**, **Steady** or **Quick**).
+
+## Starting again
+
+**Reset levels** clears your cadence levels and takes you back to level 1. Sing the Scale and Intervals aren't affected, and parents reset only the child who is chosen.

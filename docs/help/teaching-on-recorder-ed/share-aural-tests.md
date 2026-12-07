@@ -1,9 +1,9 @@
 ---
 title: Share aural tests and follow aural training
-summary: Upload exam-style aural tests for your pupils, and see how they're getting on with interval training.
+summary: Upload exam-style aural tests for your pupils, and see their progress in Sing the Scale, Intervals and Cadences.
 order: 14
-related: [aural-training, register-pupils-for-exams]
-last_reviewed: 2026-12-04
+related: [aural-training, sing-the-scale, register-pupils-for-exams]
+last_reviewed: 2026-12-07
 ---
 
 ## Upload aural tests
@@ -14,8 +14,18 @@ last_reviewed: 2026-12-04
 
 **Display Order** controls the order of sets and tests: lower numbers first.
 
-## Interval training progress
+## See your pupils' aural training
 
-Pupils can also work through interval training on their own. To see how a pupil is doing, open **My Students**, select **View Progress**, and look at **Aural Training Progress**: attempts, accuracy, and which intervals they've unlocked and mastered.
+Pupils work through **Sing the Scale**, **Intervals** and **Cadences** on their own (see [Aural training](article:aural-training)). To see how a pupil is getting on, open **My Students**, select **View Progress**, then the **Aural Training** tab. Its badge counts the steps and levels they've passed.
+
+For each pupil you see:
+
+- **Sing the Scale**: their voice and key (for example "Higher voice, doh = D"), and each of the four steps: passed or not, best score, tries and when last practised.
+- **Intervals**: their level out of 8, intervals unlocked and mastered, overall accuracy, and recent sessions.
+- **Cadences**: levels 1 to 8: passed or not, best round out of 10, rounds tried and when last practised.
+
+![A pupil's aural training progress, as their teacher sees it](shot:teacher-aural-progress)
+
+If you teach a parent's children, each child has their own section, and you only see the children you teach. Nothing is recorded when pupils sing: you see scores, not audio.
 
 **Music Glossary**, under **Resources**, is a reference you can point pupils to.

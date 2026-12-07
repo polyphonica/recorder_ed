@@ -1,12 +1,12 @@
 ---
 title: Sound not playing, or the microphone not working
-summary: Fix silent play-alongs and Memory Trainer, and microphone problems when recording.
+summary: Fix silent play-alongs, Memory Trainer and aural training, and microphone problems when recording or singing.
 order: 1
-related: [record-a-practice-clip, memory-trainer-getting-started, supported-browsers-and-devices]
-last_reviewed: 2026-12-04
+related: [record-a-practice-clip, sing-the-scale, memory-trainer-getting-started, supported-browsers-and-devices]
+last_reviewed: 2026-12-07
 ---
 
-## No sound from play-alongs or the Memory Trainer
+## No sound from play-alongs, the Memory Trainer or aural training
 
 Work through these in order:
 
@@ -19,7 +19,7 @@ Work through these in order:
 
 ## The microphone doesn't work
 
-When you first record, your browser asks to use the microphone: choose **Allow**.
+When you first record a clip, or sing in [Sing the Scale](article:sing-the-scale), your browser asks to use the microphone: choose **Allow**.
 
 If you see **The microphone is blocked**, you (or the browser) said no earlier. Allow it again, then reload the page:
 
@@ -38,6 +38,12 @@ On a Mac or Windows computer, the system itself may also block the browser: chec
 - Close other apps that might be using the microphone, such as a video call.
 - If you're using headphones with a microphone, check it's not muted, or unplug them to use the built-in one.
 - Play a little closer to the device, and not straight into the microphone.
+
+### Sing the Scale doesn't hear you
+
+- Sing a little louder and hold each note, about an arm's length from the device.
+- Background noise, such as a television or other people talking, can confuse it. Find a quieter room.
+- If it still won't work, you can practise without the microphone and mark yourself: see [Sing the Scale](article:sing-the-scale#marking-yourself).
 
 ### Recording isn't supported
 
