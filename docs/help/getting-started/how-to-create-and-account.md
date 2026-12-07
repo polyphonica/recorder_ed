@@ -9,8 +9,6 @@ last_reviewed: 2026-12-04
 
 You need an account to book lessons, workshops and courses. It takes a couple of minutes.
 
-<div class="help-video"><iframe src="https://www.youtube.com/embed/wa0yskuOW6s" title="Creating an account on RECORDER-ED" allow="encrypted-media" allowfullscreen></iframe></div>
-
 ## Sign up
 
 1. Select **Sign Up** at the top right of any page.

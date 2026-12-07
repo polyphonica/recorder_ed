@@ -8,8 +8,6 @@ last_reviewed: 2026-12-04
 
 The first time you sign in, RECORDER-ED asks you to complete your profile before anything else. You can change it at any time afterwards.
 
-<div class="help-video"><iframe src="https://www.youtube.com/embed/hV0zN0lfCaM" title="Completing your profile on RECORDER-ED" allow="encrypted-media" allowfullscreen></iframe></div>
-
 ## Fill in your profile
 
 1. Check your **First Name** and **Last Name**: these are required, and teachers see them.
