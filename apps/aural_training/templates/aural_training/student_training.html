@@ -828,6 +828,8 @@
         btn.disabled = false;
     }
 
+    const aOrAn = (name) => /^[AEIOU]/i.test(name) ? 'an' : 'a';
+
     async function checkAnswer(selectedInterval) {
         if (hasAnswered) return;
         hasAnswered = true; sessionTotal++;
@@ -842,7 +844,7 @@
             sessionCorrect++; currentStreak++; consecutiveCorrect++;
             intervalProgress[currentInterval.interval].correct++;
             feedbackEl.className = 'alert alert-success mb-4';
-            let html = `<i class="fas fa-check-circle"></i><div><strong>Correct!</strong> That was a <strong>${correctInfo.name}</strong>. ${IntervalCore.explain(currentInterval)}`;
+            let html = `<i class="fas fa-check-circle"></i><div><strong>Correct!</strong> That was ${aOrAn(correctInfo.name)} <strong>${correctInfo.name}</strong>. ${IntervalCore.explain(currentInterval)}`;
             if (currentStreak >= 3) {
                 html += ` <span class="badge badge-warning">Streak: ${currentStreak}</span>`;
                 document.getElementById('streak').classList.add('streak-bonus');
@@ -866,7 +868,7 @@
         } else {
             currentStreak = 0; consecutiveCorrect = 0;
             feedbackEl.className = 'alert alert-error mb-4';
-            feedbackEl.innerHTML = `<i class="fas fa-times-circle"></i><div><strong>Not quite.</strong> That was a <strong>${correctInfo.name}</strong>, not ${selectedInfo.name}. ${IntervalCore.explain(currentInterval)}<br><span class="text-sm">${correctInfo.name}: ${correctInfo.semitones} semitones | ${selectedInfo.name}: ${selectedInfo.semitones} semitones</span></div>`;
+            feedbackEl.innerHTML = `<i class="fas fa-times-circle"></i><div><strong>Not quite.</strong> That was ${aOrAn(correctInfo.name)} <strong>${correctInfo.name}</strong>, not ${aOrAn(selectedInfo.name)} ${selectedInfo.name}. ${IntervalCore.explain(currentInterval)}<br><span class="text-sm">${correctInfo.name}: ${correctInfo.semitones} semitones | ${selectedInfo.name}: ${selectedInfo.semitones} semitones</span></div>`;
         }
 
         feedbackEl.classList.remove('hidden');
