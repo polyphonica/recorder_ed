@@ -37,7 +37,7 @@ class LoadProgressAPIView(APIView):
     permission_classes = [IsAuthenticated]
 
     def get(self, request):
-        child_profile_id = request.query_params.get('child_profile')
+        child = get_child_profile(request, request.query_params.get('child_profile'))
 
         # Get or create progress records for all intervals
         progress_records = []
@@ -46,7 +46,7 @@ class LoadProgressAPIView(APIView):
         for interval_code, interval_name in StudentIntervalProgress.INTERVAL_CHOICES:
             progress, created = StudentIntervalProgress.objects.get_or_create(
                 student=request.user,
-                child_profile_id=child_profile_id if child_profile_id else None,
+                child_profile=child,
                 interval=interval_code,
                 defaults={'unlocked': interval_code in default_unlocked}
             )
@@ -91,11 +91,11 @@ class StartSessionAPIView(APIView):
 
     def post(self, request):
         mode = request.data.get('mode', 'training')
-        child_profile_id = request.data.get('child_profile')
+        child = get_child_profile(request, request.data.get('child_profile'))
 
         session = AuralTrainingSession.objects.create(
             student=request.user,
-            child_profile_id=child_profile_id if child_profile_id else None,
+            child_profile=child,
             mode=mode
         )
 
@@ -158,13 +158,13 @@ class UnlockIntervalsAPIView(APIView):
         serializer.is_valid(raise_exception=True)
         data = serializer.validated_data
 
-        child_profile_id = request.data.get('child_profile')
+        child = get_child_profile(request, request.data.get('child_profile'))
 
         unlocked_progress = []
         for interval in data['intervals']:
             progress, _ = StudentIntervalProgress.objects.get_or_create(
                 student=request.user,
-                child_profile_id=child_profile_id if child_profile_id else None,
+                child_profile=child,
                 interval=interval
             )
             progress.unlocked = True

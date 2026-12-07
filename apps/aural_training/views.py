@@ -96,14 +96,17 @@ class StudentProgressView(LoginRequiredMixin, TemplateView):
         context = super().get_context_data(**kwargs)
         from .models import StudentIntervalProgress, AuralTrainingSession
 
-        # Get progress data
+        context.update(learner_context(self.request))
+        child = context['selected_child']
+
+        # Get progress data (the student themselves, or the chosen child)
         context['interval_progress'] = StudentIntervalProgress.objects.filter(
-            student=self.request.user
+            student=self.request.user, child_profile=child,
         ).order_by('interval')
 
         # Get recent sessions
         context['recent_sessions'] = AuralTrainingSession.objects.filter(
-            student=self.request.user
+            student=self.request.user, child_profile=child,
         ).order_by('-started_at')[:10]
 
         return context
@@ -169,6 +172,8 @@ class AuralTestsView(LoginRequiredMixin, TemplateView):
 
         context['test_sets'] = test_sets
         context['is_teacher'] = is_teacher
+        # Keeps the chosen child when moving back to the other tabs.
+        context.update(learner_context(self.request))
         context['active_tab'] = 'tests'
         return context
 

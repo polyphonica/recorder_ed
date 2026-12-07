@@ -103,6 +103,18 @@
     </div>
 
     <div class="aural-training-container">
+        {% if child_profiles %}
+        <div class="flex flex-wrap items-center gap-3 mb-4">
+            <label for="learner-select" class="font-semibold">Who is practising?</label>
+            <select id="learner-select" class="select select-bordered select-sm">
+                <option value="">Me</option>
+                {% for child in child_profiles %}
+                <option value="{{ child.id }}" {% if selected_child and selected_child.id == child.id %}selected{% endif %}>{{ child.first_name }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        {% endif %}
+
         <!-- Mode Selection Card -->
         <div class="card card-section shadow-xl mb-6">
             <div class="card-body">
@@ -327,6 +339,10 @@
         csrfToken: '{{ csrf_token }}',
     };
 
+    // The child who is practising (guardians), or null for the student themselves.
+    // Every request carries it, so each child keeps their own interval progress.
+    const CHILD_PROFILE = {% if selected_child %}'{{ selected_child.id }}'{% else %}null{% endif %};
+
     // Current session ID
     let currentSessionId = null;
 
@@ -339,10 +355,13 @@
                 'X-CSRFToken': API_CONFIG.csrfToken,
             },
         };
+        let url = API_CONFIG.baseUrl + endpoint;
         if (data) {
-            options.body = JSON.stringify(data);
+            options.body = JSON.stringify({ ...data, child_profile: CHILD_PROFILE });
+        } else if (CHILD_PROFILE) {
+            url += (url.includes('?') ? '&' : '?') + 'child_profile=' + encodeURIComponent(CHILD_PROFILE);
         }
-        const response = await fetch(API_CONFIG.baseUrl + endpoint, options);
+        const response = await fetch(url, options);
         return response.json();
     }
 
@@ -482,6 +501,8 @@
         }
     }
 
+    // Write the interval on a stave in the student's own key: the notes they heard,
+    // starting on their doh, in bass clef for low voices.
     function showNotation(container, intervalKey, direction) {
         container.innerHTML = '';
         const div = document.createElement('div');
@@ -490,40 +511,34 @@
 
         const VF = Vex.Flow;
         const renderer = new VF.Renderer(div, VF.Renderer.Backends.SVG);
-        renderer.resize(280, 150);
+        renderer.resize(280, 160);
         const context = renderer.getContext();
         context.setFont('Arial', 10);
 
+        const clef = AuralCore.clefForTonic(VOICE_TONIC);
         const stave = new VF.Stave(10, 30, 260);
-        stave.addClef('treble');
+        stave.addClef(clef);
         stave.setContext(context).draw();
 
-        const rootMidi = 60;
-        const semitones = intervals[intervalKey].semitones;
+        const { low, high } = AuralCore.spellInterval(VOICE_TONIC, intervalKey);
+        const [first, second] = direction === 'descending' ? [high, low] : [low, high];
 
-        const noteMap = { 0: 'c/4', 1: 'd/4', 2: 'd/4', 3: 'e/4', 4: 'e/4', 5: 'f/4', 6: 'f#/4', 7: 'g/4', 8: 'a/4', 9: 'a/4', 10: 'b/4', 11: 'b/4', 12: 'c/5', 13: 'd/5', 14: 'd/5', 15: 'e/5', 16: 'e/5', 17: 'f/5', 18: 'f#/5', 19: 'g/5' };
-        const accidentalMap = { 1: 'b', 3: 'b', 6: '#', 8: 'b', 10: 'b', 13: 'b', 15: 'b', 18: '#' };
-
-        const lowKey = noteMap[0] || 'c/4';
-        const highKey = noteMap[semitones] || 'c/5';
-
-        let note1Key, note2Key, note1Semi, note2Semi;
-        if (direction === 'ascending') {
-            note1Key = lowKey; note2Key = highKey; note1Semi = 0; note2Semi = semitones;
-        } else {
-            note1Key = highKey; note2Key = lowKey; note1Semi = semitones; note2Semi = 0;
-        }
-
-        const note1 = new VF.StaveNote({ keys: [note1Key], duration: 'h' });
-        const note2 = new VF.StaveNote({ keys: [note2Key], duration: 'h' });
-
-        if (accidentalMap[note1Semi]) note1.addAccidental(0, new VF.Accidental(accidentalMap[note1Semi]));
-        if (accidentalMap[note2Semi]) note2.addAccidental(0, new VF.Accidental(accidentalMap[note2Semi]));
+        const makeNote = (pitch) => {
+            const note = new VF.StaveNote({ keys: [pitch.vex], duration: 'h', clef });
+            if (pitch.accidental) note.addAccidental(0, new VF.Accidental(pitch.accidental));
+            return note;
+        };
+        const notes = [makeNote(first), makeNote(second)];
 
         const voice = new VF.Voice({ num_beats: 4, beat_value: 4 });
-        voice.addTickables([note1, note2]);
+        voice.addTickables(notes);
         new VF.Formatter().joinVoices([voice]).format([voice], 200);
         voice.draw(context, stave);
+
+        const caption = document.createElement('p');
+        caption.className = 'text-sm text-base-content/70 mt-1';
+        caption.textContent = first.name + ' to ' + second.name + ' (' + AuralCore.keyName(VOICE_TONIC) + ', starting on your doh)';
+        container.appendChild(caption);
     }
 
     function switchMode(mode) {
@@ -645,7 +660,7 @@
             const res = await fetch(API_CONFIG.baseUrl + 'progress/reset/', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json', 'X-CSRFToken': API_CONFIG.csrfToken },
-                body: JSON.stringify({ scope: 'intervals' }),
+                body: JSON.stringify({ scope: 'intervals', child_profile: CHILD_PROFILE }),
             });
             if (!res.ok) throw new Error('Reset failed: ' + res.status);
         } catch (error) {
@@ -895,6 +910,14 @@
 
     document.getElementById('reset-all-btn').addEventListener('click', resetAllProgress);
     document.getElementById('reset-all-confirm').addEventListener('click', confirmResetAll);
+
+    const learnerSelect = document.getElementById('learner-select');
+    if (learnerSelect) learnerSelect.addEventListener('change', () => {
+        const url = new URL(window.location.href);
+        if (learnerSelect.value) url.searchParams.set('child', learnerSelect.value);
+        else url.searchParams.delete('child');
+        window.location.href = url.toString();
+    });
 
     // Initialize
     async function init() {

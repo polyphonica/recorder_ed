@@ -121,7 +121,11 @@ Each tab has its own reset, which clears only that tab:
 
 ---
 
-## 4. Code map
+## 4. Teacher view
+
+My Students → View Progress → **Aural Training** shows one card per learner the teacher teaches (each child separately; the account holder too if they have their own lessons): voice and key, the four Sing the Scale steps, Intervals level / unlocked / mastered / recent sessions, and Cadences levels 1–8. Built by `apps/aural_training/summary.py` (`learner_aural_summary`). The tab badge is "steps and levels passed": Sing the Scale steps + Intervals levels passed + Cadences levels.
+
+## 4a. Code map
 
 ### Python (`apps/aural_training/`)
 
@@ -178,9 +182,10 @@ PYTHONPATH=/tmp/nomig python manage.py test \
   apps.aural_training.tests.test_scale_singing \
   apps.aural_training.tests.test_interval_levels \
   apps.aural_training.tests.test_cadences \
-  --settings=nomig_settings          # 28 tests
+  apps.aural_training.tests.test_children_and_teacher_view \
+  --settings=nomig_settings          # 36 tests
 
-node --test apps/aural_training/tests/js/aural-core.test.js     # 10 tests
+node --test apps/aural_training/tests/js/aural-core.test.js     # 12 tests
 node --test apps/aural_training/tests/js/cadence-core.test.js   # 8 tests
 ```
 
@@ -214,8 +219,8 @@ Claude Code's project memory is stored per machine, so it won't come across. Thi
 ## 8. Still open / ideas
 
 1. **Real-voice mic testing.** Sing the Scale steps 2–4 haven't been tried with a real voice. Test on production (https) on an iPad and an Android phone, ideally with a child. Tuning values are in `aural-core.js` (`SequenceMatcher` tolerance and hold times) and `pitch-tracker.js` (clarity and level thresholds). If pitchy struggles with children's voices or noisy rooms, consider CREPE.
-2. **Interval notation in the student's key (undecided).** The Intervals stave still draws from C (`showNotation()` in `student_training.html` hard-codes root 60 and a C-based map) even though the sound starts on the student's doh. Low voices would need bass clef. Don't change it until the user decides.
-3. **Intervals and child profiles.** The interval API calls on the Intervals page never send `child_profile`, so a guardian's children share the guardian's interval progress. Scale and Cadences handle children properly.
+2. ~~Interval notation in the student's key~~ **Done 7 Dec 2026.** The stave writes the interval from the student's doh (`AuralCore.spellInterval`: doh spelled as in `keyName`, top note takes the interval's letter, so D–F for a minor 3rd), in bass clef when doh + 6 semitones is below middle C (`clefForTonic`), with a caption such as "D to F♯ (D major, starting on your doh)". The only double accidental possible is A♭ up a minor 2nd (B𝄫).
+3. ~~Intervals and child profiles~~ **Done 7 Dec 2026.** The Intervals page has a "Who is practising?" selector and sends `child_profile` with every API call; the interval API checks the child belongs to the user (`get_child_profile`). Migration `0009` moved existing guardian interval progress to the child when the guardian has exactly one child (one family on production).
 4. **Intervals "Restart Level"** still uses the browser's `confirm()` and only resets the session on screen.
 5. **The Intervals page JS** (about 900 lines inline in `student_training.html`) could move into `static/js/aural/` like the others.
 6. **Wider ABRSM-style redesign** (planned 19 Nov 2026, not started):

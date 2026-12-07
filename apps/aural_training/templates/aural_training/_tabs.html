@@ -8,7 +8,7 @@
     <a href="{% url 'aural_training:cadence_training' %}{{ child_query }}" class="tab{% if active_tab == 'cadences' %} tab-active{% endif %}">
         <i class="fas fa-flag-checkered mr-2"></i>Cadences
     </a>
-    <a href="{% url 'aural_training:aural_tests' %}" class="tab{% if active_tab == 'tests' %} tab-active{% endif %}">
+    <a href="{% url 'aural_training:aural_tests' %}{{ child_query }}" class="tab{% if active_tab == 'tests' %} tab-active{% endif %}">
         <i class="fas fa-headphones mr-2"></i>Aural Tests
     </a>
 </div>
