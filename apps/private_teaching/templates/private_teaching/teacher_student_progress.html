@@ -573,7 +573,7 @@
                     <h3 class="font-bold text-lg mb-2"><i class="fas fa-eye mr-2"></i>At a glance</h3>
                     <ul class="space-y-1 text-base">
                         <li><i class="fas fa-calendar-check mr-2 text-base-content/60"></i>
-                            Practised on <strong>{{ learner.days_practised_14 }} day{{ learner.days_practised_14|pluralize }}</strong> in the last 2 weeks{% if learner.last_practised %}, most recently {{ learner.last_practised|timesince }} ago{% endif %}.
+                            Practised on <strong>{{ learner.days_practised_14 }} day{{ learner.days_practised_14|pluralize }}</strong> in the last 2 weeks{% if learner.last_practised_words %}, most recently {{ learner.last_practised_words|lower }}{% endif %}.
                         </li>
                         <li><i class="fas fa-music mr-2 text-base-content/60"></i>
                             {% if learner.hard_intervals %}

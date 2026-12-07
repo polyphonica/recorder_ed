@@ -120,13 +120,14 @@ class TeacherPagesTests(TestCase):
         res = self.client.get(reverse('private_teaching:teacher_student_progress', args=[self.parent.id]) + '?filter=aural')
         self.assertContains(res, 'data-aural-glance')
         self.assertContains(res, '<strong>Minor 6th</strong> (30% right)', html=False)
-        self.assertContains(res, 'Practised on <strong>1 day</strong> in the last 2 weeks')
+        self.assertContains(res, 'Practised on <strong>1 day</strong> in the last 2 weeks, most recently 2 days ago.')
 
     def test_lesson_pages_show_one_line_to_the_teacher_only(self):
         for name in ('lessons:lesson_update', 'lessons:lesson_detail'):
             res = self.client.get(reverse(name, args=[self.lesson.pk]))
             self.assertContains(res, 'data-aural-line')
             self.assertContains(res, 'finds Minor 6th hard')
+            self.assertContains(res, 'Practised 2 days ago (1 day in the last 2 weeks)')
             self.assertContains(res, '?filter=aural')
         self.client.force_login(self.parent)
         self.lesson.payment_status = 'completed'

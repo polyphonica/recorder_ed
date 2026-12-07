@@ -43,7 +43,7 @@
         <i class="fas fa-play-circle"></i>
         <div>
             <h3 class="font-bold">Welcome back{% if selected_child %}, {{ selected_child.first_name }}{% endif %}</h3>
-            <p class="text-sm">Steps and levels passed so far: {{ summary.steps_and_levels_passed }}. Last practised {{ summary.last_practised|timesince }} ago.</p>
+            <p class="text-sm">Steps and levels passed so far: {{ summary.steps_and_levels_passed }}. {% if summary.last_practised_words %}Last practised {{ summary.last_practised_words|lower }}.{% endif %}</p>
         </div>
         {% if carry_on == 'scale' %}
         <a href="{% url 'aural_training:scale_training' %}{{ child_query }}" class="btn btn-primary">Carry on with Sing the Scale</a>

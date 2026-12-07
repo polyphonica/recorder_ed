@@ -153,6 +153,11 @@ def learner_aural_summary(student, child_profile=None):
         'last_practised': max(dates) if dates else None,
         'started': bool(skills or attempts or sessions),
         'days_practised_14': days_practised_14,
+        'last_practised_words': practised_ago(
+            AuralPracticeDay.objects.filter(student=student, child_profile=child_profile)
+            .values_list('date', flat=True).first()
+            or (timezone.localdate(max(dates)) if dates else None)
+        ),
         'hard_intervals': hard_intervals,
         'stuck': stuck,
     }
@@ -166,12 +171,10 @@ def aural_one_line(summary):
     if not summary['started']:
         return 'No aural training yet'
     parts = []
-    last = summary['last_practised']
-    if last:
-        ago = timesince(last).split(',')[0]
-        when = 'today' if timezone.localdate(last) == timezone.localdate() else f'{ago} ago'
+    when = summary['last_practised_words']
+    if when:
         days = summary['days_practised_14']
-        parts.append(f"Practised {when} ({days} day{'s' if days != 1 else ''} in the last 2 weeks)")
+        parts.append(f"Practised {when.lower()} ({days} day{'s' if days != 1 else ''} in the last 2 weeks)")
     parts.append(f"Sing the Scale {summary['scale_passed']}/4")
     parts.append(f"Intervals level {summary['interval_level']}")
     parts.append(f"Cadences {summary['cadences_passed']}/{len(summary['cadence_levels'])}")
@@ -188,13 +191,18 @@ def learner_last_practised(student, child_profile=None):
     list: "Today", "Yesterday", "5 days ago", "3 weeks ago"; None if never.
     """
     day = AuralPracticeDay.objects.filter(student=student, child_profile=child_profile).first()
+    return practised_ago(day.date if day else None)
+
+
+def practised_ago(day):
+    """A date in words: "Today", "Yesterday", "5 days ago", "3 weeks ago"; None if no date."""
     if not day:
         return None
-    days = (timezone.localdate() - day.date).days
+    days = (timezone.localdate() - day).days
     if days <= 0:
         return 'Today'
     if days == 1:
         return 'Yesterday'
     if days < 14:
         return f'{days} days ago'
-    return timesince(day.date).split(',')[0] + ' ago'
+    return timesince(day).split(',')[0] + ' ago'
