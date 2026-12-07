@@ -41,6 +41,8 @@ A round is 10 questions. Score 8 out of 10 to unlock the next level.
 
 ![An answered cadence question, with the chords written out](shot:pupil-aural-cadences-answer)
 
+You can change the key during a round. If you haven't answered yet, you hear the new key chord and the same question again in the new key. If you have, the new key starts with the next question.
+
 The chords play at the speed you chose in Sing the Scale (**Slow**, **Steady** or **Quick**).
 
 ## Starting again
