@@ -6,7 +6,7 @@ related: [sing-the-scale, interval-training, cadence-training, audio-not-playing
 last_reviewed: 2026-12-07
 ---
 
-Aural training helps you hear music more clearly, and helps you prepare for the aural tests in ABRSM and Trinity exams. Open **Private Lessons**, then **Aural Training**. Turn the sound up; headphones help.
+Aural training helps you hear music more clearly, and helps you prepare for the aural tests in ABRSM and Trinity exams. Open **Private Lessons**, then **Aural Training**. Turn the sound up; headphones help. If a bar saying **The sound has stopped** appears, select **Restart sound** and carry on (see [The sound has stopped](article:audio-not-playing-or-recording#the-sound-has-stopped)).
 
 ## The overview
 

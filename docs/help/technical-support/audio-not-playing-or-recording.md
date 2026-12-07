@@ -17,6 +17,12 @@ Work through these in order:
 5. **Another app**: a phone call or video call can take over the sound. End it, then reload the page.
 6. **Reload the page**, or try another browser.
 
+## The sound has stopped
+
+In aural training, a yellow bar may appear at the bottom of the page saying **The sound has stopped**. This can happen after the computer has been asleep, when headphones or speakers are connected or disconnected, or when another app takes over the sound.
+
+Select **Restart sound**. The sound starts again and the exercise carries on where it was, so there's no need to reload the page. If the bar says **The sound still won't start**, reload the page.
+
 ## The microphone doesn't work
 
 When you first record a clip, or sing in [Sing the Scale](article:sing-the-scale), your browser asks to use the microphone: choose **Allow**.
