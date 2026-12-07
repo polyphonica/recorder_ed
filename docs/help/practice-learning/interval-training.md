@@ -1,14 +1,22 @@
 ---
 title: Train your ear with intervals
-summary: Name the distance between two notes, level by level, starting on your own doh, with hints and the notes written out after each answer.
+summary: Name the distance between two notes, level by level, in the treble or bass clef, starting on any note, as in aural and theory exams.
 order: 10
-related: [sing-the-scale, cadence-training, aural-training]
+related: [cadence-training, sing-the-scale, aural-training]
 last_reviewed: 2026-12-07
 ---
 
-An interval is the distance between two notes. Recognising intervals by ear helps with aural tests, sight-singing and playing in tune. Open **Aural Training**, then the **Intervals** tab. Parents: choose your child under **Who is practising?** first.
+An interval is the distance between two notes. In exams you may hear or see an interval starting on any note, written in the treble or the bass clef, so RECORDER-ED gives you a different starting note every time. Open **Aural Training**, then the **Intervals** tab. Parents: choose your child under **Who is practising?** first.
 
-Every interval starts on your own doh, the key you chose in [Sing the Scale](article:sing-the-scale-find-your-voice). It's shown at the top as **Your key**; select it to change your key.
+## Choose how you practise
+
+Under the mode buttons:
+
+- **Clef**: **Treble**, **Bass**, or **Mixed** (a mix of both, to practise reading each). If you don't read the bass clef yet, keep to **Treble**. The notes always sound at the pitch they're written.
+- **Starting notes**: **Natural notes only** (C, D, E and so on) to begin with, or **Any note** to include starting notes with sharps and flats.
+- **Play intervals**: tick **Going up**, **Going down** and **Together** (both notes at once) in any combination. At least one stays ticked.
+
+Your choices are saved, and they apply from the next interval. Notes stay within a comfortable range: no lower than E below the bass clef, and no higher than A above the treble clef.
 
 ## Training Mode
 
@@ -25,27 +33,23 @@ Training Mode takes you through 8 levels, starting with the easiest intervals an
 | 7 | Minor 6th and minor 2nd |
 | 8 | Major 7th and minor 7th |
 
-1. Select **Play Interval**. You hear two notes, going up or down.
-2. Choose the interval you heard. Stuck? **Show Hint** gives a well-known tune that starts with it. **Sing it** plays the notes again and shows how to work it out by singing up or down the scale and counting the notes.
-3. RECORDER-ED tells you if you were right, and names the notes in the scale, for example **doh → soh**. The two notes are written on a stave underneath.
+1. Select **Play Interval** and listen.
+2. Choose the interval you heard. Stuck? **Show Hint** gives a well-known tune that starts with it. **Hear the scale** plays the major scale from the lower note up to the top note: count the notes, including the first and last, and that's the interval's number.
+3. RECORDER-ED tells you if you were right and explains it by counting letter names, for example "C up to G: C D E F G = 5, so it's a 5th". The two notes are written on the stave underneath.
 4. Select **Next Interval**.
 
 Get 5 right in a row to move up a level. An interval counts as **Mastered** once you've answered it at least 5 times with 80% or more right.
 
 ![An answered interval, with the notes written on the stave](shot:pupil-aural-intervals-answer)
 
-## Reading the stave
-
-The stave shows the two notes you heard, written in your own key and starting on your doh, for example **D to F♯** for a major 3rd if your doh is D. Low voices see the bass clef. So the notes on the stave match the sound, and the same interval looks different in different keys: the distance between the notes is what stays the same.
+!!! tip "Major or minor?"
+    When **Hear the scale** plays a last note that's a little lower than the scale note just before it, the interval is minor. For example, C up to E♭ is a minor 3rd: E♭ is a semitone lower than E, the 3rd in C major.
 
 ## Drill and Explore
 
-- **Drill Mode**: practise one interval over and over, from those you've unlocked. Play it **Ascending**, **Descending** or **Together** (both notes at once).
-- **Explore Mode**: no scoring. Select any interval to hear it, see it on the stave, and find tunes that start with it.
+- **Drill Mode**: practise one interval from your level. Each time you select **Ascending**, **Descending** or **Together**, you hear it on new notes.
+- **Explore Mode**: no scoring. Select any interval to hear it and see it on the stave, then compare it going up, going down and together on the same notes. Select it again for new notes.
 
 ## Starting again
 
-**Restart Level** clears this session's score but keeps your level. **Reset All** clears your interval scores and takes you back to level 1. It doesn't affect Sing the Scale or Cadences, and parents reset only the child who is chosen.
-
-!!! tip "Sing the Scale first"
-    Until you've passed step 2 of Sing the Scale, Intervals suggests starting there. You don't have to, but singing up the scale and counting the notes is the surest way to work out an interval.
+**Restart Level** clears this session's score but keeps your level. **Reset All** clears your interval scores and takes you back to level 1. Your settings are kept. Resets don't affect Sing the Scale or Cadences, and parents reset only the child who is chosen.

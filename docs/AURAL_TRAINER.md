@@ -13,11 +13,11 @@ This is the hand-over record for carrying on with the Aural Trainer from another
 | Tab | URL | Purpose |
 |---|---|---|
 | **Sing the Scale** | `/aural-training/scale/` | Learn to sing the major scale in a key that suits the student's voice |
-| **Intervals** | `/aural-training/` | Name intervals by ear. This is the original trainer, now starting on the student's own doh |
+| **Intervals** | `/aural-training/` | Name intervals by ear. Not tied to the singing voice: random starting notes in the clef, starting notes and directions the learner chooses (Dec 2026 rework) |
 | **Cadences** | `/aural-training/cadences/` | Recognise perfect, plagal, imperfect and interrupted cadences |
 | **Aural Tests** | `/aural-training/tests/` | Teacher-uploaded audio tests (unchanged) |
 
-The nav and the student dashboard still link to `/aural-training/` (Intervals). Intervals shows a **"Start here: Sing the Scale"** banner until the student passes step 2 of Sing the Scale. Intervals isn't locked.
+The nav and the student dashboard still link to `/aural-training/` (Intervals). Nothing is locked. (Intervals used to show a "Start here: Sing the Scale" banner; removed in the 7 Dec 2026 rework.)
 
 For guardians, every page has a **"Who is singing / practising?"** selector, `?child=<uuid>`. Progress and voice settings are kept separately for each child profile.
 
@@ -72,14 +72,16 @@ Each tab has its own reset, which clears only that tab:
 
 **Privacy:** audio is analysed in the browser only (pitchy, McLeod pitch method). Only scores are saved, never recordings.
 
-### Intervals changes
+### Intervals (reworked 7 Dec 2026)
 
-- Questions start on the student's doh (`VOICE_TONIC`) instead of C4.
-- New **Sing it** hint: it plays the two notes and explains singing up or down the scale and counting.
-- Feedback names the degrees, e.g. "doh → soh". The mapping is in `AuralCore.INTERVAL_DEGREES`: minor intervals use other degrees, e.g. m3 = mi→soh, m2 = ti→doh', m6 = mi→doh', m7 = soh→fa'.
-- **Bug fix (`18d4dd7`):** `_calculate_level` returned one level too high. New students started on level 2, each level-up skipped a level on reload, and unlocking everything crashed the page with `levels[8]`. It now returns the highest fully unlocked level, and the page clamps the value.
+Exams (ABRSM, Trinity) play intervals in any key, written in treble or bass clef, and many pupils can't read bass clef, so Intervals is **not** tied to the singing voice any more.
 
----
+- **Settings per learner** (`IntervalSettings`, GET/PUT `intervals/settings/`, migration `0010`): clef `treble` (default) / `bass` / `mixed`; starting notes `natural` (default) / `any`; `play_up`, `play_down`, `play_together` (at least one; defaults up + down). Shown on the page under the mode buttons, saved on change, applied from the next question. The teacher view shows them.
+- **`static/js/aural/interval-core.js`** (`window.IntervalCore`, pure, Node-tested): `RANGES` treble C4–A5 (60–81), bass E2–C4 (40–60), both notes inside. Roots: naturals, or naturals plus C♯ D♭ E♭ F♯ G♭ A♭ B♭ (real major-key tonics, because the explanation names "X major"). Top note spelled by letter; candidates with a double accidental on top are dropped. `makeQuestion(key, settings, rand, direction?)`, `playOrder`, `scaleToTop` (major scale from the lower note up to the top letter, plus the altered top note for minor intervals), `explain` (letter-name counting: "C up to G. Count the letter names from the bottom: C D E F G = 5, so it's a 5th. G is the 5th in C major, so it's a perfect 5th.").
+- The sound always matches the stave. "Together" is played and written as a chord.
+- **Hear the scale** replaces "Sing it". Drill picks new notes every press; Explore keeps the same notes while comparing up/down/together. Restart Level no longer uses `confirm()`.
+- Removed: `VOICE_TONIC`, the "Your key" chip, the Sing the Scale banner, solfège feedback, `AuralCore.spellInterval`/`clefForTonic`/`INTERVAL_DEGREES` use.
+- Later (agreed, not built): a "Read it" mode (see the stave, name the interval).
 
 ## 3. Cadences
 
@@ -183,9 +185,11 @@ PYTHONPATH=/tmp/nomig python manage.py test \
   apps.aural_training.tests.test_interval_levels \
   apps.aural_training.tests.test_cadences \
   apps.aural_training.tests.test_children_and_teacher_view \
-  --settings=nomig_settings          # 36 tests
+  apps.aural_training.tests.test_interval_settings \
+  --settings=nomig_settings          # 42 tests
 
-node --test apps/aural_training/tests/js/aural-core.test.js     # 12 tests
+node --test apps/aural_training/tests/js/aural-core.test.js     # 10 tests
+node --test apps/aural_training/tests/js/interval-core.test.js  # 7 tests
 node --test apps/aural_training/tests/js/cadence-core.test.js   # 8 tests
 ```
 
@@ -219,9 +223,9 @@ Claude Code's project memory is stored per machine, so it won't come across. Thi
 ## 8. Still open / ideas
 
 1. **Real-voice mic testing.** Sing the Scale steps 2–4 haven't been tried with a real voice. Test on production (https) on an iPad and an Android phone, ideally with a child. Tuning values are in `aural-core.js` (`SequenceMatcher` tolerance and hold times) and `pitch-tracker.js` (clarity and level thresholds). If pitchy struggles with children's voices or noisy rooms, consider CREPE.
-2. ~~Interval notation in the student's key~~ **Done 7 Dec 2026.** The stave writes the interval from the student's doh (`AuralCore.spellInterval`: doh spelled as in `keyName`, top note takes the interval's letter, so D–F for a minor 3rd), in bass clef when doh + 6 semitones is below middle C (`clefForTonic`), with a caption such as "D to F♯ (D major, starting on your doh)". The only double accidental possible is A♭ up a minor 2nd (B𝄫).
+2. ~~Interval notation in the student's key~~ **Done 7 Dec 2026, then superseded the same day by the Intervals rework (see §3 Intervals).** The stave writes the interval from the student's doh (`AuralCore.spellInterval`: doh spelled as in `keyName`, top note takes the interval's letter, so D–F for a minor 3rd), in bass clef when doh + 6 semitones is below middle C (`clefForTonic`), with a caption such as "D to F♯ (D major, starting on your doh)". The only double accidental possible is A♭ up a minor 2nd (B𝄫).
 3. ~~Intervals and child profiles~~ **Done 7 Dec 2026.** The Intervals page has a "Who is practising?" selector and sends `child_profile` with every API call; the interval API checks the child belongs to the user (`get_child_profile`). Migration `0009` moved existing guardian interval progress to the child when the guardian has exactly one child (one family on production).
-4. **Intervals "Restart Level"** still uses the browser's `confirm()` and only resets the session on screen.
+4. ~~Intervals "Restart Level" confirm()~~ **Removed in the rework** (it only resets the on-screen session).
 5. **The Intervals page JS** (about 900 lines inline in `student_training.html`) could move into `static/js/aural/` like the others.
 6. **Wider ABRSM-style redesign** (planned 19 Nov 2026, not started):
    - organise by exam test per grade, with syllabus as data

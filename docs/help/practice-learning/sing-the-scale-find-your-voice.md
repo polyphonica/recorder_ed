@@ -6,7 +6,7 @@ related: [sing-the-scale, aural-training, audio-not-playing-or-recording]
 last_reviewed: 2026-12-07
 ---
 
-Before you sing, RECORDER-ED needs to know where your voice sits, so the scale is never too high or too low. You do this once, the first time you open **Sing the Scale**. Intervals then starts on your note too.
+Before you sing, RECORDER-ED needs to know where your voice sits, so the scale is never too high or too low. You do this once, the first time you open **Sing the Scale**. Cadences also plays at the speed you choose here.
 
 ![Choosing a voice on the Sing the Scale page](shot:pupil-aural-find-your-voice)
 
@@ -32,7 +32,7 @@ If high or low notes are hard, for example while a voice is changing, tick **Onl
 
 ## Playing speed
 
-Choose **Slow**, **Steady** or **Quick** for how fast RECORDER-ED plays the scale. Cadences uses the same speed.
+Choose **Slow**, **Steady** or **Quick** for how fast RECORDER-ED plays the scale.
 
 ## Change it later
 

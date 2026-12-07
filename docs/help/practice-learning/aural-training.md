@@ -21,7 +21,7 @@ Nothing is locked: you can try any part at any time. Your progress is saved as y
 
 ## Practising with more than one child
 
-If you're a parent, each page has a **Who is practising?** list (**Who is singing?** on Sing the Scale). Choose your child before you start. Each child, and you, has a separate record: their own voice and key, Sing the Scale steps, Intervals level and Cadences levels. The choice stays as you move between the tabs.
+If you're a parent, each page has a **Who is practising?** list (**Who is singing?** on Sing the Scale). Choose your child before you start. Each child, and you, has a separate record: their own voice and key, Sing the Scale steps, Intervals level and settings, and Cadences levels. The choice stays as you move between the tabs.
 
 Your child's teacher sees only that child's progress.
 
