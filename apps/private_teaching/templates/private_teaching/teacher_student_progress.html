@@ -553,8 +553,8 @@
                     <i class="fas fa-headphones mr-2 text-purple-500"></i>Aural Training{% if aural_learners|length > 1 or learner.is_child %}: {{ learner.name }}{% endif %}
                 </h2>
                 <div class="flex items-center gap-3">
-                    {% if learner.last_practised %}
-                        <span class="text-base-content/70 text-lg">Last practised: {{ learner.last_practised|date:"j M Y" }}</span>
+                    {% if learner.last_practised_words %}
+                        <span class="text-base-content/70 text-lg">Last practised: {{ learner.last_practised_words }}</span>
                     {% else %}
                         <span class="text-base-content/70 text-lg">Not started yet</span>
                     {% endif %}
