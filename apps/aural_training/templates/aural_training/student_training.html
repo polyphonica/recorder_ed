@@ -529,7 +529,8 @@
         const [first, second] = direction === 'descending' ? [high, low] : [low, high];
 
         const makeNote = (pitch) => {
-            const note = new VF.StaveNote({ keys: [pitch.vex], duration: 'h', clef });
+            // auto_stem: stems down for notes on or above the middle line (VexFlow defaults to up).
+            const note = new VF.StaveNote({ keys: [pitch.vex], duration: 'h', clef, auto_stem: true });
             if (pitch.accidental) note.addAccidental(0, new VF.Accidental(pitch.accidental));
             return note;
         };
