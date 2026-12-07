@@ -1,0 +1,229 @@
+# Aural Trainer — development notes
+
+Last updated: 7 December 2026. Covers the work of 6–7 December 2026 (commits `3109787` to `9868794` on `main`).
+
+This is the hand-over record for carrying on with the Aural Trainer from another machine. It covers what was built, why, how it's organised, how to test it, and what's still open.
+
+---
+
+## 1. What students see
+
+`/aural-training/` has four tabs. They come from the shared include `apps/aural_training/templates/aural_training/_tabs.html`:
+
+| Tab | URL | Purpose |
+|---|---|---|
+| **Sing the Scale** | `/aural-training/scale/` | Learn to sing the major scale in a key that suits the student's voice |
+| **Intervals** | `/aural-training/` | Name intervals by ear. This is the original trainer, now starting on the student's own doh |
+| **Cadences** | `/aural-training/cadences/` | Recognise perfect, plagal, imperfect and interrupted cadences |
+| **Aural Tests** | `/aural-training/tests/` | Teacher-uploaded audio tests (unchanged) |
+
+The nav and the student dashboard still link to `/aural-training/` (Intervals). Intervals shows a **"Start here: Sing the Scale"** banner until the student passes step 2 of Sing the Scale. Intervals isn't locked.
+
+For guardians, every page has a **"Who is singing / practising?"** selector, `?child=<uuid>`. Progress and voice settings are kept separately for each child profile.
+
+Each tab has its own reset, which clears only that tab:
+- Sing the Scale: **Start again**, with an option to choose the voice and key again
+- Intervals: **Reset All**
+- Cadences: **Reset levels**
+
+---
+
+## 2. Sing the Scale
+
+**Why:** intervals are much easier once a student can sing up and down the major scale and count steps ("doh–re–mi–fa–soh is 5 notes, so a 5th"). The comfortable pitch depends on age and voice, so each student chooses their own key.
+
+**Decisions agreed with the user:**
+- the mic gives live feedback from the first release
+- moveable-doh solfège (doh re mi fa soh la ti doh)
+- Sing the Scale is recommended first, but nothing is locked
+
+### Find your voice (one-off setup, can be changed any time)
+
+| Voice card | Default doh |
+|---|---|
+| Child / unchanged voice | C4 (MIDI 60) |
+| Higher voice | D4 (62) |
+| Lower voice | A2 (45) |
+| My voice is changing | G2 (43), with "first five notes" on |
+
+- **Lower ▼ / Higher ▲** move the key a semitone at a time, between G2 and G4, and play the bottom and top doh.
+- **Find my key with the mic:** the student sings a comfortable "ah" for 3 seconds. Doh is set to the median pitch minus 4 semitones.
+- **"First five notes" mode** (doh to soh) is for narrow or changing voices.
+- For a child profile under 12, Child is pre-selected. Otherwise the app asks.
+- **Playing speed** (Slow / Steady / Quick = 1.2 / 0.9 / 0.6 s per note) is saved with the voice settings. Cadences uses the same setting.
+
+### The four steps (each unlocks the next)
+
+1. **Listen and sing along:** the scale plays up and down and the note ladder lights up.
+2. **Sing it going up:** the app plays doh, the student sings up, and each note turns green when held in tune.
+3. **Sing it going down.**
+4. **Jump to a note:** "Sing soh", 5 questions. The top doh is never asked, because singing the bottom doh would count for it.
+
+**Marking (mic):**
+- within ±50 cents, held for 0.3 s (0.5 s in Jump)
+- any octave counts
+- singing the next note in tune marks a skipped note as missed
+- 10 s with no progress ends the attempt
+- a step passes at 75% (6/8 or 4/5)
+
+**Feedback:** "Nearly – try a little higher/lower" with an arrow.
+
+**No mic** (refused, unsupported, or a page that isn't https): the app plays the right notes and the student taps **Yes, in tune / Not yet**.
+
+**Privacy:** audio is analysed in the browser only (pitchy, McLeod pitch method). Only scores are saved, never recordings.
+
+### Intervals changes
+
+- Questions start on the student's doh (`VOICE_TONIC`) instead of C4.
+- New **Sing it** hint: it plays the two notes and explains singing up or down the scale and counting.
+- Feedback names the degrees, e.g. "doh → soh". The mapping is in `AuralCore.INTERVAL_DEGREES`: minor intervals use other degrees, e.g. m3 = mi→soh, m2 = ti→doh', m6 = mi→doh', m7 = soh→fa'.
+- **Bug fix (`18d4dd7`):** `_calculate_level` returned one level too high. New students started on level 2, each level-up skipped a level on reload, and unlocking everything crashed the page with `levels[8]`. It now returns the highest fully unlocked level, and the page clamps the value.
+
+---
+
+## 3. Cadences
+
+**Decisions agreed with the user:**
+- only the basic UK (ABRSM/Trinity) set
+- notation shown **after** answering
+- progressive levels
+- minor keys repeat the same steps as major (changed after testing, because all four at once was overwhelming)
+
+| Cadence | Major | Minor |
+|---|---|---|
+| Perfect | V–I | V–i |
+| Plagal | IV–I | iv–i |
+| Imperfect | I–V or IV–V | i–V or iv–V |
+| Interrupted | V–vi | V–VI |
+
+| Level | Major | Level | Minor |
+|---|---|---|---|
+| 1 | Perfect vs Imperfect | 5 | Perfect vs Imperfect |
+| 2 | + Plagal | 6 | + Plagal |
+| 3 | + Interrupted | 7 | + Interrupted |
+| 4 | at the end of a short phrase (4–5 chords) | 8 | at the end of a phrase |
+
+- **Rounds:** 10 questions; **8/10 unlocks the next level**. Passing 4 unlocks 5.
+- **Keys:** major C G D A E F B♭ E♭ A♭; minor a e b f♯ c♯ d g c f. **Surprise me** changes key every question. The chosen key is remembered in the browser's localStorage.
+- **Key chord:** plays at the start of a round and whenever the key changes, plus a **Hear the key chord** button.
+- **Learn the cadences:** a panel that plays each cadence of the current level, with a one-line description (Roman numerals adjust for minor).
+- **After answering:**
+  - a right or wrong message naming the cadence, Roman numerals, chord names and key
+  - a grand staff (VexFlow) with the cadence chords highlighted and Roman numerals underneath
+  - **Hear the answer** / **Hear what you chose**
+- **Voicings:** hand-written SATB templates in `cadence-core.js`. There are two per chord pair and one or two phrases per cadence. In minor, V uses the raised leading note. The Node tests check every template in all 18 keys for:
+  - correct chord tones and root in the bass
+  - no parallel 5ths or octaves
+  - no crossed voices, and spacing of an octave or less between the upper voices
+  - ranges
+  - the leading note rising in perfect cadences
+  - spelling (e.g. E♯ in F♯ minor)
+
+---
+
+## 4. Code map
+
+### Python (`apps/aural_training/`)
+
+| File | What's there |
+|---|---|
+| `models.py` | `VoiceSettings` (voice_type, tonic_midi, five_note_mode, playback_speed; one per student/child). `SkillProgress` (generic: skill, attempts, best/last/max score, passed). Skills: `scale.listen/up/down/jump`, `cadence.level1`–`cadence.level8`. `suggest_voice_type()`, `DEFAULT_TONIC_MIDI`, min/max tonic. |
+| `views.py` | `learner_context()` (child selection, voice, scale_passed), `StudentTrainingView` (Intervals), `ScaleTrainingView`, `CadenceTrainingView`. Each passes a `json_script` config to its page. |
+| `api/views.py` | `get_child_profile()` (404 unless the child belongs to the user). `VoiceSettingsAPIView` (GET/PUT `voice/`; leaving `playback_speed` out keeps the stored value). `ScaleProgressAPIView` / `CadenceProgressAPIView`. `SkillAttemptAPIView` (POST `skill/attempt/`, passes at 75%). `ResetProgressAPIView` (POST `progress/reset/` with scope `intervals` / `scale` (+`include_voice`) / `cadences`). The fixed `_calculate_level`. |
+| `migrations/` | `0006` VoiceSettings + SkillProgress, `0007` playback_speed, `0008` cadence skill choices |
+| `templates/aural_training/` | `_tabs.html`, `scale_training.html`, `cadence_training.html`, and `student_training.html` (Intervals, still mostly inline JS) |
+
+### JavaScript (`static/js/aural/`, plain scripts, no build step)
+
+| File | What's there |
+|---|---|
+| `aural-core.js` | Pure logic (`window.AuralCore`): scale maths, solfège, key names, octave folding, `SequenceMatcher` (hold-in-tune detection), tuning hints, interval→degree map |
+| `audio-engine.js` | `window.AuralAudio`: Salamander piano via Tone.js with a fallback synth; `play`, `playSequence`, `playChords`, `stop` |
+| `pitch-tracker.js` | `window.AuralPitch`: mic with echo cancellation, noise suppression and AGC off, then pitchy 4.1.0 (`+esm` from jsdelivr); clarity ≥ 0.9, 70–1100 Hz |
+| `scale-trainer.js` | Sing the Scale UI: voice setup, ladder SVG, stages, mic and self-marking, speed, reset |
+| `cadence-core.js` | Pure logic (`window.CadenceCore`): keys, note spelling, SATB templates, phrases, levels, questions |
+| `cadence-trainer.js` | Cadences UI: levels, rounds, feedback, VexFlow notation, learn panel, reset |
+
+CDN versions: Tone.js 14.8.49 (jsdelivr), VexFlow 4.2.2 (cdnjs), pitchy 4.1.0 (jsdelivr `+esm`).
+
+---
+
+## 5. Gotchas found along the way
+
+- **DaisyUI 5:** the site's colour variables are `--color-primary`, `--color-base-100`, `--color-base-content` and so on, not the DaisyUI 4 `--p` / `--b1`. Use `var(--color-x)` and `color-mix(in oklab, var(--color-x) 20%, transparent)` for transparency.
+- **VexFlow from cdnjs 4.2.2** takes `addModifier(index, modifier)`, not the documented `(modifier, index)`. `cadence-trainer.js` detects the order at runtime (`modifierAdder`). Annotations collided with low bass notes, so the Roman numerals are drawn with `ctx.fillText` in a row under the bass stave.
+- **The mic needs a secure context** (https or localhost). Production is https. Staging (`http://82.165.193.247`) can only show the no-mic fallback.
+- **Tests and static files:** pages using `{% static %}` for new files fail under the manifest storage in tests. The page tests override `STORAGES` with `StaticFilesStorage`.
+- **Browser cache:** after changing JS locally, hard-refresh (Cmd+Shift+R).
+
+---
+
+## 6. Running the tests
+
+Migrations must be turned off, because `courses/0025` is Postgres-only. Make a throwaway settings file **outside the repo**, e.g. `/tmp/nomig/nomig_settings.py`:
+
+```python
+from recordered.settings import *  # noqa
+class _DisableMigrations:
+    def __contains__(self, item): return True
+    def __getitem__(self, item): return None
+MIGRATION_MODULES = _DisableMigrations()
+```
+
+Then:
+
+```bash
+source virtenv/bin/activate
+PYTHONPATH=/tmp/nomig python manage.py test \
+  apps.aural_training.tests.test_scale_singing \
+  apps.aural_training.tests.test_interval_levels \
+  apps.aural_training.tests.test_cadences \
+  --settings=nomig_settings          # 28 tests
+
+node --test apps/aural_training/tests/js/aural-core.test.js     # 10 tests
+node --test apps/aural_training/tests/js/cadence-core.test.js   # 8 tests
+```
+
+Pass module paths, not `apps.aural_training.tests`, because discovery on the package crashes.
+
+---
+
+## 7. Deploying
+
+- Workflow: feature work → `staging` → test → fast-forward `main` → production.
+- Staging: `git push origin staging`, then `ssh recordered-staging deploy` (gate script; also `status`, `pending-migrations`, `logs`).
+- Production: on the server, `cd /var/www/recorder_ed && ./deploy.sh` (runs migrations, collectstatic, restarts).
+- State on 7 Dec 2026: `main` = `staging` = `9868794` plus this document. Staging is deployed. **Production was last deployed before the Cadences tab.** It needs `./deploy.sh` to apply `aural_training.0008` and collect `cadence-core.js` / `cadence-trainer.js`.
+
+### Setting up the Mac mini
+
+```bash
+git clone https://github.com/polyphonica/recorder_ed.git   # or: git pull origin main
+cd recorder_ed && git checkout staging && git pull
+python3 -m venv virtenv && source virtenv/bin/activate
+pip install -r requirements.txt
+cp .env.example .env    # then fill in values
+python manage.py migrate
+python manage.py runserver
+```
+
+Claude Code's project memory is stored per machine, so it won't come across. This document replaces it; point Claude at `docs/AURAL_TRAINER.md` when you start a session on the Mac mini.
+
+---
+
+## 8. Still open / ideas
+
+1. **Real-voice mic testing.** Sing the Scale steps 2–4 haven't been tried with a real voice. Test on production (https) on an iPad and an Android phone, ideally with a child. Tuning values are in `aural-core.js` (`SequenceMatcher` tolerance and hold times) and `pitch-tracker.js` (clarity and level thresholds). If pitchy struggles with children's voices or noisy rooms, consider CREPE.
+2. **Interval notation in the student's key (undecided).** The Intervals stave still draws from C (`showNotation()` in `student_training.html` hard-codes root 60 and a C-based map) even though the sound starts on the student's doh. Low voices would need bass clef. Don't change it until the user decides.
+3. **Intervals and child profiles.** The interval API calls on the Intervals page never send `child_profile`, so a guardian's children share the guardian's interval progress. Scale and Cadences handle children properly.
+4. **Intervals "Restart Level"** still uses the browser's `confirm()` and only resets the session on screen.
+5. **The Intervals page JS** (about 900 lines inline in `student_training.html`) could move into `static/js/aural/` like the others.
+6. **Wider ABRSM-style redesign** (planned 19 Nov 2026, not started):
+   - organise by exam test per grade, with syllabus as data
+   - rhythm (tap, then clap)
+   - sight-singing
+   - mock exam out of 18
+   - teacher views of weak areas
+
+   Wording must always be "prepares for ABRSM/Trinity", never official or endorsed. Generate exercises rather than copying exam material.
+7. **Cadence extras (not wanted yet):** ii–V and Ic–V imperfect cadences, V–IV interrupted.
