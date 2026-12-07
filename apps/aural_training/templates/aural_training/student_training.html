@@ -543,7 +543,8 @@
 
         const caption = document.createElement('p');
         caption.className = 'text-sm text-base-content/70 mt-1';
-        caption.textContent = first.name + ' to ' + second.name + ' (' + AuralCore.keyName(VOICE_TONIC) + ', starting on your doh)';
+        const key = AuralCore.keyName(VOICE_TONIC).replace(/^([A-G])b/, '$1♭').replace(/^([A-G])#/, '$1♯');
+        caption.textContent = first.name + ' to ' + second.name + ' (' + key + ', starting on your doh)';
         container.appendChild(caption);
     }
 
