@@ -86,16 +86,6 @@
     <!-- Tab Bar -->
     {% include 'aural_training/_tabs.html' %}
 
-    {% if not scale_passed %}
-    <div class="alert alert-info mb-6">
-        <i class="fas fa-stairs text-2xl"></i>
-        <div class="flex-1">
-            <h3 class="font-bold">Start here: Sing the Scale</h3>
-            <p class="text-sm">Intervals are much easier once you can sing up and down the major scale. Sing up from the first note and count the steps to the second.</p>
-        </div>
-        <a href="{% url 'aural_training:scale_training' %}{{ child_query }}" class="btn btn-primary">Sing the Scale</a>
-    </div>
-    {% endif %}
 
     <!-- Loading Overlay -->
     <div id="loading-overlay" class="fixed inset-0 bg-base-100/90 flex items-center justify-center z-50">
@@ -118,12 +108,7 @@
         <!-- Mode Selection Card -->
         <div class="card card-section shadow-xl mb-6">
             <div class="card-body">
-                <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
-                    <h2 class="card-title text-2xl">Progressive Interval Training</h2>
-                    <a href="{% url 'aural_training:scale_training' %}{{ child_query }}" class="badge badge-lg badge-outline gap-2 py-3" title="Intervals start on your own doh. Change it on the Sing the Scale page.">
-                        <i class="fas fa-music"></i><span id="interval-key-chip">Your key</span> &middot; change
-                    </a>
-                </div>
+                <h2 class="card-title text-2xl mb-2">Progressive Interval Training</h2>
                 <p class="text-base-content/70 mb-4">Choose a mode to begin practicing</p>
 
                 <!-- Mode Selector -->
@@ -131,6 +116,36 @@
                     <button class="btn btn-primary" data-mode="training">Training Mode</button>
                     <button class="btn btn-outline btn-primary" data-mode="drill">Drill Mode</button>
                     <button class="btn btn-outline btn-primary" data-mode="explore">Explore Mode</button>
+                </div>
+
+                <!-- Interval settings: saved for this learner -->
+                <div class="bg-base-200 rounded-box p-4 mb-4" id="interval-settings">
+                    <div class="flex flex-wrap items-end gap-4">
+                        <label class="form-control">
+                            <span class="text-sm font-semibold mb-1">Clef</span>
+                            <select id="setting-clef" class="select select-bordered select-sm">
+                                <option value="treble">Treble</option>
+                                <option value="bass">Bass</option>
+                                <option value="mixed">Mixed (treble and bass)</option>
+                            </select>
+                        </label>
+                        <label class="form-control">
+                            <span class="text-sm font-semibold mb-1">Starting notes</span>
+                            <select id="setting-start" class="select select-bordered select-sm">
+                                <option value="natural">Natural notes only</option>
+                                <option value="any">Any note (with sharps and flats)</option>
+                            </select>
+                        </label>
+                        <div>
+                            <span class="text-sm font-semibold block mb-1">Play intervals</span>
+                            <div class="flex flex-wrap gap-4">
+                                <label class="flex items-center gap-2 cursor-pointer"><input type="checkbox" class="checkbox checkbox-sm checkbox-primary" id="setting-up"> Going up</label>
+                                <label class="flex items-center gap-2 cursor-pointer"><input type="checkbox" class="checkbox checkbox-sm checkbox-primary" id="setting-down"> Going down</label>
+                                <label class="flex items-center gap-2 cursor-pointer"><input type="checkbox" class="checkbox checkbox-sm checkbox-primary" id="setting-together"> Together</label>
+                            </div>
+                        </div>
+                    </div>
+                    <p class="text-error text-sm mt-2 hidden" id="settings-error">Sorry, your settings couldn't be saved. Please try again.</p>
                 </div>
 
                 <!-- Level Info (Training mode only) -->
@@ -187,17 +202,17 @@
                     <button class="btn btn-warning" id="hint-btn">
                         <i class="fas fa-lightbulb mr-2"></i>Show Hint
                     </button>
-                    <button class="btn btn-info" id="sing-it-btn">
-                        <i class="fas fa-stairs mr-2"></i>Sing it
+                    <button class="btn btn-info" id="scale-hint-btn">
+                        <i class="fas fa-stairs mr-2"></i>Hear the scale
                     </button>
                 </div>
 
-                <!-- Sing-it hint -->
-                <div id="sing-it-section" class="alert mb-4 hidden">
+                <!-- Hear-the-scale hint -->
+                <div id="scale-hint-section" class="alert mb-4 hidden">
                     <i class="fas fa-stairs"></i>
                     <div>
-                        <h4 class="font-bold">Sing it to find it</h4>
-                        <p id="sing-it-text"></p>
+                        <h4 class="font-bold">Hear the scale</h4>
+                        <p id="scale-hint-text"></p>
                     </div>
                 </div>
 
@@ -327,11 +342,13 @@
     <form method="dialog" class="modal-backdrop"><button>close</button></form>
 </dialog>
 
+{{ interval_settings|json_script:"interval-settings-data" }}
 <script src="{% static 'js/aural/aural-core.js' %}"></script>
+<script src="{% static 'js/aural/interval-core.js' %}"></script>
 <script src="{% static 'js/aural/audio-engine.js' %}"></script>
 <script>
-    // The student's own doh (set on the Sing the Scale page); intervals start here.
-    const VOICE_TONIC = {{ voice_settings.tonic_midi|default:60 }};
+    // Clef, starting notes and directions chosen by this learner (saved on the server).
+    const SETTINGS = JSON.parse(document.getElementById('interval-settings-data').textContent);
 
     // API Configuration
     const API_CONFIG = {
@@ -477,8 +494,9 @@
     // Drill mode state
     let drillInterval = 'P5';
 
-    // Explore mode state
+    // Explore mode state: the same notes while comparing up, down and together
     let exploreSelectedInterval = null;
+    let exploreQuestion = null;
 
     // Progress tracking
     let intervalProgress = {};
@@ -486,29 +504,23 @@
         intervalProgress[key] = { attempts: 0, correct: 0, unlocked: levels[0].intervals.includes(key) };
     });
 
-    async function playIntervalSound(intervalKey, direction = 'ascending', harmonic = false) {
+    // Play a question's two notes: one after the other, or together ('harmonic').
+    async function playIntervalSound(question, direction = question.direction) {
         const synth = await AuralAudio.ready();
         synth.releaseAll();
-        const rootMidi = VOICE_TONIC;
-        const semitones = intervals[intervalKey].semitones;
-        const lowNote = AuralCore.midiToNoteName(rootMidi);
-        const highNote = AuralCore.midiToNoteName(rootMidi + semitones);
         const now = Tone.now();
-
-        if (harmonic) {
-            synth.triggerAttackRelease([lowNote, highNote], '1n', now);
-        } else if (direction === 'ascending') {
-            synth.triggerAttackRelease(lowNote, '2n', now);
-            synth.triggerAttackRelease(highNote, '2n', now + 1.2);
-        } else {
-            synth.triggerAttackRelease(highNote, '2n', now);
-            synth.triggerAttackRelease(lowNote, '2n', now + 1.2);
+        const toName = (p) => AuralCore.midiToNoteName(p.midi);
+        if (direction === 'harmonic') {
+            synth.triggerAttackRelease([toName(question.low), toName(question.high)], '1n', now);
+            return;
         }
+        const [first, second] = IntervalCore.playOrder(question, direction);
+        synth.triggerAttackRelease(toName(first), '2n', now);
+        synth.triggerAttackRelease(toName(second), '2n', now + 1.2);
     }
 
-    // Write the interval on a stave in the student's own key: the notes they heard,
-    // starting on their doh, in bass clef for low voices.
-    function showNotation(container, intervalKey, direction) {
+    // Write a question on a stave in its clef: two notes, or one chord for 'together'.
+    function showNotation(container, question, direction = question.direction) {
         container.innerHTML = '';
         const div = document.createElement('div');
         div.id = 'notation-' + Date.now();
@@ -520,32 +532,77 @@
         const context = renderer.getContext();
         context.setFont('Arial', 10);
 
-        const clef = AuralCore.clefForTonic(VOICE_TONIC);
+        const clef = question.clef;
         const stave = new VF.Stave(10, 30, 260);
         stave.addClef(clef);
         stave.setContext(context).draw();
 
-        const { low, high } = AuralCore.spellInterval(VOICE_TONIC, intervalKey);
-        const [first, second] = direction === 'descending' ? [high, low] : [low, high];
-
-        const makeNote = (pitch) => {
-            // auto_stem: stems down for notes on or above the middle line (VexFlow defaults to up).
-            const note = new VF.StaveNote({ keys: [pitch.vex], duration: 'h', clef, auto_stem: true });
-            if (pitch.accidental) note.addAccidental(0, new VF.Accidental(pitch.accidental));
+        // auto_stem: stems down for notes on or above the middle line (VexFlow defaults to up).
+        const makeNote = (pitches, duration) => {
+            const note = new VF.StaveNote({ keys: pitches.map(p => p.vex), duration, clef, auto_stem: true });
+            pitches.forEach((p, i) => { if (p.accidental) note.addAccidental(i, new VF.Accidental(p.accidental)); });
             return note;
         };
-        const notes = [makeNote(first), makeNote(second)];
+        let notes, caption;
+        if (direction === 'harmonic') {
+            notes = [makeNote([question.low, question.high], 'w')];
+            caption = question.low.name + ' and ' + question.high.name + ' together';
+        } else {
+            const [first, second] = IntervalCore.playOrder(question, direction);
+            notes = [makeNote([first], 'h'), makeNote([second], 'h')];
+            caption = first.name + ' to ' + second.name;
+        }
 
         const voice = new VF.Voice({ num_beats: 4, beat_value: 4 });
         voice.addTickables(notes);
         new VF.Formatter().joinVoices([voice]).format([voice], 200);
         voice.draw(context, stave);
 
-        const caption = document.createElement('p');
-        caption.className = 'text-sm text-base-content/70 mt-1';
-        const key = AuralCore.keyName(VOICE_TONIC).replace(/^([A-G])b/, '$1♭').replace(/^([A-G])#/, '$1♯');
-        caption.textContent = first.name + ' to ' + second.name + ' (' + key + ', starting on your doh)';
-        container.appendChild(caption);
+        const p = document.createElement('p');
+        p.className = 'text-sm text-base-content/70 mt-1';
+        p.textContent = caption + (clef === 'bass' ? ' (bass clef)' : ' (treble clef)');
+        container.appendChild(p);
+    }
+
+    // ---- Settings
+    function applySettingsToForm() {
+        document.getElementById('setting-clef').value = SETTINGS.clef;
+        document.getElementById('setting-start').value = SETTINGS.start_notes;
+        document.getElementById('setting-up').checked = SETTINGS.play_up;
+        document.getElementById('setting-down').checked = SETTINGS.play_down;
+        document.getElementById('setting-together').checked = SETTINGS.play_together;
+    }
+
+    async function saveSettings(changed) {
+        const next = {
+            clef: document.getElementById('setting-clef').value,
+            start_notes: document.getElementById('setting-start').value,
+            play_up: document.getElementById('setting-up').checked,
+            play_down: document.getElementById('setting-down').checked,
+            play_together: document.getElementById('setting-together').checked,
+        };
+        // At least one way of playing: put the tick back if the last one was cleared.
+        if (!next.play_up && !next.play_down && !next.play_together) {
+            changed.checked = true;
+            return;
+        }
+        Object.assign(SETTINGS, next);
+        const error = document.getElementById('settings-error');
+        error.classList.add('hidden');
+        try {
+            const res = await fetch(API_CONFIG.baseUrl + 'intervals/settings/', {
+                method: 'PUT',
+                headers: { 'Content-Type': 'application/json', 'X-CSRFToken': API_CONFIG.csrfToken },
+                body: JSON.stringify({ ...next, child_profile: CHILD_PROFILE }),
+            });
+            if (!res.ok) throw new Error('Save failed: ' + res.status);
+        } catch (e) {
+            console.error(e);
+            error.classList.remove('hidden');
+        }
+        // The new settings apply from the next interval.
+        if (currentMode === 'training' && !hasAnswered) newQuestion();
+        if (currentMode === 'drill') updateDrillDisplay();
     }
 
     function switchMode(mode) {
@@ -594,8 +651,9 @@
         document.getElementById('explore-interval-description').innerHTML = `<strong>${info.semitones} semitones</strong> - ${info.hint}<br><em>Songs: ${info.songs.join(', ')}</em>`;
         document.getElementById('explore-controls').classList.remove('hidden');
         document.getElementById('explore-notation').classList.remove('hidden');
-        showNotation(document.getElementById('explore-notation-output'), key, 'ascending');
-        playIntervalSound(key, 'ascending');
+        exploreQuestion = IntervalCore.makeQuestion(key, SETTINGS, Math.random, 'ascending');
+        showNotation(document.getElementById('explore-notation-output'), exploreQuestion, 'ascending');
+        playIntervalSound(exploreQuestion, 'ascending');
     }
 
     function initDrillMode() {
@@ -619,7 +677,7 @@
         document.getElementById('drill-semitones').textContent = info.semitones;
         document.getElementById('drill-hint').textContent = info.hint;
         document.getElementById('drill-songs').textContent = 'Songs: ' + info.songs.join(', ');
-        showNotation(document.getElementById('drill-notation-output'), drillInterval, 'ascending');
+        showNotation(document.getElementById('drill-notation-output'), IntervalCore.makeQuestion(drillInterval, SETTINGS, Math.random, 'ascending'), 'ascending');
     }
 
     function updateLevelInfo() {
@@ -729,16 +787,18 @@
         });
     }
 
+    // A new question: a random interval from the level, on a random starting note,
+    // in the learner's clef and directions.
     function generateInterval() {
         const avail = levels[currentLevel].intervals;
-        const rand = avail[Math.floor(Math.random() * avail.length)];
-        return { interval: rand, direction: Math.random() > 0.5 ? 'ascending' : 'descending' };
+        const key = avail[Math.floor(Math.random() * avail.length)];
+        return IntervalCore.makeQuestion(key, SETTINGS);
     }
 
     async function playInterval() {
         if (!currentInterval) return;
         document.getElementById('play-btn').disabled = true;
-        await playIntervalSound(currentInterval.interval, currentInterval.direction);
+        await playIntervalSound(currentInterval);
         setTimeout(() => document.getElementById('play-btn').disabled = false, 3000);
     }
 
@@ -751,26 +811,20 @@
         document.getElementById('hint-btn').disabled = true;
     }
 
-    // "doh → soh" for an interval, or descending "soh → doh".
-    function degreePath(intervalKey, direction) {
-        const [from, to] = AuralCore.INTERVAL_DEGREES[intervalKey];
-        const a = AuralCore.degreeName(from), b = AuralCore.degreeName(to);
-        return direction === 'ascending' ? `${a} → ${b}` : `${b} → ${a}`;
-    }
-
-    async function singIt() {
+    // "Hear the scale": the major scale from the lower note up to the top note's
+    // letter (and then the top note, if it isn't in that scale). Counting the
+    // notes gives the interval's number, without naming the notes.
+    async function hearScale() {
         if (!currentInterval) return;
-        const up = currentInterval.direction === 'ascending';
-        document.getElementById('sing-it-text').innerHTML = up
-            ? 'Sing the <strong>first</strong> note as <strong>doh</strong>, then sing <strong>up</strong> the scale (doh re mi fa…) until you reach the second note. Count the notes you sang, including both ends: 5 notes means a 5th. If the second note falls between two scale notes, the interval is probably minor.'
-            : 'Sing the <strong>first</strong> note as the <strong>top doh</strong>, then sing <strong>down</strong> the scale (doh ti la soh…) until you reach the second note. Count the notes you sang, including both ends: 5 notes means a 5th. If the second note falls between two scale notes, the interval is probably minor.';
-        document.getElementById('sing-it-section').classList.remove('hidden');
-        const semis = intervals[currentInterval.interval].semitones;
-        const first = up ? VOICE_TONIC : VOICE_TONIC + semis;
-        const second = up ? VOICE_TONIC + semis : VOICE_TONIC;
-        const btn = document.getElementById('sing-it-btn');
+        const { notes, altered } = IntervalCore.scaleToTop(currentInterval);
+        document.getElementById('scale-hint-text').innerHTML =
+            'This is the major scale from the <strong>lower</strong> note up to the <strong>top</strong> note. ' +
+            'Count the notes, including the first and last: 5 notes means a 5th.' +
+            (altered ? ' Listen to the end: the last note is a little <strong>lower</strong> than the scale note before it, which makes the interval <strong>minor</strong>.' : '');
+        document.getElementById('scale-hint-section').classList.remove('hidden');
+        const btn = document.getElementById('scale-hint-btn');
         btn.disabled = true;
-        await AuralAudio.playSequence([first, second], 1.2);
+        await AuralAudio.playSequence(notes.map(p => p.midi), 0.55);
         btn.disabled = false;
     }
 
@@ -788,7 +842,7 @@
             sessionCorrect++; currentStreak++; consecutiveCorrect++;
             intervalProgress[currentInterval.interval].correct++;
             feedbackEl.className = 'alert alert-success mb-4';
-            let html = `<i class="fas fa-check-circle"></i><div><strong>Correct!</strong> That was the ${correctInfo.name} (${currentInterval.direction}): <strong>${degreePath(currentInterval.interval, currentInterval.direction)}</strong>.`;
+            let html = `<i class="fas fa-check-circle"></i><div><strong>Correct!</strong> That was a <strong>${correctInfo.name}</strong>. ${IntervalCore.explain(currentInterval)}`;
             if (currentStreak >= 3) {
                 html += ` <span class="badge badge-warning">Streak: ${currentStreak}</span>`;
                 document.getElementById('streak').classList.add('streak-bonus');
@@ -812,12 +866,12 @@
         } else {
             currentStreak = 0; consecutiveCorrect = 0;
             feedbackEl.className = 'alert alert-error mb-4';
-            feedbackEl.innerHTML = `<i class="fas fa-times-circle"></i><div><strong>Not quite.</strong> That was the <strong>${correctInfo.name}</strong> (${degreePath(currentInterval.interval, currentInterval.direction)}), not ${selectedInfo.name}.<br><span class="text-sm">${correctInfo.name}: ${correctInfo.semitones} semitones | ${selectedInfo.name}: ${selectedInfo.semitones} semitones</span></div>`;
+            feedbackEl.innerHTML = `<i class="fas fa-times-circle"></i><div><strong>Not quite.</strong> That was a <strong>${correctInfo.name}</strong>, not ${selectedInfo.name}. ${IntervalCore.explain(currentInterval)}<br><span class="text-sm">${correctInfo.name}: ${correctInfo.semitones} semitones | ${selectedInfo.name}: ${selectedInfo.semitones} semitones</span></div>`;
         }
 
         feedbackEl.classList.remove('hidden');
         document.getElementById('notation-section').classList.remove('hidden');
-        showNotation(document.getElementById('notation-output'), currentInterval.interval, currentInterval.direction);
+        showNotation(document.getElementById('notation-output'), currentInterval);
         document.getElementById('hint-text').innerHTML = `${correctInfo.hint}<br><em>Songs: ${correctInfo.songs.join(', ')}</em>`;
         document.getElementById('hint-section').classList.remove('hidden');
         document.getElementById('pre-hint-section').classList.add('hidden');
@@ -847,7 +901,7 @@
         document.getElementById('notation-section').classList.add('hidden');
         document.getElementById('hint-section').classList.add('hidden');
         document.getElementById('pre-hint-section').classList.add('hidden');
-        document.getElementById('sing-it-section').classList.add('hidden');
+        document.getElementById('scale-hint-section').classList.add('hidden');
         document.getElementById('next-btn').classList.add('hidden');
         document.getElementById('hint-btn').disabled = false;
         renderAnswerButtons();
@@ -860,28 +914,23 @@
     // Event listeners
     document.getElementById('play-btn').addEventListener('click', playInterval);
     document.getElementById('hint-btn').addEventListener('click', showHint);
-    document.getElementById('sing-it-btn').addEventListener('click', singIt);
-    document.getElementById('interval-key-chip').textContent = 'Your key: ' + AuralCore.keyName(VOICE_TONIC);
+    document.getElementById('scale-hint-btn').addEventListener('click', hearScale);
+    ['setting-clef', 'setting-start', 'setting-up', 'setting-down', 'setting-together'].forEach(id => {
+        const el = document.getElementById(id);
+        el.addEventListener('change', () => saveSettings(el));
+    });
     document.getElementById('next-btn').addEventListener('click', newQuestion);
 
-    document.getElementById('drill-play-asc').addEventListener('click', async () => {
-        document.getElementById('drill-play-asc').disabled = true;
-        await playIntervalSound(drillInterval, 'ascending');
-        showNotation(document.getElementById('drill-notation-output'), drillInterval, 'ascending');
-        setTimeout(() => document.getElementById('drill-play-asc').disabled = false, 3000);
-    });
-
-    document.getElementById('drill-play-desc').addEventListener('click', async () => {
-        document.getElementById('drill-play-desc').disabled = true;
-        await playIntervalSound(drillInterval, 'descending');
-        showNotation(document.getElementById('drill-notation-output'), drillInterval, 'descending');
-        setTimeout(() => document.getElementById('drill-play-desc').disabled = false, 3000);
-    });
-
-    document.getElementById('drill-play-harmonic').addEventListener('click', async () => {
-        document.getElementById('drill-play-harmonic').disabled = true;
-        await playIntervalSound(drillInterval, 'ascending', true);
-        setTimeout(() => document.getElementById('drill-play-harmonic').disabled = false, 3000);
+    // Drill: new notes on every press, in the learner's clef and starting notes.
+    [['drill-play-asc', 'ascending'], ['drill-play-desc', 'descending'], ['drill-play-harmonic', 'harmonic']].forEach(([id, direction]) => {
+        const btn = document.getElementById(id);
+        btn.addEventListener('click', async () => {
+            btn.disabled = true;
+            const question = IntervalCore.makeQuestion(drillInterval, SETTINGS, Math.random, direction);
+            await playIntervalSound(question, direction);
+            showNotation(document.getElementById('drill-notation-output'), question, direction);
+            setTimeout(() => btn.disabled = false, 3000);
+        });
     });
 
     document.getElementById('drill-interval').addEventListener('change', (e) => {
@@ -889,31 +938,21 @@
         updateDrillDisplay();
     });
 
-    document.getElementById('explore-play-asc').addEventListener('click', () => {
-        if (exploreSelectedInterval) {
-            playIntervalSound(exploreSelectedInterval, 'ascending');
-            showNotation(document.getElementById('explore-notation-output'), exploreSelectedInterval, 'ascending');
-        }
-    });
-    document.getElementById('explore-play-desc').addEventListener('click', () => {
-        if (exploreSelectedInterval) {
-            playIntervalSound(exploreSelectedInterval, 'descending');
-            showNotation(document.getElementById('explore-notation-output'), exploreSelectedInterval, 'descending');
-        }
-    });
-    document.getElementById('explore-play-harmonic').addEventListener('click', () => {
-        if (exploreSelectedInterval) playIntervalSound(exploreSelectedInterval, 'ascending', true);
+    // Explore: the same notes up, down or together.
+    [['explore-play-asc', 'ascending'], ['explore-play-desc', 'descending'], ['explore-play-harmonic', 'harmonic']].forEach(([id, direction]) => {
+        document.getElementById(id).addEventListener('click', () => {
+            if (!exploreQuestion) return;
+            playIntervalSound(exploreQuestion, direction);
+            showNotation(document.getElementById('explore-notation-output'), exploreQuestion, direction);
+        });
     });
 
     document.querySelectorAll('[data-mode]').forEach(btn => {
         btn.addEventListener('click', () => switchMode(btn.dataset.mode));
     });
 
-    document.getElementById('reset-level-btn').addEventListener('click', () => {
-        if (confirm('Restart current level? Your session stats will reset but your overall progress remains.')) {
-            resetToLevel(currentLevel);
-        }
-    });
+    // Restart Level only clears this session's score (the level is kept), so no confirmation.
+    document.getElementById('reset-level-btn').addEventListener('click', () => resetToLevel(currentLevel));
 
     document.getElementById('reset-all-btn').addEventListener('click', resetAllProgress);
     document.getElementById('reset-all-confirm').addEventListener('click', confirmResetAll);
@@ -928,6 +967,7 @@
 
     // Initialize
     async function init() {
+        applySettingsToForm();
         await loadProgressFromAPI();
         // Ensure unlock status is consistent with current level
         syncUnlockStatusWithLevel();

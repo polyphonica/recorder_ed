@@ -3,7 +3,7 @@ from .views import (
     LoadProgressAPIView, StartSessionAPIView,
     RecordAnswerAPIView, UnlockIntervalsAPIView, EndSessionAPIView,
     VoiceSettingsAPIView, ScaleProgressAPIView, SkillAttemptAPIView, ResetProgressAPIView,
-    CadenceProgressAPIView,
+    CadenceProgressAPIView, IntervalSettingsAPIView,
 )
 
 app_name = 'aural_training_api'
@@ -15,6 +15,7 @@ urlpatterns = [
     path('session/unlock/', UnlockIntervalsAPIView.as_view(), name='unlock-intervals'),
     path('session/end/', EndSessionAPIView.as_view(), name='end-session'),
     path('voice/', VoiceSettingsAPIView.as_view(), name='voice-settings'),
+    path('intervals/settings/', IntervalSettingsAPIView.as_view(), name='interval-settings'),
     path('scale/progress/', ScaleProgressAPIView.as_view(), name='scale-progress'),
     path('cadence/progress/', CadenceProgressAPIView.as_view(), name='cadence-progress'),
     path('skill/attempt/', SkillAttemptAPIView.as_view(), name='skill-attempt'),

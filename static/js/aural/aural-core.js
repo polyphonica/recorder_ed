@@ -175,51 +175,7 @@
         return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2;
     }
 
-    /*
-     * Spell an interval written up from doh, for the stave in the student's own key.
-     * Doh is spelled as in keyName (C# D Eb ... Bb B); the top note takes the letter
-     * the interval needs, so a minor 3rd from D is F (not E#) and a major 3rd is F#.
-     */
-    const LETTERS = ['C', 'D', 'E', 'F', 'G', 'A', 'B'];
-    const LETTER_PC = [0, 2, 4, 5, 7, 9, 11];
-    const TONIC_SPELLING = [[0, 0], [0, 1], [1, 0], [2, -1], [2, 0], [3, 0], [3, 1], [4, 0], [5, -1], [5, 0], [6, -1], [6, 0]];
-    const INTERVAL_SIZES = {
-        m2: [1, 1], M2: [1, 2], m3: [2, 3], M3: [2, 4], P4: [3, 5], P5: [4, 7],
-        m6: [5, 8], M6: [5, 9], m7: [6, 10], M7: [6, 11], P8: [7, 12],
-    };   // [letter steps, semitones]
-
-    function spellPitch(midi, absStep) {
-        const letter = ((absStep % 7) + 7) % 7;
-        const octave = Math.floor(absStep / 7);
-        const acc = midi - (12 * (octave + 1) + LETTER_PC[letter]);
-        const sign = acc > 0 ? '#'.repeat(acc) : 'b'.repeat(-acc);
-        return {
-            midi, letter, octave, acc,
-            accidental: sign,                                  // VexFlow accidental, '' if none
-            vex: LETTERS[letter].toLowerCase() + sign + '/' + octave,
-            name: LETTERS[letter] + (acc > 0 ? '♯'.repeat(acc) : '♭'.repeat(-acc)),
-        };
-    }
-
-    function spellInterval(tonicMidi, intervalKey) {
-        const [steps, semitones] = INTERVAL_SIZES[intervalKey];
-        const [letter, acc] = TONIC_SPELLING[((tonicMidi % 12) + 12) % 12];
-        const octave = Math.floor((tonicMidi - acc) / 12) - 1;
-        const absStep = letter + 7 * octave;
-        return {
-            low: spellPitch(tonicMidi, absStep),
-            high: spellPitch(tonicMidi + semitones, absStep + steps),
-        };
-    }
-
-    // Treble clef for most voices; bass clef when doh is low (below F3 or so),
-    // so the notes sit on the stave. Fixed per student, not per question.
-    function clefForTonic(tonicMidi) {
-        return tonicMidi + 6 < 60 ? 'bass' : 'treble';
-    }
-
     const api = {
-        spellInterval, clefForTonic,
         SOLFEGE, MAJOR_STEPS, INTERVAL_DEGREES,
         degreeSemitones, degreeName, scaleMidis, scaleLabels, keyName,
         midiToNoteName, frequencyToMidi, foldedOffset, nearestOctave,

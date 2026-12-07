@@ -1,7 +1,7 @@
 from django.contrib import admin
 from .models import (
     StudentIntervalProgress, AuralTrainingSession, AuralTestSet, AuralTest, GlossaryTerm,
-    VoiceSettings, SkillProgress,
+    VoiceSettings, SkillProgress, IntervalSettings,
 )
 
 
@@ -73,6 +73,13 @@ class GlossaryTermAdmin(admin.ModelAdmin):
 class VoiceSettingsAdmin(admin.ModelAdmin):
     list_display = ['student', 'child_profile', 'voice_type', 'tonic_midi', 'five_note_mode', 'updated_at']
     list_filter = ['voice_type', 'five_note_mode']
+    search_fields = ['student__email', 'student__first_name', 'student__last_name']
+
+
+@admin.register(IntervalSettings)
+class IntervalSettingsAdmin(admin.ModelAdmin):
+    list_display = ['student', 'child_profile', 'clef', 'start_notes', 'play_up', 'play_down', 'play_together', 'updated_at']
+    list_filter = ['clef', 'start_notes']
     search_fields = ['student__email', 'student__first_name', 'student__last_name']
 
 

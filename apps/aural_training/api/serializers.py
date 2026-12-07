@@ -2,6 +2,7 @@ from rest_framework import serializers
 from apps.aural_training.models import (
     StudentIntervalProgress, AuralTrainingSession, SkillProgress,
     VOICE_TYPE_CHOICES, SKILL_CHOICES, PLAYBACK_SPEED_CHOICES, MIN_TONIC_MIDI, MAX_TONIC_MIDI,
+    CLEF_CHOICES, START_NOTE_CHOICES,
 )
 
 
@@ -74,4 +75,17 @@ class SkillAttemptSerializer(serializers.Serializer):
     def validate(self, data):
         if data['score'] > data['max_score']:
             raise serializers.ValidationError('score cannot be more than max_score')
+        return data
+
+
+class IntervalSettingsSerializer(serializers.Serializer):
+    clef = serializers.ChoiceField(choices=CLEF_CHOICES)
+    start_notes = serializers.ChoiceField(choices=START_NOTE_CHOICES)
+    play_up = serializers.BooleanField()
+    play_down = serializers.BooleanField()
+    play_together = serializers.BooleanField()
+
+    def validate(self, data):
+        if not (data['play_up'] or data['play_down'] or data['play_together']):
+            raise serializers.ValidationError('Choose at least one way to play the intervals.')
         return data

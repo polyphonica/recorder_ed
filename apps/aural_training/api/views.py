@@ -7,13 +7,14 @@ from django.core.exceptions import ValidationError as DjangoValidationError
 from django.utils import timezone
 
 from apps.aural_training.models import (
-    StudentIntervalProgress, AuralTrainingSession, VoiceSettings, SkillProgress,
+    StudentIntervalProgress, AuralTrainingSession, VoiceSettings, SkillProgress, IntervalSettings,
     DEFAULT_TONIC_MIDI, suggest_voice_type,
 )
 from .serializers import (
     IntervalProgressSerializer, SessionSerializer,
     RecordAnswerSerializer, UnlockIntervalsSerializer,
     VoiceSettingsSerializer, SkillProgressSerializer, SkillAttemptSerializer,
+    IntervalSettingsSerializer,
 )
 
 
@@ -262,6 +263,39 @@ class VoiceSettingsAPIView(APIView):
             student=request.user, child_profile=child, defaults=serializer.validated_data,
         )
         return Response(voice_settings_payload(obj, child))
+
+
+INTERVAL_SETTINGS_FIELDS = ['clef', 'start_notes', 'play_up', 'play_down', 'play_together']
+
+
+def interval_settings_payload(settings_obj):
+    """Saved interval settings, or the defaults (treble clef, natural notes, up and down)."""
+    obj = settings_obj or IntervalSettings()
+    payload = {field: getattr(obj, field) for field in INTERVAL_SETTINGS_FIELDS}
+    payload['saved'] = settings_obj is not None
+    return payload
+
+
+class IntervalSettingsAPIView(APIView):
+    """
+    GET: the learner's interval settings (or the defaults).
+    PUT: save them.
+    """
+    permission_classes = [IsAuthenticated]
+
+    def get(self, request):
+        child = get_child_profile(request, request.query_params.get('child_profile'))
+        obj = IntervalSettings.objects.filter(student=request.user, child_profile=child).first()
+        return Response(interval_settings_payload(obj))
+
+    def put(self, request):
+        child = get_child_profile(request, request.data.get('child_profile'))
+        serializer = IntervalSettingsSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        obj, _ = IntervalSettings.objects.update_or_create(
+            student=request.user, child_profile=child, defaults=serializer.validated_data,
+        )
+        return Response(interval_settings_payload(obj))
 
 
 class ScaleProgressAPIView(APIView):

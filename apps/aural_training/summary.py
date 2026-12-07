@@ -7,7 +7,7 @@ progress is kept separately.
 """
 from .api.views import LEVEL_INTERVALS, LoadProgressAPIView
 from .models import (
-    AuralTrainingSession, SkillProgress, StudentIntervalProgress, VoiceSettings,
+    AuralTrainingSession, IntervalSettings, SkillProgress, StudentIntervalProgress, VoiceSettings,
     SKILL_CHOICES,
 )
 
@@ -59,6 +59,14 @@ def learner_aural_summary(student, child_profile=None):
             'speed': voice.get_playback_speed_display(),
         }
 
+    interval_settings = IntervalSettings.objects.filter(student=student, child_profile=child_profile).first()
+    interval_settings_text = None
+    if interval_settings:
+        ways = [w for w, on in (('up', interval_settings.play_up), ('down', interval_settings.play_down),
+                                ('together', interval_settings.play_together)) if on]
+        interval_settings_text = (f"{interval_settings.get_clef_display()}, "
+                                  f"{interval_settings.get_start_notes_display().lower()}, played {', '.join(ways)}")
+
     intervals = list(
         StudentIntervalProgress.objects.filter(student=student, child_profile=child_profile)
     )
@@ -96,6 +104,7 @@ def learner_aural_summary(student, child_profile=None):
         'intervals_unlocked': sum(1 for p in intervals if p.unlocked),
         'intervals_mastered': sum(1 for p in intervals if p.is_mastered),
         'interval_level': interval_level,
+        'interval_settings': interval_settings_text,
         'interval_levels_total': len(LEVEL_INTERVALS),
         'recent_sessions': sessions,
         'cadence_levels': cadence_levels,

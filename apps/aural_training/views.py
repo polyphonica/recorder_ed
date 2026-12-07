@@ -41,7 +41,8 @@ def learner_context(request):
 
 class StudentTrainingView(LoginRequiredMixin, TemplateView):
     """
-    Interval training. Intervals start on the student's own doh.
+    Interval training. Not tied to the singing voice: each question starts on
+    a different note, in the clef and directions the learner has chosen.
     """
     template_name = 'aural_training/student_training.html'
 
@@ -49,6 +50,13 @@ class StudentTrainingView(LoginRequiredMixin, TemplateView):
         context = super().get_context_data(**kwargs)
         context.update(learner_context(self.request))
         context['active_tab'] = 'intervals'
+
+        from .api.views import interval_settings_payload
+        from .models import IntervalSettings
+        settings_obj = IntervalSettings.objects.filter(
+            student=self.request.user, child_profile=context['selected_child'],
+        ).first()
+        context['interval_settings'] = interval_settings_payload(settings_obj)
         return context
 
 

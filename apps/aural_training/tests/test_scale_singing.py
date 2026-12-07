@@ -148,16 +148,13 @@ class PagesTests(TestCase):
         self.assertContains(res, 'id="scale-config"')
         self.assertContains(res, 'Find your voice')
 
-    def test_interval_page_uses_saved_key_and_start_here_banner(self):
-        res = self.client.get(reverse('aural_training:student_training'))
-        self.assertContains(res, 'Start here: Sing the Scale')
-        self.assertContains(res, 'const VOICE_TONIC = 60;')
-
+    def test_interval_page_is_not_tied_to_the_singing_voice(self):
+        # Since Dec 2026 intervals start on any note, in the learner's chosen clef.
         VoiceSettings.objects.create(student=self.user, voice_type='lower', tonic_midi=45)
-        SkillProgress.objects.create(student=self.user, skill='scale.up', passed=True, best_score=8, max_score=8)
         res = self.client.get(reverse('aural_training:student_training'))
+        self.assertNotContains(res, 'VOICE_TONIC')
         self.assertNotContains(res, 'Start here: Sing the Scale')
-        self.assertContains(res, 'const VOICE_TONIC = 45;')
+        self.assertContains(res, '"clef": "treble"')
 
 
 class ResetProgressAPITests(TestCase):

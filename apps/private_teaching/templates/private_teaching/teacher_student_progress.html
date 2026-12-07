@@ -620,6 +620,7 @@
                     Level {{ learner.interval_level }} of {{ learner.interval_levels_total }} &middot;
                     {{ learner.intervals_unlocked }} of 11 intervals unlocked, {{ learner.intervals_mastered }} mastered &middot;
                     {{ learner.interval_attempts }} answers, {{ learner.interval_accuracy }}% right
+                    {% if learner.interval_settings %}<br>Practising: {{ learner.interval_settings }}{% endif %}
                 </p>
                 {% if learner.interval_attempts %}
                 <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-3 mb-4">

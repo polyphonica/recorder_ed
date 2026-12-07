@@ -86,36 +86,3 @@ test('comfortable note to key', () => {
     assert.strictEqual(C.median([3, 1, 2]), 2);
 });
 
-test('intervals are spelled from the student\'s doh', () => {
-    const names = (t, k) => { const s = C.spellInterval(t, k); return s.low.name + '-' + s.high.name; };
-    assert.strictEqual(names(62, 'M3'), 'D-F♯');
-    assert.strictEqual(names(62, 'm3'), 'D-F');
-    assert.strictEqual(names(45, 'P5'), 'A-E');
-    assert.strictEqual(names(43, 'm7'), 'G-F');
-    assert.strictEqual(names(61, 'M3'), 'C♯-E♯');
-    assert.strictEqual(names(70, 'm2'), 'B♭-C♭');
-    assert.strictEqual(names(63, 'M7'), 'E♭-D');
-    assert.strictEqual(C.spellInterval(60, 'P8').high.vex, 'c/5');
-    assert.strictEqual(C.spellInterval(59, 'm2').high.vex, 'c/4');   // B3 up to C4
-    assert.strictEqual(C.spellInterval(66, 'M2').high.vex, 'g#/4');
-
-    // Every interval from every doh a student can choose: right sound, right letter distance.
-    const sizes = { m2: [1, 1], M2: [1, 2], m3: [2, 3], M3: [2, 4], P4: [3, 5], P5: [4, 7],
-        m6: [5, 8], M6: [5, 9], m7: [6, 10], M7: [6, 11], P8: [7, 12] };
-    for (let t = 43; t <= 67; t++) {
-        for (const [k, [steps, semis]] of Object.entries(sizes)) {
-            const { low, high } = C.spellInterval(t, k);
-            assert.strictEqual(high.midi - low.midi, semis, `${t} ${k}`);
-            assert.strictEqual((high.letter + 7 * high.octave) - (low.letter + 7 * low.octave), steps, `${t} ${k}`);
-            assert.ok(Math.abs(low.acc) <= 1, `${t} ${k} doh`);
-            assert.ok(Math.abs(high.acc) <= 2, `${t} ${k}`);
-        }
-    }
-});
-
-test('clef follows the student\'s voice', () => {
-    assert.strictEqual(C.clefForTonic(60), 'treble');
-    assert.strictEqual(C.clefForTonic(62), 'treble');
-    assert.strictEqual(C.clefForTonic(45), 'bass');
-    assert.strictEqual(C.clefForTonic(43), 'bass');
-});

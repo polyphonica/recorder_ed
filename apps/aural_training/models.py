@@ -325,6 +325,69 @@ class VoiceSettings(models.Model):
         return f"{name} - {self.get_voice_type_display()} (doh {self.tonic_midi})"
 
 
+# ---------------------------------------------------------------------------
+# Interval training settings
+# ---------------------------------------------------------------------------
+
+CLEF_CHOICES = [
+    ('treble', 'Treble clef'),
+    ('bass', 'Bass clef'),
+    ('mixed', 'Mixed (treble and bass)'),
+]
+
+START_NOTE_CHOICES = [
+    ('natural', 'Natural notes only'),
+    ('any', 'Any note'),
+]
+
+
+class IntervalSettings(models.Model):
+    """
+    How a learner wants intervals: which clef, which starting notes, and which
+    directions. Not tied to their singing voice. One row per student, or per
+    child profile for guardians' children.
+    """
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    student = models.ForeignKey(User, on_delete=models.CASCADE, related_name='aural_interval_settings')
+    child_profile = models.ForeignKey(
+        'accounts.ChildProfile',
+        on_delete=models.CASCADE,
+        null=True,
+        blank=True,
+        related_name='aural_interval_settings',
+    )
+    clef = models.CharField(max_length=10, choices=CLEF_CHOICES, default='treble')
+    start_notes = models.CharField(max_length=10, choices=START_NOTE_CHOICES, default='natural')
+    play_up = models.BooleanField(default=True, help_text="Play intervals going up")
+    play_down = models.BooleanField(default=True, help_text="Play intervals going down")
+    play_together = models.BooleanField(default=False, help_text="Play both notes at once")
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        verbose_name = 'Interval Settings'
+        verbose_name_plural = 'Interval Settings'
+        constraints = [
+            models.UniqueConstraint(
+                fields=['student', 'child_profile'], name='unique_interval_settings_per_learner',
+            ),
+            models.UniqueConstraint(
+                fields=['student'], condition=models.Q(child_profile__isnull=True),
+                name='unique_interval_settings_per_student_self',
+            ),
+        ]
+
+    def __str__(self):
+        name = self.child_profile.full_name if self.child_profile else self.student.get_full_name()
+        return f"{name} - {self.get_clef_display()}, {self.get_start_notes_display()}"
+
+    def directions(self):
+        """The directions to play, e.g. ['ascending', 'harmonic']."""
+        chosen = [name for name, on in (
+            ('ascending', self.play_up), ('descending', self.play_down), ('harmonic', self.play_together),
+        ) if on]
+        return chosen or ['ascending']
+
+
 SKILL_CHOICES = [
     ('scale.listen', 'Scale: listen and sing along'),
     ('scale.up', 'Scale: sing going up'),
