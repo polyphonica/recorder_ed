@@ -60,8 +60,11 @@ def learner_aural_summary(student, child_profile=None):
         }
 
     intervals = list(
-        StudentIntervalProgress.objects.filter(student=student, child_profile=child_profile).order_by('interval')
+        StudentIntervalProgress.objects.filter(student=student, child_profile=child_profile)
     )
+    # Smallest interval first (minor 2nd ... octave), not alphabetical.
+    order = [code for code, _ in StudentIntervalProgress.INTERVAL_CHOICES]
+    intervals.sort(key=lambda p: order.index(p.interval) if p.interval in order else len(order))
     attempts = sum(p.attempts for p in intervals)
     # Intervals level reached (1-8); each level below it has been passed.
     interval_level = 1 + LoadProgressAPIView()._calculate_level(intervals) if intervals else 1
