@@ -37,6 +37,8 @@ HIDE_CSS = """
 # show only "Choose a recording". This makes the page believe a microphone exists (it is
 # never used: shots don't record) so they look as they do on the live site.
 FAKE_MICROPHONE = """
+// Staging is plain HTTP; the live site is https, where pages are a secure context.
+Object.defineProperty(window, 'isSecureContext', {value: true});
 if (!navigator.mediaDevices) {
   Object.defineProperty(navigator, 'mediaDevices', {value: {
     getUserMedia: () => Promise.reject(new Error('screenshot')), addEventListener() {} }});

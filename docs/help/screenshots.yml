@@ -235,6 +235,7 @@ shots:
   - id: pupil-aural-sing-the-scale
     role: pupil
     url: /aural-training/scale/
+    fake_microphone: true
     steps:
       - wait: 1500
 
@@ -252,6 +253,7 @@ shots:
   - id: pupil-aural-cadences-answer
     role: pupil
     url: /aural-training/cadences/
+    crop: 'div.card:has(#round-title)'
     steps:
       - wait: 2000
       - click: 'button:has-text("Start a round")'
