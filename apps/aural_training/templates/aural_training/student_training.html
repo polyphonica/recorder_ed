@@ -385,6 +385,7 @@
 
     async function startSession(mode) {
         try {
+            endSession();   // switching mode closes the previous session
             const data = await apiRequest('session/start/', 'POST', { mode });
             currentSessionId = data.id;
             return data;
@@ -420,10 +421,14 @@
     async function endSession() {
         if (!currentSessionId) return;
         try {
-            navigator.sendBeacon(
-                API_CONFIG.baseUrl + 'session/end/',
-                JSON.stringify({ session_id: currentSessionId })
-            );
+            // keepalive lets the request finish as the page closes. (sendBeacon sent
+            // text/plain, which the API refused with 415, so sessions never ended.)
+            fetch(API_CONFIG.baseUrl + 'session/end/', {
+                method: 'POST',
+                keepalive: true,
+                headers: { 'Content-Type': 'application/json', 'X-CSRFToken': API_CONFIG.csrfToken },
+                body: JSON.stringify({ session_id: currentSessionId }),
+            });
         } catch (error) {
             console.error('Failed to end session:', error);
         }

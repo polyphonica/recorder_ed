@@ -67,7 +67,10 @@ def learner_aural_summary(student, child_profile=None):
     interval_level = 1 + LoadProgressAPIView()._calculate_level(intervals) if intervals else 1
     correct = sum(p.correct for p in intervals)
     sessions = list(
-        AuralTrainingSession.objects.filter(student=student, child_profile=child_profile).order_by('-started_at')[:5]
+        # Only sessions with answers: every visit to the page starts one, and Explore never has answers.
+        AuralTrainingSession.objects.filter(
+            student=student, child_profile=child_profile, questions_attempted__gt=0,
+        ).order_by('-started_at')[:5]
     )
 
     dates = [row['last_practised'] for row in scale_steps + cadence_levels if row['last_practised']]
