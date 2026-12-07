@@ -1,55 +1,151 @@
 /*
  * Aural training: shared piano sound (Tone.js must be loaded first).
- * Uses Salamander piano samples, falling back to a synth if they don't load.
  * Exposes window.AuralAudio.
+ *
+ * The piano is the Salamander samples, served from our own static files
+ * (static/audio/salamander/). Until they have loaded a plain synth stands in,
+ * and the piano takes over as soon as it is ready.
+ *
+ * Playback never locks up: if the browser's sound won't start (it can stop
+ * after the computer sleeps, headphones change or another app takes the
+ * audio), a "Sound stopped" bar appears. Tapping it restarts the sound and
+ * whatever was waiting to play carries on.
  */
 (function () {
     'use strict';
 
-    let synth = null;
-    let readyPromise = null;
+    // static/js/aural/audio-engine.js -> static/audio/salamander/
+    const SAMPLES_URL = (function () {
+        const src = document.currentScript && document.currentScript.src;
+        return src ? new URL('../../audio/salamander/', src).href : '/static/audio/salamander/';
+    })();
+    const SAMPLES = {
+        A1: 'A1.mp3', A2: 'A2.mp3', A3: 'A3.mp3', A4: 'A4.mp3', A5: 'A5.mp3',
+        C2: 'C2.mp3', C3: 'C3.mp3', C4: 'C4.mp3', C5: 'C5.mp3', C6: 'C6.mp3',
+        'D#2': 'Ds2.mp3', 'D#3': 'Ds3.mp3', 'D#4': 'Ds4.mp3', 'D#5': 'Ds5.mp3',
+        'F#2': 'Fs2.mp3', 'F#3': 'Fs3.mp3', 'F#4': 'Fs4.mp3', 'F#5': 'Fs5.mp3',
+    };
+    const PIANO_WAIT_MS = 8000;  // the first note waits this long for the piano
+    const WAKE_WAIT_MS = 2000;   // how long the browser gets to start its sound
 
-    function useFallbackSynth() {
-        synth = new Tone.PolySynth(Tone.Synth).toDestination();
-        synth.set({
+    let piano = null;
+    let pianoLoaded = false;
+    let backup = null;
+    let pianoWait = null;        // settles once: piano loaded, failed or timed out
+    let restartWaiters = [];     // plays waiting for the "Sound stopped" bar
+    let bar = null;
+
+    const wait = (ms) => new Promise(r => setTimeout(r, ms));
+
+    // Create the piano and the stand-in synth on Tone's current context.
+    function build() {
+        pianoLoaded = false;
+        backup = new Tone.PolySynth(Tone.Synth).toDestination();
+        backup.set({
             oscillator: { type: 'triangle8' },
             envelope: { attack: 0.005, decay: 0.3, sustain: 0.1, release: 1.2 },
         });
-    }
-
-    function init() {
-        if (readyPromise) return readyPromise;
-        readyPromise = new Promise((resolve) => {
-            let settled = false;
-            const done = () => { if (!settled) { settled = true; resolve(); } };
+        const loaded = new Promise((resolve) => {
             try {
-                synth = new Tone.Sampler({
-                    urls: {
-                        A1: 'A1.mp3', A2: 'A2.mp3', A3: 'A3.mp3', A4: 'A4.mp3', A5: 'A5.mp3',
-                        C2: 'C2.mp3', C3: 'C3.mp3', C4: 'C4.mp3', C5: 'C5.mp3', C6: 'C6.mp3',
-                        'D#2': 'Ds2.mp3', 'D#3': 'Ds3.mp3', 'D#4': 'Ds4.mp3', 'D#5': 'Ds5.mp3',
-                        'F#2': 'Fs2.mp3', 'F#3': 'Fs3.mp3', 'F#4': 'Fs4.mp3', 'F#5': 'Fs5.mp3',
-                    },
+                const p = new Tone.Sampler({
+                    urls: SAMPLES,
                     release: 1,
-                    baseUrl: 'https://tonejs.github.io/audio/salamander/',
-                    onload: done,
-                    onerror: () => { useFallbackSynth(); done(); },
+                    baseUrl: SAMPLES_URL,
+                    onload: () => { if (piano === p) pianoLoaded = true; resolve(); },
+                    onerror: (e) => { console.error('Piano samples failed to load', e); resolve(); },
                 }).toDestination();
-                setTimeout(() => {
-                    if (!settled && !synth.loaded) { useFallbackSynth(); done(); }
-                }, 8000);
+                piano = p;
             } catch (e) {
-                useFallbackSynth();
-                done();
+                console.error(e);
+                resolve();
             }
         });
-        return readyPromise;
+        pianoWait = Promise.race([loaded, wait(PIANO_WAIT_MS)]);
     }
 
+    function current() {
+        return pianoLoaded ? piano : backup;
+    }
+
+    // Is the browser's sound running, with its clock moving?
+    async function soundRunning() {
+        const raw = Tone.getContext().rawContext;
+        if (raw.state !== 'running') return false;
+        const t = raw.currentTime;
+        await wait(150);
+        return raw.currentTime > t;
+    }
+
+    // Ask the browser to start its sound, without waiting for ever.
+    async function wake() {
+        if (Tone.getContext().rawContext.state !== 'running') {
+            await Promise.race([Tone.start().catch(() => {}), wait(WAKE_WAIT_MS)]);
+        }
+        return soundRunning();
+    }
+
+    // ------------------------------------------------------------------ "Sound stopped" bar
+
+    function showBar(message) {
+        if (!bar) {
+            bar = document.createElement('div');
+            bar.setAttribute('role', 'alert');
+            bar.className = 'alert alert-warning shadow-lg fixed bottom-4 z-50';
+            bar.style.left = '50%';
+            bar.style.transform = 'translateX(-50%)';
+            bar.style.width = 'max-content';
+            bar.style.maxWidth = 'calc(100vw - 2rem)';
+            bar.innerHTML = '<i class="fas fa-volume-xmark"></i><span data-text></span>' +
+                '<button type="button" class="btn btn-sm btn-primary" data-restart>Restart sound</button>';
+            bar.querySelector('[data-restart]').addEventListener('click', restart);
+            document.body.appendChild(bar);
+        }
+        bar.querySelector('[data-text]').textContent = message;
+        bar.querySelector('[data-restart]').disabled = false;
+        bar.classList.remove('hidden');
+    }
+
+    function hideBar() {
+        if (bar) bar.classList.add('hidden');
+    }
+
+    // Called from the bar's button, so the browser lets the sound start.
+    async function restart() {
+        const btn = bar.querySelector('[data-restart]');
+        btn.disabled = true;
+        let ok = await wake();
+        if (!ok) {
+            // The old sound context is stuck: start a fresh one.
+            const old = Tone.getContext();
+            try {
+                Tone.setContext(new Tone.Context());
+                build();
+                old.dispose();
+            } catch (e) {
+                console.error(e);
+            }
+            ok = await wake();
+        }
+        if (!ok) {
+            showBar("The sound still won't start. Please reload the page.");
+            return;
+        }
+        hideBar();
+        const waiting = restartWaiters;
+        restartWaiters = [];
+        waiting.forEach(resolve => resolve());
+    }
+
+    // ------------------------------------------------------------------ Playing
+
+    // The instrument to play on, once the sound is running.
     async function ready() {
-        await Tone.start();
-        await init();
-        return synth;
+        while (!(await wake())) {
+            showBar('The sound has stopped.');
+            await new Promise(resolve => restartWaiters.push(resolve));
+        }
+        await pianoWait;
+        return current();
     }
 
     function name(midi) {
@@ -59,26 +155,34 @@
     // Play one note or a chord (array of MIDI numbers) now or at `when` seconds from now.
     async function play(midis, duration = '2n', when = 0) {
         const s = await ready();
-        const notes = Array.isArray(midis) ? midis.map(name) : name(midis);
-        s.triggerAttackRelease(notes, duration, Tone.now() + when);
+        try {
+            const notes = Array.isArray(midis) ? midis.map(name) : name(midis);
+            s.triggerAttackRelease(notes, duration, Tone.now() + when);
+        } catch (e) {
+            console.error(e);
+        }
     }
 
     // Play notes one after another. onNote(index) is called as each one sounds.
     // Returns a promise that resolves when the last note has finished.
     async function playSequence(midis, gapSeconds = 0.6, onNote = null) {
         const s = await ready();
-        s.releaseAll();
-        const start = Tone.now() + 0.05;
-        midis.forEach((m, i) => {
-            s.triggerAttackRelease(name(m), gapSeconds * 0.95, start + i * gapSeconds);
-        });
         const timers = [];
+        try {
+            s.releaseAll();
+            const start = Tone.now() + 0.05;
+            midis.forEach((m, i) => {
+                s.triggerAttackRelease(name(m), gapSeconds * 0.95, start + i * gapSeconds);
+            });
+        } catch (e) {
+            console.error(e);
+        }
         if (onNote) {
             midis.forEach((m, i) => {
                 timers.push(setTimeout(() => onNote(i), (0.05 + i * gapSeconds) * 1000));
             });
         }
-        await new Promise(r => setTimeout(r, (0.05 + midis.length * gapSeconds) * 1000));
+        await wait((0.05 + midis.length * gapSeconds) * 1000);
         return timers;
     }
 
@@ -86,20 +190,24 @@
     // onChord(index) is called as each sounds. Resolves when the last chord has finished.
     async function playChords(chords, gapSeconds = 1.2, onChord = null) {
         const s = await ready();
-        s.releaseAll();
-        const start = Tone.now() + 0.05;
-        chords.forEach((midis, i) => {
-            const last = i === chords.length - 1;
-            s.triggerAttackRelease(midis.map(name), gapSeconds * (last ? 1.6 : 0.95), start + i * gapSeconds);
-            if (onChord) setTimeout(() => onChord(i), (0.05 + i * gapSeconds) * 1000);
-        });
-        await new Promise(r => setTimeout(r, (0.05 + (chords.length + 0.6) * gapSeconds) * 1000));
+        try {
+            s.releaseAll();
+            const start = Tone.now() + 0.05;
+            chords.forEach((midis, i) => {
+                const last = i === chords.length - 1;
+                s.triggerAttackRelease(midis.map(name), gapSeconds * (last ? 1.6 : 0.95), start + i * gapSeconds);
+            });
+        } catch (e) {
+            console.error(e);
+        }
+        if (onChord) chords.forEach((c, i) => setTimeout(() => onChord(i), (0.05 + i * gapSeconds) * 1000));
+        await wait((0.05 + (chords.length + 0.6) * gapSeconds) * 1000);
     }
 
     function stop() {
-        if (synth) synth.releaseAll();
+        [piano, backup].forEach(s => { try { if (s) s.releaseAll(); } catch (e) { /* not loaded yet */ } });
     }
 
-    init();
+    build();
     window.AuralAudio = { ready, play, playSequence, playChords, stop };
 })();
