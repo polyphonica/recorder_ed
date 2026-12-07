@@ -1,0 +1,135 @@
+{% extends 'base.html' %}
+
+{% block title %}Aural Training{% endblock %}
+
+{% block content %}
+<div class="section-private-teaching">
+<div class="container mx-auto px-4 py-8">
+    <div class="mb-6">
+        <div class="flex flex-wrap items-center justify-between gap-4">
+            <div>
+                <h1 class="text-4xl font-bold mb-2">Aural Training</h1>
+                <p class="text-base-content/70">Train your ear for lessons and for ABRSM and Trinity aural tests: sing, listen and name what you hear</p>
+            </div>
+            {% if user.profile.is_teacher %}
+            <a href="{% url 'private_teaching:teacher_dashboard' %}" class="btn btn-outline">
+                <i class="fas fa-arrow-left mr-2"></i>Back to Dashboard
+            </a>
+            {% else %}
+            <a href="{% url 'private_teaching:student_dashboard' %}" class="btn btn-outline">
+                <i class="fas fa-arrow-left mr-2"></i>Back to Dashboard
+            </a>
+            {% endif %}
+        </div>
+    </div>
+
+    {% include 'aural_training/_tabs.html' %}
+
+    {% if child_profiles %}
+    <div class="flex flex-wrap items-center gap-3 mb-4">
+        <label for="learner-select" class="font-semibold">Who is practising?</label>
+        <select id="learner-select" class="select select-bordered select-sm">
+            <option value="">Me</option>
+            {% for child in child_profiles %}
+            <option value="{{ child.id }}" {% if selected_child and selected_child.id == child.id %}selected{% endif %}>{{ child.first_name }}</option>
+            {% endfor %}
+        </select>
+    </div>
+    {% endif %}
+
+    <!-- Carry on, or where to start -->
+    <div class="alert alert-info mb-6" id="carry-on">
+        {% if carry_on %}
+        <i class="fas fa-play-circle"></i>
+        <div>
+            <h3 class="font-bold">Welcome back{% if selected_child %}, {{ selected_child.first_name }}{% endif %}</h3>
+            <p class="text-sm">Steps and levels passed so far: {{ summary.steps_and_levels_passed }}. Last practised {{ summary.last_practised|timesince }} ago.</p>
+        </div>
+        {% if carry_on == 'scale' %}
+        <a href="{% url 'aural_training:scale_training' %}{{ child_query }}" class="btn btn-primary">Carry on with Sing the Scale</a>
+        {% elif carry_on == 'intervals' %}
+        <a href="{% url 'aural_training:student_training' %}{{ child_query }}" class="btn btn-primary">Carry on with Intervals</a>
+        {% else %}
+        <a href="{% url 'aural_training:cadence_training' %}{{ child_query }}" class="btn btn-primary">Carry on with Cadences</a>
+        {% endif %}
+        {% else %}
+        <i class="fas fa-stairs"></i>
+        <div>
+            <h3 class="font-bold">New here? Start with Sing the Scale</h3>
+            <p class="text-sm">Knowing how the major scale sounds makes everything else easier. Nothing is locked, though: try any part whenever you like.</p>
+        </div>
+        <a href="{% url 'aural_training:scale_training' %}{{ child_query }}" class="btn btn-primary">Start Sing the Scale</a>
+        {% endif %}
+    </div>
+
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+
+        <!-- Sing the Scale -->
+        <a href="{% url 'aural_training:scale_training' %}{{ child_query }}" class="card card-section shadow-xl hover:shadow-2xl transition-shadow{% if not summary.scale_passed %} border-2 border-primary{% endif %}" data-part="scale">
+            <div class="card-body">
+                <div class="flex items-center justify-between gap-2">
+                    <h2 class="card-title"><i class="fas fa-stairs text-primary"></i>Sing the Scale</h2>
+                    {% if not summary.scale_passed %}<span class="badge badge-primary">Start here</span>{% endif %}
+                </div>
+                <p class="text-base-content/70">Find a key that suits your voice, then sing the major scale up and down in tune.</p>
+                <div class="mt-auto pt-2">
+                    <p class="font-semibold">{{ summary.scale_passed }} of 4 steps passed</p>
+                    <progress class="progress progress-primary w-full" value="{{ summary.scale_passed }}" max="4"></progress>
+                    {% if summary.voice %}<p class="text-sm text-base-content/70">Your key: {{ summary.voice.doh }} major ({{ summary.voice.voice_type }})</p>{% endif %}
+                </div>
+            </div>
+        </a>
+
+        <!-- Intervals -->
+        <a href="{% url 'aural_training:student_training' %}{{ child_query }}" class="card card-section shadow-xl hover:shadow-2xl transition-shadow" data-part="intervals">
+            <div class="card-body">
+                <h2 class="card-title"><i class="fas fa-music text-primary"></i>Intervals</h2>
+                <p class="text-base-content/70">Name the distance between two notes, in the treble or bass clef, starting on any note.</p>
+                <div class="mt-auto pt-2">
+                    <p class="font-semibold">Level {{ summary.interval_level }} of {{ summary.interval_levels_total }}</p>
+                    <progress class="progress progress-primary w-full" value="{{ summary.interval_level|add:'-1' }}" max="{{ summary.interval_levels_total }}"></progress>
+                    {% if summary.interval_attempts %}<p class="text-sm text-base-content/70">{{ summary.intervals_mastered }} of 11 intervals mastered, {{ summary.interval_accuracy }}% right</p>{% endif %}
+                </div>
+            </div>
+        </a>
+
+        <!-- Cadences -->
+        <a href="{% url 'aural_training:cadence_training' %}{{ child_query }}" class="card card-section shadow-xl hover:shadow-2xl transition-shadow" data-part="cadences">
+            <div class="card-body">
+                <h2 class="card-title"><i class="fas fa-flag-checkered text-primary"></i>Cadences</h2>
+                <p class="text-base-content/70">Hear the last two chords of a phrase and name the cadence: perfect, plagal, imperfect or interrupted.</p>
+                <div class="mt-auto pt-2">
+                    <p class="font-semibold">{{ summary.cadences_passed }} of {{ cadences_total }} levels passed</p>
+                    <progress class="progress progress-primary w-full" value="{{ summary.cadences_passed }}" max="{{ cadences_total }}"></progress>
+                </div>
+            </div>
+        </a>
+
+        <!-- Aural Tests -->
+        <a href="{% url 'aural_training:aural_tests' %}{{ child_query }}" class="card card-section shadow-xl hover:shadow-2xl transition-shadow" data-part="tests">
+            <div class="card-body">
+                <h2 class="card-title"><i class="fas fa-headphones text-primary"></i>Aural Tests</h2>
+                <p class="text-base-content/70">Exam-style practice tests{% if not user.profile.is_teacher %} shared by your teacher{% endif %}.</p>
+                <div class="mt-auto pt-2">
+                    {% if test_sets %}
+                    <p class="font-semibold">{{ test_sets }} set{{ test_sets|pluralize }} of tests to try</p>
+                    {% else %}
+                    <p class="text-sm text-base-content/70">No tests yet. {% if user.profile.is_teacher %}Add a test set on the Aural Tests tab.{% else %}Your teacher can share some with you.{% endif %}</p>
+                    {% endif %}
+                </div>
+            </div>
+        </a>
+    </div>
+</div>
+</div>
+
+<script>
+    const learnerSelect = document.getElementById('learner-select');
+    if (learnerSelect) learnerSelect.addEventListener('change', () => {
+        const url = new URL(window.location.href);
+        if (learnerSelect.value) url.searchParams.set('child', learnerSelect.value);
+        else url.searchParams.delete('child');
+        window.location.href = url.toString();
+    });
+</script>
+{% endblock %}

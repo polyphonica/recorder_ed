@@ -7,8 +7,10 @@ urlpatterns = [
     # API endpoints
     path('api/', include('apps.aural_training.api.urls')),
 
+    # Overview: a card for each part
+    path('', views.OverviewView.as_view(), name='overview'),
     # Interval training
-    path('', views.StudentTrainingView.as_view(), name='student_training'),
+    path('intervals/', views.StudentTrainingView.as_view(), name='student_training'),
     path('scale/', views.ScaleTrainingView.as_view(), name='scale_training'),
     path('cadences/', views.CadenceTrainingView.as_view(), name='cadence_training'),
     path('my-progress/', views.StudentProgressView.as_view(), name='student_progress'),

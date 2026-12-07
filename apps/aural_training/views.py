@@ -39,6 +39,55 @@ def learner_context(request):
     }
 
 
+def visible_test_sets(user):
+    """Aural test sets a user can see: their teachers' and shared ones (teachers: shared and their own)."""
+    from .models import AuralTestSet
+    from apps.private_teaching.models import TeacherStudentApplication
+
+    if hasattr(user, 'profile') and user.profile.is_teacher:
+        return AuralTestSet.objects.filter(Q(is_shared=True) | Q(created_by=user))
+    teacher_ids = TeacherStudentApplication.objects.filter(
+        applicant=user, status='accepted'
+    ).values_list('teacher_id', flat=True)
+    return AuralTestSet.objects.filter(Q(is_shared=True) | Q(created_by_id__in=teacher_ids))
+
+
+class OverviewView(LoginRequiredMixin, TemplateView):
+    """
+    The aural trainer's front page: a card for each part with where the
+    learner has got to, and a button back to whatever they practised last.
+    """
+    template_name = 'aural_training/overview.html'
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        context.update(learner_context(self.request))
+        context['active_tab'] = 'overview'
+
+        from .summary import learner_aural_summary
+        user = self.request.user
+        summary = learner_aural_summary(user, context['selected_child'])
+        context['summary'] = summary
+
+        def latest(dates):
+            dates = [d for d in dates if d]
+            return max(dates) if dates else None
+
+        last = {
+            'scale': latest(r['last_practised'] for r in summary['scale_steps']),
+            'cadences': latest(r['last_practised'] for r in summary['cadence_levels']),
+            'intervals': latest(
+                [s.started_at for s in summary['recent_sessions']]
+                + [p.updated_at for p in summary['interval_progress'] if p.attempts]
+            ),
+        }
+        practised = {part: when for part, when in last.items() if when}
+        context['carry_on'] = max(practised, key=practised.get) if practised else None
+        context['cadences_total'] = len(summary['cadence_levels'])
+        context['test_sets'] = visible_test_sets(user).filter(tests__isnull=False).distinct().count()
+        return context
+
+
 class StudentTrainingView(LoginRequiredMixin, TemplateView):
     """
     Interval training. Not tied to the singing voice: each question starts on
@@ -160,23 +209,9 @@ class AuralTestsView(LoginRequiredMixin, TemplateView):
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
-        from .models import AuralTestSet
-        from apps.private_teaching.models import TeacherStudentApplication
-
         user = self.request.user
         is_teacher = hasattr(user, 'profile') and user.profile.is_teacher
-
-        if is_teacher:
-            test_sets = AuralTestSet.objects.filter(
-                Q(is_shared=True) | Q(created_by=user)
-            ).prefetch_related('tests').select_related('created_by')
-        else:
-            teacher_ids = TeacherStudentApplication.objects.filter(
-                applicant=user, status='accepted'
-            ).values_list('teacher_id', flat=True)
-            test_sets = AuralTestSet.objects.filter(
-                Q(is_shared=True) | Q(created_by_id__in=teacher_ids)
-            ).prefetch_related('tests').select_related('created_by')
+        test_sets = visible_test_sets(user).prefetch_related('tests').select_related('created_by')
 
         context['test_sets'] = test_sets
         context['is_teacher'] = is_teacher

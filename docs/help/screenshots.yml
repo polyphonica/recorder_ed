@@ -239,9 +239,15 @@ shots:
     steps:
       - wait: 1500
 
-  - id: pupil-aural-intervals-answer
+  - id: pupil-aural-overview
     role: pupil
     url: /aural-training/
+    steps:
+      - wait: 1000
+
+  - id: pupil-aural-intervals-answer
+    role: pupil
+    url: /aural-training/intervals/
     crop: '#training-section'
     steps:
       - wait: 2000

@@ -13,11 +13,12 @@ This is the hand-over record for carrying on with the Aural Trainer from another
 | Tab | URL | Purpose |
 |---|---|---|
 | **Sing the Scale** | `/aural-training/scale/` | Learn to sing the major scale in a key that suits the student's voice |
-| **Intervals** | `/aural-training/` | Name intervals by ear. Not tied to the singing voice: random starting notes in the clef, starting notes and directions the learner chooses (Dec 2026 rework) |
+| **Overview** | `/aural-training/` | Front page (`OverviewView`, `overview.html`): a card per part with the learner's progress (from `learner_aural_summary`), a **Carry on** button to the part practised last, "Start here" on Sing the Scale until a step is passed, and a count of test sets with tests (`visible_test_sets`). Added 7 Dec 2026 |
+| **Intervals** | `/aural-training/intervals/` | Name intervals by ear. Not tied to the singing voice: random starting notes in the clef, starting notes and directions the learner chooses (Dec 2026 rework) |
 | **Cadences** | `/aural-training/cadences/` | Recognise perfect, plagal, imperfect and interrupted cadences |
 | **Aural Tests** | `/aural-training/tests/` | Teacher-uploaded audio tests (unchanged) |
 
-The nav and the student dashboard still link to `/aural-training/` (Intervals). Nothing is locked. (Intervals used to show a "Start here: Sing the Scale" banner; removed in the 7 Dec 2026 rework.)
+The nav and the student dashboard link to the Overview (`aural_training:overview`). Intervals keeps the URL name `student_training`, now at `/aural-training/intervals/`. Nothing is locked. (Intervals used to show a "Start here: Sing the Scale" banner; removed in the 7 Dec 2026 rework.)
 
 For guardians, every page has a **"Who is singing / practising?"** selector, `?child=<uuid>`. Progress and voice settings are kept separately for each child profile.
 
@@ -186,7 +187,8 @@ PYTHONPATH=/tmp/nomig python manage.py test \
   apps.aural_training.tests.test_cadences \
   apps.aural_training.tests.test_children_and_teacher_view \
   apps.aural_training.tests.test_interval_settings \
-  --settings=nomig_settings          # 42 tests
+  apps.aural_training.tests.test_overview \
+  --settings=nomig_settings          # 46 tests
 
 node --test apps/aural_training/tests/js/aural-core.test.js     # 10 tests
 node --test apps/aural_training/tests/js/interval-core.test.js  # 7 tests

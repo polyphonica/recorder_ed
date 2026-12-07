@@ -1,4 +1,7 @@
 <div class="tabs tabs-boxed mb-6">
+    <a href="{% url 'aural_training:overview' %}{{ child_query }}" class="tab{% if active_tab == 'overview' %} tab-active{% endif %}">
+        <i class="fas fa-th-large mr-2"></i>Overview
+    </a>
     <a href="{% url 'aural_training:scale_training' %}{{ child_query }}" class="tab{% if active_tab == 'scale' %} tab-active{% endif %}">
         <i class="fas fa-stairs mr-2"></i>Sing the Scale
     </a>
