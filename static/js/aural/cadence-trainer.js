@@ -158,7 +158,7 @@
     }
 
     function setPlayButtons(disabled) {
-        ['play-btn', 'key-chord-btn', 'hear-answer', 'hear-chosen'].forEach(id => { $(id).disabled = disabled; });
+        ['play-btn', 'key-chord-btn', 'hear-answer', 'hear-chosen', 'key-select'].forEach(id => { $(id).disabled = disabled; });
         document.querySelectorAll('#learn-list .btn').forEach(b => { b.disabled = disabled; });
     }
 
@@ -429,8 +429,19 @@
         const key = r && r.question && !r.finished ? r.question.key : pickKey();
         playKeyChord(key);
     });
-    $('key-select').addEventListener('change', () => {
+    // A new key applies straight away: an unanswered question is played again in
+    // the new key (same cadence), after the new key chord. Otherwise it starts
+    // with the next question.
+    $('key-select').addEventListener('change', async () => {
         store('cadence-key-' + mode(), chosenKeyId());
+        const r = state.round;
+        if (state.playing || !r || !r.question || r.answered || r.finished) return;
+        const key = pickKey(r.question.key.id);
+        r.question = CC.makeExample(r.question.cadence, key, level().phrase);
+        await playKeyChord(key);
+        await new Promise(res => setTimeout(res, 400));
+        if (state.round !== r || r.answered) return;
+        await playChords(r.question.chords);
     });
 
     $('start-again').addEventListener('click', () => {
