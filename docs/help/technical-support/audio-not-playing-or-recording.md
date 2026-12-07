@@ -41,7 +41,10 @@ On a Mac or Windows computer, the system itself may also block the browser: chec
 
 ### Recording starts but nothing is heard
 
+When you record a practice clip, the **Microphone level** bar shows whether the microphone hears you. If it stays still or turns amber, or you see **We can hardly hear anything in this recording** afterwards:
+
 - Close other apps that might be using the microphone, such as a video call.
+- Check the browser is using the right microphone: on a computer with a headset or webcam, the browser may have picked another one. (A Mac mini has no built-in microphone.)
 - If you're using headphones with a microphone, check it's not muted, or unplug them to use the built-in one.
 - Play a little closer to the device, and not straight into the microphone.
 
