@@ -39,6 +39,7 @@
                                 <th class="text-xl">Email</th>
                                 <th class="text-xl">Subjects</th>
                                 <th class="text-xl w-20 text-center">Lessons</th>
+                                <th class="text-xl" title="When they last practised aural training">Aural</th>
                                 <th class="text-xl text-center">Actions</th>
                             </tr>
                         </thead>
@@ -81,6 +82,11 @@
                                                 <td class="text-base py-4 align-top">
                                                     <a href="{% url 'private_teaching:teacher_student_progress' student.id %}?filter=lessons" class="badge badge-info cursor-pointer hover:badge-info/80 transition-colors">
                                                         {{ data.total_lessons }}
+                                                    </a>
+                                                </td>
+                                                <td class="text-base py-4 align-top" data-aural-last>
+                                                    <a href="{% url 'private_teaching:teacher_student_progress' student.id %}?filter=aural" class="link link-hover">
+                                                        {% if child.aural_last %}{{ child.aural_last }}{% else %}<span class="text-base-content/60">Not started</span>{% endif %}
                                                     </a>
                                                 </td>
                                                 <td class="text-center">
@@ -135,6 +141,11 @@
                                             <td class="text-base py-4 align-top">
                                                 <a href="{% url 'private_teaching:teacher_student_progress' student.id %}?filter=lessons" class="badge badge-info cursor-pointer hover:badge-info/80 transition-colors">
                                                     {{ data.total_lessons }}
+                                                </a>
+                                            </td>
+                                            <td class="text-base py-4 align-top" data-aural-last>
+                                                <a href="{% url 'private_teaching:teacher_student_progress' student.id %}?filter=aural" class="link link-hover">
+                                                    {% if data.aural_last %}{{ data.aural_last }}{% else %}<span class="text-base-content/60">Not started</span>{% endif %}
                                                 </a>
                                             </td>
                                             <td class="text-center">

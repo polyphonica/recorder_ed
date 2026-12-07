@@ -3,10 +3,12 @@ title: Write lesson notes, homework and attachments
 summary: Record what you covered, set homework, attach documents and links, and choose when the pupil sees them.
 order: 6
 related: [respond-to-lesson-requests, set-assignments-and-grade-them, use-lesson-templates]
-last_reviewed: 2026-12-04
+last_reviewed: 2026-12-07
 ---
 
 Each lesson has a page where you write notes for the pupil. Open it from **Schedule** (**Open Lesson**) or **Calendar**, then select **Edit Lesson**.
+
+Under the lesson details, a line sums up the pupil's aural training (when they last practised, their levels, and anything they find hard), so you can pick it up in the lesson. Only you see it. See [Share aural tests and follow aural training](article:share-aural-tests).
 
 ## What you can add
 

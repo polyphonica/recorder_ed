@@ -42,4 +42,4 @@ Each part has its own reset: **Start again** on Sing the Scale, **Reset All** on
 The **Aural Tests** tab has practice tests your teacher has shared, often exam-style recordings. Play each one and answer as you would in the exam. Some have extra versions (**Version A**, **Version B**) for more practice. If the tab is empty, your teacher hasn't shared any yet.
 
 !!! tip "What your teacher sees"
-    Your teacher can see how you're getting on in Sing the Scale, Intervals and Cadences: steps and levels passed, scores, and when you last practised. They never hear your singing: nothing is recorded.
+    Your teacher can see how you're getting on in Sing the Scale, Intervals and Cadences: steps and levels passed, scores, how often and when you last practised, and which intervals you find hard. They never hear your singing: nothing is recorded.

@@ -568,6 +568,29 @@
                     <p class="text-base">{% if learner.is_child %}{{ learner.name }} hasn't{% else %}This student hasn't{% endif %} started Sing the Scale, Intervals or Cadences.</p>
                 </div>
             {% else %}
+                <!-- At a glance: how often, what's hard, where they're stuck -->
+                <div class="bg-base-200 rounded-lg p-4 mb-6" data-aural-glance>
+                    <h3 class="font-bold text-lg mb-2"><i class="fas fa-eye mr-2"></i>At a glance</h3>
+                    <ul class="space-y-1 text-base">
+                        <li><i class="fas fa-calendar-check mr-2 text-base-content/60"></i>
+                            Practised on <strong>{{ learner.days_practised_14 }} day{{ learner.days_practised_14|pluralize }}</strong> in the last 2 weeks{% if learner.last_practised %}, most recently {{ learner.last_practised|timesince }} ago{% endif %}.
+                        </li>
+                        <li><i class="fas fa-music mr-2 text-base-content/60"></i>
+                            {% if learner.hard_intervals %}
+                                Finds hard:
+                                {% for h in learner.hard_intervals %}<strong>{{ h.name }}</strong> ({{ h.accuracy }}% right){% if not forloop.last %}, {% endif %}{% endfor %}.
+                            {% else %}
+                                No intervals giving trouble{% if learner.interval_attempts %} (none below 75% right after 5 or more tries){% endif %}.
+                            {% endif %}
+                        </li>
+                        {% for item in learner.stuck %}
+                        <li><i class="fas fa-triangle-exclamation mr-2 text-warning"></i>Stuck on {{ item.text }}.</li>
+                        {% empty %}
+                        <li><i class="fas fa-check mr-2 text-success"></i>Not stuck on any step or level.</li>
+                        {% endfor %}
+                    </ul>
+                </div>
+
                 <!-- Overall Stats -->
                 <div class="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">
                     <div class="bg-base-200 rounded-lg p-4 text-center">

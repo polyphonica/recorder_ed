@@ -160,6 +160,20 @@ class LessonInline:
             url.save()
 
 
+def lesson_aural_context(lesson, user):
+    """For the lesson's teacher: the pupil's aural training in one line."""
+    if not lesson.student or lesson.teacher != user:
+        return {}
+    from django.urls import reverse
+    from apps.aural_training.summary import aural_one_line, learner_aural_summary
+    child = lesson.lesson_request.child_profile if lesson.lesson_request else None
+    summary = learner_aural_summary(lesson.student, child)
+    return {
+        'aural_line': aural_one_line(summary),
+        'aural_progress_url': reverse('private_teaching:teacher_student_progress', args=[lesson.student.id]) + '?filter=aural',
+    }
+
+
 class LessonDetailView(LoginRequiredMixin, DetailView):
     """Display lesson details with all content"""
     model = Lesson
@@ -222,6 +236,11 @@ class LessonDetailView(LoginRequiredMixin, DetailView):
             raise PermissionDenied(error_message)
         return lesson
 
+    def get_context_data(self, **kwargs):
+        ctx = super().get_context_data(**kwargs)
+        ctx.update(lesson_aural_context(self.object, self.request.user))
+        return ctx
+
 
 class LessonUpdateView(LoginRequiredMixin, LessonInline, UpdateView):
     """Update lesson content and details - teacher only"""
@@ -254,6 +273,7 @@ class LessonUpdateView(LoginRequiredMixin, LessonInline, UpdateView):
     def get_context_data(self, **kwargs):
         ctx = super().get_context_data(**kwargs)
         ctx['named_formsets'] = self.get_named_formsets()
+        ctx.update(lesson_aural_context(self.object, self.request.user))
 
         # Add available assignments for dropdown
         from assignments.models import Assignment

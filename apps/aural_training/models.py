@@ -453,3 +453,34 @@ def suggest_voice_type(child_profile=None):
     if child_profile.age < 12:
         return 'child'
     return None
+
+
+class AuralPracticeDay(models.Model):
+    """
+    A day on which a learner practised aural training (any part), so teachers
+    can see how often, not only when they last practised. One row per day.
+    """
+    student = models.ForeignKey(User, on_delete=models.CASCADE, related_name='aural_practice_days')
+    child_profile = models.ForeignKey(
+        'accounts.ChildProfile', on_delete=models.CASCADE, null=True, blank=True,
+        related_name='aural_practice_days',
+    )
+    date = models.DateField()
+
+    class Meta:
+        ordering = ['-date']
+        constraints = [
+            models.UniqueConstraint(fields=['student', 'child_profile', 'date'], name='unique_aural_day_per_learner'),
+            models.UniqueConstraint(
+                fields=['student', 'date'], condition=models.Q(child_profile__isnull=True),
+                name='unique_aural_day_per_student_self',
+            ),
+        ]
+
+    def __str__(self):
+        return f'{self.student} {self.child_profile or ""} {self.date}'
+
+    @classmethod
+    def mark(cls, student, child_profile=None):
+        from django.utils import timezone
+        cls.objects.get_or_create(student=student, child_profile=child_profile, date=timezone.localdate())

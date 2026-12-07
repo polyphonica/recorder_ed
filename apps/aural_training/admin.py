@@ -88,3 +88,13 @@ class SkillProgressAdmin(admin.ModelAdmin):
     list_display = ['student', 'child_profile', 'skill', 'attempts', 'best_score', 'max_score', 'passed', 'last_practised_at']
     list_filter = ['skill', 'passed']
     search_fields = ['student__email', 'student__first_name', 'student__last_name']
+
+
+from .models import AuralPracticeDay
+
+
+@admin.register(AuralPracticeDay)
+class AuralPracticeDayAdmin(admin.ModelAdmin):
+    list_display = ('student', 'child_profile', 'date')
+    list_filter = ('date',)
+    search_fields = ('student__username', 'student__email', 'child_profile__first_name')

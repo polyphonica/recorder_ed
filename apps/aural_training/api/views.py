@@ -7,6 +7,7 @@ from django.core.exceptions import ValidationError as DjangoValidationError
 from django.utils import timezone
 
 from apps.aural_training.models import (
+    AuralPracticeDay,
     StudentIntervalProgress, AuralTrainingSession, VoiceSettings, SkillProgress, IntervalSettings,
     DEFAULT_TONIC_MIDI, suggest_voice_type,
 )
@@ -141,6 +142,7 @@ class RecordAnswerAPIView(APIView):
         if data['correct']:
             progress.correct += 1
         progress.save()
+        AuralPracticeDay.mark(request.user, session.child_profile)
 
         return Response({
             'session': SessionSerializer(session).data,
@@ -337,6 +339,7 @@ class SkillAttemptAPIView(APIView):
             progress.passed = True
         progress.last_practised_at = timezone.now()
         progress.save()
+        AuralPracticeDay.mark(request.user, child)
         return Response(SkillProgressSerializer(progress).data)
 
 

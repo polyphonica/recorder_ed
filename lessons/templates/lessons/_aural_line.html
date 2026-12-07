@@ -1,0 +1,8 @@
+{# Teacher only: the pupil's aural training in one line, linking to the full record. #}
+{% if aural_line %}
+<div class="alert mb-6 no-print" data-aural-line>
+    <i class="fas fa-headphones text-purple-500"></i>
+    <span><strong>Aural training:</strong> {{ aural_line }}</span>
+    <a href="{{ aural_progress_url }}" class="btn btn-sm btn-outline">See aural progress</a>
+</div>
+{% endif %}

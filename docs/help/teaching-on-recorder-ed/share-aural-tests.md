@@ -1,6 +1,6 @@
 ---
 title: Share aural tests and follow aural training
-summary: Upload exam-style aural tests for your pupils, and see their progress in Sing the Scale, Intervals and Cadences.
+summary: Upload exam-style aural tests for your pupils, and follow their progress in Sing the Scale, Intervals and Cadences from My Students, lesson pages and the Aural Training tab.
 order: 14
 related: [aural-training, sing-the-scale, register-pupils-for-exams]
 last_reviewed: 2026-12-07
@@ -16,9 +16,19 @@ last_reviewed: 2026-12-07
 
 ## See your pupils' aural training
 
-Pupils work through **Sing the Scale**, **Intervals** and **Cadences** on their own (see [Aural training](article:aural-training)). To see how a pupil is getting on, open **My Students**, select **View Progress**, then the **Aural Training** tab. Its badge counts the steps and levels they've passed.
+Pupils work through **Sing the Scale**, **Intervals** and **Cadences** on their own (see [Aural training](article:aural-training)). You can follow their progress in three places:
 
-For each pupil you see:
+- **My Students**: the **Aural** column shows when each pupil last practised, for example "Yesterday" or "Not started". Select it to open their aural progress.
+- **Lesson pages**: when you open or edit a lesson, a line under the lesson details sums up that pupil's aural training, for example "Practised 3 days ago (4 days in the last 2 weeks) · Intervals level 4 · finds Minor 6th hard". Only you see it, not the pupil. **See aural progress** opens the full record.
+- **The Aural Training tab**: open **My Students**, select **View Progress**, then **Aural Training**. Its badge counts the steps and levels they've passed.
+
+On the Aural Training tab, each pupil's section starts with **At a glance**:
+
+- how many days they practised in the last 2 weeks, and when they last practised;
+- intervals they find hard: below 75% right after 5 or more tries, worst first;
+- where they're stuck: a Sing the Scale step or Cadences level tried at least twice without passing, with their best score.
+
+Below that, for each pupil you see:
 
 - **Sing the Scale**: their voice and key (for example "Higher voice, doh = D"), and each of the four steps: passed or not, best score, tries and when last practised.
 - **Intervals**: their level out of 8, intervals unlocked and mastered, overall accuracy, recent sessions, and how they practise (clef, starting notes, and up, down or together).

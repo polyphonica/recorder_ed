@@ -6,8 +6,13 @@ A learner is a student, or one of a guardian's children: each child's
 progress is kept separately.
 """
 from .api.views import LEVEL_INTERVALS, LoadProgressAPIView
+from datetime import timedelta
+
+from django.utils import timezone
+from django.utils.timesince import timesince
+
 from .models import (
-    AuralTrainingSession, IntervalSettings, SkillProgress, StudentIntervalProgress, VoiceSettings,
+    AuralPracticeDay, AuralTrainingSession, IntervalSettings, SkillProgress, StudentIntervalProgress, VoiceSettings,
     SKILL_CHOICES,
 )
 
@@ -26,6 +31,12 @@ CADENCE_LEVELS = [
 ]
 
 NOTE_NAMES = ['C', 'C♯', 'D', 'E♭', 'E', 'F', 'F♯', 'G', 'A♭', 'A', 'B♭', 'B']
+
+# An interval counts as "hard" once answered this often with less than this right.
+HARD_MIN_ATTEMPTS = 5
+HARD_BELOW_PERCENT = 75
+# A step or level counts as "stuck" once tried this often without passing.
+STUCK_MIN_ATTEMPTS = 2
 
 
 def learner_aural_summary(student, child_profile=None):
@@ -92,6 +103,34 @@ def learner_aural_summary(student, child_profile=None):
     scale_passed = sum(1 for row in scale_steps if row['passed'])
     cadences_passed = sum(1 for row in cadence_levels if row['passed'])
 
+    # At a glance: how often, what's hard, where they're stuck.
+    since = timezone.localdate() - timedelta(days=13)
+    days_practised_14 = AuralPracticeDay.objects.filter(
+        student=student, child_profile=child_profile, date__gte=since,
+    ).count()
+    hard_intervals = sorted(
+        (
+            {'name': p.get_interval_display(), 'accuracy': round(p.correct / p.attempts * 100)}
+            for p in intervals if p.attempts >= HARD_MIN_ATTEMPTS
+        ),
+        key=lambda h: h['accuracy'],
+    )
+    hard_intervals = [h for h in hard_intervals if h['accuracy'] < HARD_BELOW_PERCENT][:3]
+
+    stuck = []
+    for n, row in enumerate(scale_steps, start=1):
+        if not row['passed']:
+            if row['attempts'] >= STUCK_MIN_ATTEMPTS:
+                stuck.append({'short': f'Sing the Scale step {n}',
+                              'text': f"Sing the Scale step {n} ({row['label']}): tried {row['attempts']} times, best {row['best']}/{row['max']}"})
+            break
+    for row in cadence_levels:
+        if not row['passed']:
+            if row['attempts'] >= STUCK_MIN_ATTEMPTS:
+                stuck.append({'short': f"Cadences level {row['n']}",
+                              'text': f"Cadences level {row['n']} ({row['label']}): tried {row['attempts']} times, best {row['best']}/{row['max']}"})
+            break
+
     return {
         'name': child_profile.full_name if child_profile else student.get_full_name(),
         'is_child': child_profile is not None,
@@ -113,4 +152,49 @@ def learner_aural_summary(student, child_profile=None):
         'steps_and_levels_passed': scale_passed + (interval_level - 1) + cadences_passed,
         'last_practised': max(dates) if dates else None,
         'started': bool(skills or attempts or sessions),
+        'days_practised_14': days_practised_14,
+        'hard_intervals': hard_intervals,
+        'stuck': stuck,
     }
+
+
+def aural_one_line(summary):
+    """
+    One line for the lesson page, e.g. "Practised 3 days ago (4 days in the last
+    2 weeks) · Intervals level 4 · Cadences 2/8 · finds Minor 6th, Major 7th hard".
+    """
+    if not summary['started']:
+        return 'No aural training yet'
+    parts = []
+    last = summary['last_practised']
+    if last:
+        ago = timesince(last).split(',')[0]
+        when = 'today' if timezone.localdate(last) == timezone.localdate() else f'{ago} ago'
+        days = summary['days_practised_14']
+        parts.append(f"Practised {when} ({days} day{'s' if days != 1 else ''} in the last 2 weeks)")
+    parts.append(f"Sing the Scale {summary['scale_passed']}/4")
+    parts.append(f"Intervals level {summary['interval_level']}")
+    parts.append(f"Cadences {summary['cadences_passed']}/{len(summary['cadence_levels'])}")
+    if summary['hard_intervals']:
+        parts.append('finds ' + ', '.join(h['name'] for h in summary['hard_intervals']) + ' hard')
+    if summary['stuck']:
+        parts.append('stuck on ' + ' and '.join(item['short'] for item in summary['stuck']))
+    return ' · '.join(parts)
+
+
+def learner_last_practised(student, child_profile=None):
+    """
+    When a learner last practised any part, in words, for the My Students
+    list: "Today", "Yesterday", "5 days ago", "3 weeks ago"; None if never.
+    """
+    day = AuralPracticeDay.objects.filter(student=student, child_profile=child_profile).first()
+    if not day:
+        return None
+    days = (timezone.localdate() - day.date).days
+    if days <= 0:
+        return 'Today'
+    if days == 1:
+        return 'Yesterday'
+    if days < 14:
+        return f'{days} days ago'
+    return timesince(day.date).split(',')[0] + ' ago'

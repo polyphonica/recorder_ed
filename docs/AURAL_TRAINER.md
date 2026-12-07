@@ -128,6 +128,12 @@ Exams (ABRSM, Trinity) play intervals in any key, written in treble or bass clef
 
 My Students → View Progress → **Aural Training** shows one card per learner the teacher teaches (each child separately; the account holder too if they have their own lessons): voice and key, the four Sing the Scale steps, Intervals level / unlocked / mastered / recent sessions, and Cadences levels 1–8. Built by `apps/aural_training/summary.py` (`learner_aural_summary`). The tab badge is "steps and levels passed": Sing the Scale steps + Intervals levels passed + Cadences levels.
 
+**Added 7 Dec 2026 (teacher "at a glance"):**
+- `AuralPracticeDay` (migration `0011`, backfilled from interval sessions with answers and each skill's `last_practised_at`): one row per learner per day, marked by `SkillAttemptAPIView` and `RecordAnswerAPIView`.
+- `learner_aural_summary` adds `days_practised_14`, `hard_intervals` (≥5 tries and <75% right, worst 3) and `stuck` (first unpassed Sing the Scale step / Cadences level tried ≥2 times). The progress tab shows them in an **At a glance** box at the top of each learner's card.
+- `aural_one_line(summary)`: one line on the lesson detail and edit pages, teacher only (`lessons/_aural_line.html`, `lesson_aural_context` in `lessons/views.py`).
+- `learner_last_practised()`: words ("Today", "Yesterday", "5 days ago") for the **Aural** column on My Students, per child.
+
 ## 4a. Code map
 
 ### Python (`apps/aural_training/`)
@@ -188,7 +194,8 @@ PYTHONPATH=/tmp/nomig python manage.py test \
   apps.aural_training.tests.test_children_and_teacher_view \
   apps.aural_training.tests.test_interval_settings \
   apps.aural_training.tests.test_overview \
-  --settings=nomig_settings          # 46 tests
+  apps.aural_training.tests.test_teacher_glance \
+  --settings=nomig_settings          # 54 tests
 
 node --test apps/aural_training/tests/js/aural-core.test.js     # 10 tests
 node --test apps/aural_training/tests/js/interval-core.test.js  # 7 tests

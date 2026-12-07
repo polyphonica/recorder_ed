@@ -262,9 +262,11 @@ class Command(BaseCommand):
         """Some progress in each part of the aural trainer, for the teacher's progress page."""
         from datetime import timedelta
         from apps.aural_training.models import (
-            AuralTrainingSession, SkillProgress, StudentIntervalProgress, VoiceSettings,
+            AuralPracticeDay, AuralTrainingSession, SkillProgress, StudentIntervalProgress, VoiceSettings,
         )
         now = timezone.now()
+        for days in (1, 3, 6, 9):
+            AuralPracticeDay.objects.create(student=pupil, date=timezone.localdate() - timedelta(days=days))
         VoiceSettings.objects.create(student=pupil, voice_type='higher', tonic_midi=62)
         for skill, best, max_score, passed, tries in (
             ('scale.listen', 1, 1, True, 1), ('scale.up', 7, 8, True, 3), ('scale.down', 5, 8, False, 2),
@@ -273,7 +275,7 @@ class Command(BaseCommand):
             SkillProgress.objects.create(student=pupil, skill=skill, best_score=best, last_score=best,
                                          max_score=max_score, passed=passed, attempts=tries,
                                          last_practised_at=now - timedelta(days=1))
-        for interval, attempts, correct in (('P5', 14, 13), ('P8', 12, 12), ('P4', 9, 7), ('M3', 3, 2)):
+        for interval, attempts, correct in (('P5', 14, 13), ('P8', 12, 12), ('P4', 9, 7), ('M3', 6, 3)):
             StudentIntervalProgress.objects.create(student=pupil, interval=interval, attempts=attempts,
                                                    correct=correct, unlocked=True)
         for days, asked, right in ((3, 20, 17), (1, 18, 17)):

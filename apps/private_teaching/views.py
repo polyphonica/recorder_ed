@@ -2549,6 +2549,7 @@ class TeacherStudentsListView(TeacherProfileCompletedMixin, ListView):
         # Add lesson counts and subjects for each student
         from lessons.models import Lesson
         from apps.accounts.models import ChildProfile
+        from apps.aural_training.summary import learner_last_practised
 
         student_data = []
         for student in context['students']:
@@ -2576,8 +2577,13 @@ class TeacherStudentsListView(TeacherProfileCompletedMixin, ListView):
                     if child_profile not in child_profiles:
                         child_profiles.append(child_profile)
 
+            # Aural training: when each learner last practised (each child separately).
+            for child_profile in child_profiles:
+                child_profile.aural_last = learner_last_practised(student, child_profile)
+
             student_data.append({
                 'user': student,
+                'aural_last': learner_last_practised(student),
                 'total_lessons': lessons.count(),
                 'subjects': subjects,
                 'child_profiles': child_profiles,  # List of children this guardian has lessons for
