@@ -30,7 +30,7 @@ On the Aural Training tab, each pupil's section starts with **At a glance**:
 
 Below that, for each pupil you see:
 
-- **Sing the Scale**: their voice and key (for example "Higher voice, doh = D"), and each of the four steps: passed or not, best score, tries and when last practised.
+- **Sing the Scale**: their voice and key (for example "Higher voice, D major (doh = D)"), and each of the four steps: passed or not, best score, tries and when last practised.
 - **Intervals**: their level out of 8, intervals unlocked and mastered, overall accuracy, recent sessions, and how they practise (clef, starting notes, and up, down or together).
 - **Cadences**: levels 1 to 8: passed or not, best round out of 10, rounds tried and when last practised.
 

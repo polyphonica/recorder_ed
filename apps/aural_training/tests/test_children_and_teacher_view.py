@@ -167,3 +167,10 @@ class TeacherSeesAllAuralProgressTests(TestCase):
         self.assertContains(res, 'Sing the Scale')
         self.assertContains(res, 'Cadences')
         self.assertContains(res, '7/8')
+
+    def test_progress_page_names_the_key_with_its_flat(self):
+        VoiceSettings.objects.create(student=self.parent, child_profile=self.amy, voice_type='lower', tonic_midi=46)
+        SkillProgress.objects.create(student=self.parent, child_profile=self.amy, skill='scale.listen',
+                                     attempts=1, best_score=1, max_score=1, passed=True)
+        url = reverse('private_teaching:teacher_student_progress', args=[self.parent.id]) + '?filter=aural'
+        self.assertContains(self.client.get(url), 'B♭ major (doh = B♭)')

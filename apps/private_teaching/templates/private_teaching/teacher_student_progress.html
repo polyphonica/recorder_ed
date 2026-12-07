@@ -615,7 +615,7 @@
                 <h3 class="font-bold text-lg mb-1"><i class="fas fa-stairs mr-2"></i>Sing the Scale</h3>
                 <p class="text-base-content/70 mb-3">
                     {% if learner.voice %}
-                        {{ learner.voice.voice_type }}, doh = {{ learner.voice.doh }}{% if learner.voice.five_note_mode %}, first five notes only{% endif %} &middot; {{ learner.voice.speed }} speed
+                        {{ learner.voice.voice_type }}, {{ learner.voice.doh }} major (doh = {{ learner.voice.doh }}){% if learner.voice.five_note_mode %}, first five notes only{% endif %} &middot; {{ learner.voice.speed }} speed
                     {% else %}
                         Voice and key not chosen yet.
                     {% endif %}
