@@ -28,8 +28,17 @@
         </span>
     </div>
 
-    <div class="clip-level-meter" x-show="recState === 'recording'" aria-hidden="true">
-        <div class="clip-level-meter-fill" :style="levelStyle()"></div>
+    <div x-show="recState === 'recording'" class="space-y-1">
+        <div class="flex items-center gap-2 text-xs text-base-content/70">
+            <i class="fas fa-microphone" aria-hidden="true"></i>
+            <span>Microphone level</span>
+        </div>
+        <div class="clip-level-meter" aria-hidden="true">
+            <div class="clip-level-meter-fill" :class="micQuiet && 'clip-level-meter-quiet'" :style="levelStyle()"></div>
+        </div>
+        <p class="text-xs bg-warning/20 rounded px-2 py-1" x-show="micQuiet" role="status">
+            We can't hear anything yet. Play a note: the bar should move. If it doesn't, check the microphone is switched on and is the one your browser is using.
+        </p>
     </div>
 
     <template x-if="recState === 'recorded' && blobUrl">
@@ -40,6 +49,14 @@
             </button>
         </div>
     </template>
+
+    <div class="alert alert-warning text-sm" x-show="recState === 'recorded' && silentWarning" role="alert">
+        <i class="fas fa-volume-xmark" aria-hidden="true"></i>
+        <div>
+            <p class="font-semibold">We can hardly hear anything in this recording.</p>
+            <p>Check the microphone is switched on and is the one your browser is using, then play a little closer to it and record again. If you're sure it's right, you can still send it.</p>
+        </div>
+    </div>
 
     <div class="text-xs text-base-content/70 space-y-1" x-show="recState === 'idle' || recState === 'requesting'">
         <p x-show="supported">Up to <span x-text="formatTime(maxSeconds)"></span>. Recording stops automatically at the limit.</p>

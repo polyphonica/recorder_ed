@@ -39,6 +39,53 @@
         return '.webm';
     }
 
+    // Loudness, as RMS (0 to 1). Below SILENT_RMS (-35 dB) a recording is
+    // treated as almost silent: room noise with nothing played near the mic.
+    var SILENT_RMS = 0.018;
+    var QUIET_HINT_MS = 3000;   // this long without sound while recording shows a hint
+
+    // The meter shows -60 dB (empty) to -10 dB (full).
+    function meterFraction(rms) {
+        if (!(rms > 0)) return 0;
+        var db = 20 * Math.log10(rms);
+        return Math.max(0, Math.min(1, (db + 60) / 50));
+    }
+
+    /*
+     * The loudest 50 ms of a recording or file, as RMS. Resolves null if the
+     * browser can't decode it (then no warning is shown).
+     */
+    function loudestRms(blob) {
+        var Ctx = window.AudioContext || window.webkitAudioContext;
+        if (!Ctx || !blob || !blob.arrayBuffer) return Promise.resolve(null);
+        var ctx;
+        return blob.arrayBuffer().then(function (buf) {
+            ctx = new Ctx();
+            return new Promise(function (resolve, reject) {
+                var p = ctx.decodeAudioData(buf, resolve, reject);
+                if (p && p.then) p.then(resolve, reject);
+            });
+        }).then(function (audio) {
+            var size = Math.max(1, Math.round(audio.sampleRate * 0.05));
+            var loudest = 0;
+            for (var ch = 0; ch < audio.numberOfChannels; ch++) {
+                var data = audio.getChannelData(ch);
+                for (var start = 0; start < data.length; start += size) {
+                    var end = Math.min(data.length, start + size);
+                    var sum = 0;
+                    for (var i = start; i < end; i++) sum += data[i] * data[i];
+                    var rms = Math.sqrt(sum / (end - start));
+                    if (rms > loudest) loudest = rms;
+                }
+            }
+            return loudest;
+        }).catch(function () {
+            return null;
+        }).finally(function () {
+            if (ctx && ctx.close) { try { ctx.close(); } catch (e) { /* ignore */ } }
+        });
+    }
+
     function formatTime(seconds) {
         seconds = Math.max(0, Math.floor(seconds || 0));
         var m = Math.floor(seconds / 60);
@@ -109,7 +156,9 @@
             isIOS: /iPhone|iPad|iPod/.test(navigator.userAgent) ||
                    (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1),
             elapsed: 0,
-            level: 0,
+            level: 0,           // meter fill, 0 to 1
+            micQuiet: false,    // nothing heard for a few seconds while recording
+            silentWarning: false,
             blob: null,
             blobName: '',
             blobUrl: '',
@@ -182,6 +231,19 @@
                 this._releaseMic();
                 this.recState = 'recorded';
                 this.statusText = 'Recording finished, ' + formatTime(this.elapsed) + ' long. Listen back, then keep it or record again.';
+                this._checkSilence(this.blob);
+            },
+
+            // Warn (but don't stop the user) if a recording or file is almost silent.
+            _checkSilence(blob) {
+                var self = this;
+                loudestRms(blob).then(function (rms) {
+                    if (self.blob !== blob) return;   // replaced meanwhile
+                    self.silentWarning = rms !== null && rms < SILENT_RMS;
+                    if (self.silentWarning) {
+                        self.statusText = 'Warning: we can hardly hear anything in this recording.';
+                    }
+                });
             },
 
             _startMeter() {
@@ -193,16 +255,27 @@
                     var analyser = this._audioCtx.createAnalyser();
                     analyser.fftSize = 1024;
                     source.connect(analyser);
-                    var data = new Uint8Array(analyser.fftSize);
+                    var useFloat = !!analyser.getFloatTimeDomainData;
+                    var data = useFloat ? new Float32Array(analyser.fftSize) : new Uint8Array(analyser.fftSize);
                     var self = this;
+                    var lastHeard = performance.now();
                     var tick = function () {
-                        analyser.getByteTimeDomainData(data);
                         var sum = 0;
-                        for (var i = 0; i < data.length; i++) {
-                            var v = (data[i] - 128) / 128;
-                            sum += v * v;
+                        if (useFloat) {
+                            analyser.getFloatTimeDomainData(data);
+                            for (var i = 0; i < data.length; i++) sum += data[i] * data[i];
+                        } else {
+                            analyser.getByteTimeDomainData(data);
+                            for (var j = 0; j < data.length; j++) {
+                                var v = (data[j] - 128) / 128;
+                                sum += v * v;
+                            }
                         }
-                        self.level = Math.min(1, Math.sqrt(sum / data.length) * 3);
+                        var rms = Math.sqrt(sum / data.length);
+                        var now = performance.now();
+                        if (rms >= SILENT_RMS) lastHeard = now;
+                        self.level = meterFraction(rms);
+                        self.micQuiet = now - lastHeard > QUIET_HINT_MS;
                         if (self.recState === 'recording') self._raf = requestAnimationFrame(tick);
                     };
                     tick();
@@ -213,6 +286,7 @@
                 if (this._raf) cancelAnimationFrame(this._raf);
                 this._raf = null;
                 this.level = 0;
+                this.micQuiet = false;
                 if (this._audioCtx) { try { this._audioCtx.close(); } catch (e) { /* ignore */ } }
                 this._audioCtx = null;
                 if (this._stream) this._stream.getTracks().forEach(function (t) { t.stop(); });
@@ -225,6 +299,7 @@
                 this.blobName = '';
                 this.blobUrl = '';
                 this.elapsed = 0;
+                this.silentWarning = false;
                 if (this.recState === 'recorded') this.recState = 'idle';
             },
 
@@ -250,6 +325,7 @@
                 this.elapsed = 0;
                 this.recState = 'recorded';
                 this.statusText = 'File chosen: ' + file.name + '. Listen back, then keep it or choose another.';
+                this._checkSilence(file);
             },
 
             onPreviewLoaded(event) {
@@ -370,6 +446,32 @@
                 }
             },
         });
+    };
+
+    /* A recorded reply that is still processing: check every few seconds and
+       show the player when it's ready, without reloading the page. */
+    window.processingReply = function (statusUrl) {
+        return {
+            status: 'processing',
+            audioUrl: '',
+            failureReason: '',
+            init() { this.check(0); },
+            check(attempt) {
+                if (attempt > 40) { this.status = 'slow'; return; }   // about 2 minutes
+                var self = this;
+                setTimeout(function () {
+                    fetch(statusUrl, { headers: { 'X-Requested-With': 'XMLHttpRequest' }, credentials: 'same-origin' })
+                        .then(function (r) { return r.ok ? r.json() : null; })
+                        .then(function (data) {
+                            if (!data || data.status === 'processing') return self.check(attempt + 1);
+                            self.audioUrl = data.audio_url || '';
+                            self.failureReason = data.failure_reason || '';
+                            self.status = data.status;
+                        })
+                        .catch(function () { self.check(attempt + 1); });
+                }, 3000);
+            },
+        };
     };
 
     /* Reply in a clip thread: text and/or a recording. */

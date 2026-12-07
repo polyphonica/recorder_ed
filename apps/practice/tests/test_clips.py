@@ -537,3 +537,49 @@ class ClipDataTests(ClipTestBase):
             self.entry.delete()
         for path in paths:
             self.assertFalse(os.path.exists(path))
+
+
+# --------------------------------------------------------------------------
+# A recorded reply that is still processing
+# --------------------------------------------------------------------------
+
+class ClipReplyStatusTests(ClipTestBase):
+    def setUp(self):
+        super().setUp()
+        self.clip = self.make_ready_clip()
+        self.reply = PracticeClipReply.objects.create(
+            clip=self.clip, author=self.teacher, text='', status=AudioStatus.PROCESSING)
+        self.url = reverse('practice:clip_reply_status', kwargs={'pk': self.reply.pk})
+
+    def test_processing_then_ready_with_audio_url(self):
+        self.client.force_login(self.teacher)
+        data = self.client.get(self.url, **AJAX).json()
+        self.assertEqual(data['status'], 'processing')
+        self.assertIsNone(data['audio_url'])
+
+        self.reply.status = AudioStatus.READY
+        self.reply.save(update_fields=['status'])
+        self.client.force_login(self.student)
+        data = self.client.get(self.url, **AJAX).json()
+        self.assertEqual(data['status'], 'ready')
+        self.assertEqual(data['audio_url'], reverse('practice:clip_reply_audio', kwargs={'pk': self.reply.pk}))
+
+    def test_failed_gives_the_reason(self):
+        self.reply.status = AudioStatus.FAILED
+        self.reply.failure_reason = 'Not an audio file.'
+        self.reply.save(update_fields=['status', 'failure_reason'])
+        self.client.force_login(self.teacher)
+        data = self.client.get(self.url, **AJAX).json()
+        self.assertEqual((data['status'], data['failure_reason']), ('failed', 'Not an audio file.'))
+
+    def test_others_cannot_see_it(self):
+        for user in (self.other_teacher, self.other_student):
+            self.client.force_login(user)
+            self.assertEqual(self.client.get(self.url, **AJAX).status_code, 404)
+        self.client.logout()
+        self.assertNotEqual(self.client.get(self.url, **AJAX).status_code, 200)
+
+    def test_thread_watches_a_processing_reply(self):
+        self.client.force_login(self.teacher)
+        page = self.client.get(reverse('practice:teacher_clip_detail', kwargs={'pk': self.clip.pk}))
+        self.assertContains(page, "processingReply('%s')" % self.url)

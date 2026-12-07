@@ -22,6 +22,7 @@ urlpatterns = [
     path('practice/clips/<uuid:pk>/follow-up/', clip_views.AddStudentFollowUpView.as_view(), name='clip_follow_up'),
     path('practice/clips/<uuid:pk>/audio/', clip_views.ClipAudioView.as_view(), name='clip_audio'),
     path('practice/clip-replies/<uuid:pk>/audio/', clip_views.ClipReplyAudioView.as_view(), name='clip_reply_audio'),
+    path('practice/clip-replies/<uuid:pk>/status/', clip_views.ClipReplyStatusView.as_view(), name='clip_reply_status'),
 
     # Practice clips: teacher side
     path('teacher/clips/', clip_views.TeacherClipInboxView.as_view(), name='teacher_clip_inbox'),

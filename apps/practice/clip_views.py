@@ -174,6 +174,24 @@ class ClipReplyAudioView(LoginRequiredMixin, View):
         return _serve_private_audio(reply.audio_file)
 
 
+class ClipReplyStatusView(LoginRequiredMixin, View):
+    """Poll a recorded reply's processing status, so the thread can show
+    the player when it's ready without a reload."""
+
+    def get(self, request, pk):
+        reply = get_object_or_404(PracticeClipReply.objects.select_related('clip', 'clip__entry'), pk=pk)
+        if clip_role(request.user, reply.clip) is None:
+            raise Http404
+        ready = reply.status == AudioStatus.READY
+        return JsonResponse({
+            'ok': True,
+            'id': str(reply.pk),
+            'status': reply.status,
+            'failure_reason': reply.failure_reason,
+            'audio_url': reverse('practice:clip_reply_audio', kwargs={'pk': reply.pk}) if ready else None,
+        })
+
+
 # --------------------------------------------------------------------------
 # Teacher side
 # --------------------------------------------------------------------------

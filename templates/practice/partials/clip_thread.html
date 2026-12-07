@@ -74,7 +74,14 @@ on_detail (teacher clip page: hide the link to itself).
                             {% if reply.status == 'ready' %}
                                 <audio controls controlsList="nodownload" preload="none" src="{% url 'practice:clip_reply_audio' reply.pk %}" class="clip-audio mt-1"></audio>
                             {% elif reply.status == 'processing' %}
-                                <p class="text-xs text-base-content/70"><span class="loading loading-spinner loading-sm" aria-hidden="true"></span> Recording processing&hellip;</p>
+                                <div x-data="processingReply('{% url 'practice:clip_reply_status' reply.pk %}')">
+                                    <p class="text-xs text-base-content/70" x-show="status === 'processing'" role="status"><span class="loading loading-spinner loading-sm" aria-hidden="true"></span> Recording processing&hellip;</p>
+                                    <p class="text-xs text-base-content/70" x-show="status === 'slow'" x-cloak>Still processing. Refresh the page in a minute.</p>
+                                    <template x-if="status === 'ready'">
+                                        <audio controls controlsList="nodownload" preload="none" :src="audioUrl" class="clip-audio mt-1"></audio>
+                                    </template>
+                                    <p class="text-xs text-error" x-show="status === 'failed'" x-cloak x-text="'The recording couldn\'t be processed: ' + failureReason"></p>
+                                </div>
                             {% elif reply.status == 'failed' %}
                                 <p class="text-xs text-error">The recording couldn't be processed: {{ reply.failure_reason }}</p>
                             {% endif %}
