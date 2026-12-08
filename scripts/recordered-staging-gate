@@ -31,6 +31,11 @@ case "${SSH_ORIGINAL_COMMAND:-}" in
   logs)
     journalctl -u gunicorn_recordered -n 150 --no-pager
     ;;
+  sync-help)
+    # Load docs/help into the help centre. Keeps each article's status:
+    # new articles arrive as drafts, nothing is published or unpublished.
+    $DJ sync_help_articles $SETTINGS
+    ;;
   *)
     echo "Not allowed: ${SSH_ORIGINAL_COMMAND:-<none>}" >&2
     exit 1
