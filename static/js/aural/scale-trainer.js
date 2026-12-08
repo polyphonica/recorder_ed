@@ -16,7 +16,7 @@
         listen: 'scale.listen', up: 'scale.up', down: 'scale.down',
         doh_up: 'scale.doh_up', doh_down: 'scale.doh_down', top_doh: 'scale.top_doh', jump: 'scale.jump',
     };
-    // "Doh and back" steps: a pattern of leaps from doh, with a "Listen first" button.
+    // "Doh and back" steps: a pattern of leaps from doh.
     const ANCHOR_STAGES = ['doh_up', 'doh_down', 'top_doh'];
     const JUMP_QUESTIONS = 5;
     const SING_TIMEOUT_MS = 10000;   // give up on a scale if nothing new is sung for this long
@@ -280,8 +280,8 @@
         top_doh: () => ['From top doh', "You'll hear the top doh (doh'). Sing down to a note and back up to doh' each time: " +
             patternWords('top_doh') + '. Only the notes you jump to count. Press "Listen first" to hear how it goes.'],
         listen: ['Listen and sing along', 'The piano plays the scale going up and then down. Sing along with it - each step lights up on the ladder as it plays.'],
-        up: ['Sing it going up', "You'll hear doh. Then sing up the scale: doh re mi fa soh la ti doh. Hold each note until it turns green."],
-        down: ['Sing it going down', "You'll hear the top doh. Then sing down the scale: doh ti la soh fa mi re doh. Hold each note until it turns green."],
+        up: ['Sing it going up', "You'll hear doh. Then sing up the scale: doh re mi fa soh la ti doh. Hold each note until it turns green. Press \"Listen first\" to hear it."],
+        down: ['Sing it going down', "You'll hear the top doh. Then sing down the scale: doh ti la soh fa mi re doh. Hold each note until it turns green. Press \"Listen first\" to hear it."],
         jump: ['Jump to a note', "You'll hear doh, then be asked to sing another note. Tip: sing quietly up the scale in your head (or out loud) until you reach it, then sing it clearly."],
     };
 
@@ -304,8 +304,10 @@
     }
 
     // The buttons shown before a step starts (and after it ends).
+    // "Listen first" on the steps that sing a set run of notes (not step 1,
+    // which is listening already, nor Jump to a note).
     function startButtons(stage) {
-        return ANCHOR_STAGES.includes(stage) ? ['stage-start', 'stage-listen-first'] : ['stage-start'];
+        return stage === 'listen' || stage === 'jump' ? ['stage-start'] : ['stage-start', 'stage-listen-first'];
     }
 
     function showButtons(ids) {
@@ -589,7 +591,7 @@
         return { rungs: p.degrees, scored: p.scored };
     }
 
-    // "Listen first": play a Doh and back pattern while its rungs light up.
+    // "Listen first": play the scale or Doh and back pattern while its rungs light up.
     async function listenFirst() {
         if (state.run) return;
         if (state.mic === 'on') ensureMic();   // check the mic while the pattern plays

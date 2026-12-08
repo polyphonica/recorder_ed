@@ -22,6 +22,8 @@ Open **Aural Training**, then **Sing the Scale**, and select a step. Each step u
 
 ![The Sing the Scale page, with the steps and the note ladder](shot:pupil-aural-sing-the-scale)
 
+Steps 2 to 6 have a **Listen first** button, so you can hear what to sing before you start: the scale going up or down, or the Doh and back pattern. Listen as often as you like.
+
 Steps 2 to 7 pass when you get three-quarters right, for example 6 of the 8 notes, or 4 of the 5 questions. Your best score shows on each step. **Hear doh again** replays your starting note whenever you need it.
 
 ## Doh and back (steps 4 to 6)
