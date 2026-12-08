@@ -5,12 +5,12 @@ Intervals and Cadences), for the teacher's student progress page.
 A learner is a student, or one of a guardian's children: each child's
 progress is kept separately.
 """
-from .api.views import LEVEL_INTERVALS, LoadProgressAPIView
 from datetime import timedelta
 
 from django.utils import timezone
 from django.utils.timesince import timesince
 
+from .interval_levels import LEVEL_COUNT as INTERVAL_LEVEL_COUNT, current_level, learner_level_rows
 from .models import (
     AuralPracticeDay, AuralTrainingSession, IntervalSettings, SkillProgress, StudentIntervalProgress, VoiceSettings,
     SKILL_CHOICES,
@@ -94,8 +94,15 @@ def learner_aural_summary(student, child_profile=None):
     order = [code for code, _ in StudentIntervalProgress.INTERVAL_CHOICES]
     intervals.sort(key=lambda p: order.index(p.interval) if p.interval in order else len(order))
     attempts = sum(p.attempts for p in intervals)
-    # Intervals level reached (1-8); each level below it has been passed.
-    interval_level = 1 + LoadProgressAPIView()._calculate_level(intervals) if intervals else 1
+    # Scored Intervals levels (see interval_levels.py): one row per level, with
+    # its test results; the level to work on is the first not passed.
+    interval_names = dict(StudentIntervalProgress.INTERVAL_CHOICES)
+    interval_levels = learner_level_rows(student, child_profile)
+    for row in interval_levels:
+        row['label'] = ' and '.join(interval_names[i] for i in row['new_intervals'])
+    interval_level = current_level(interval_levels)
+    intervals_passed = sum(1 for row in interval_levels if row['passed'])
+    interval_retests_due = [row['n'] for row in interval_levels if row['retest_due']]
     correct = sum(p.correct for p in intervals)
     sessions = list(
         # Only sessions with answers: every visit to the page starts one, and Explore never has answers.
@@ -104,7 +111,7 @@ def learner_aural_summary(student, child_profile=None):
         ).order_by('-started_at')[:5]
     )
 
-    dates = [row['last_practised'] for row in scale_steps + cadence_levels if row['last_practised']]
+    dates = [row['last_practised'] for row in scale_steps + cadence_levels + interval_levels if row['last_practised']]
     if sessions:
         dates.append(sessions[0].started_at)
     dates += [p.updated_at for p in intervals if p.attempts]
@@ -133,6 +140,12 @@ def learner_aural_summary(student, child_profile=None):
                 stuck.append({'short': f'Sing the Scale step {n}',
                               'text': f"Sing the Scale step {n} ({row['label']}): tried {row['attempts']} times, best {row['best']}/{row['max']}"})
             break
+    for row in interval_levels:
+        if not row['passed']:
+            if row['attempts'] >= STUCK_MIN_ATTEMPTS:
+                stuck.append({'short': f"Intervals level {row['n']}",
+                              'text': f"Intervals level {row['n']} ({row['label']}): {row['attempts']} tests, best {row['best_score']}/{row['max_score']}"})
+            break
     for row in cadence_levels:
         if not row['passed']:
             if row['attempts'] >= STUCK_MIN_ATTEMPTS:
@@ -153,13 +166,16 @@ def learner_aural_summary(student, child_profile=None):
         'intervals_unlocked': sum(1 for p in intervals if p.unlocked),
         'intervals_mastered': sum(1 for p in intervals if p.is_mastered),
         'interval_level': interval_level,
+        'interval_levels': interval_levels,
+        'intervals_passed': intervals_passed,
+        'interval_retests_due': interval_retests_due,
         'interval_settings': interval_settings_text,
-        'interval_levels_total': len(LEVEL_INTERVALS),
+        'interval_levels_total': INTERVAL_LEVEL_COUNT,
         'recent_sessions': sessions,
         'cadence_levels': cadence_levels,
         'cadences_passed': cadences_passed,
         # Sing the Scale steps, Intervals levels and Cadences levels passed.
-        'steps_and_levels_passed': scale_passed + (interval_level - 1) + cadences_passed,
+        'steps_and_levels_passed': scale_passed + intervals_passed + cadences_passed,
         'last_practised': max(dates) if dates else None,
         'started': bool(skills or attempts or sessions),
         'days_practised_14': days_practised_14,
@@ -176,7 +192,7 @@ def learner_aural_summary(student, child_profile=None):
 def aural_one_line(summary):
     """
     One line for the lesson page, e.g. "Practised 3 days ago (4 days in the last
-    2 weeks) · Intervals level 4 · Cadences 2/8 · finds Minor 6th, Major 7th hard".
+    2 weeks) · Intervals level 4 of 10 · Cadences 2/8 · finds Minor 6th, Major 7th hard".
     """
     if not summary['started']:
         return 'No aural training yet'
@@ -186,7 +202,14 @@ def aural_one_line(summary):
         days = summary['days_practised_14']
         parts.append(f"Practised {when.lower()} ({days} day{'s' if days != 1 else ''} in the last 2 weeks)")
     parts.append(f"Sing the Scale {summary['scale_passed']}/{summary['scale_total']}")
-    parts.append(f"Intervals level {summary['interval_level']}")
+    if summary['intervals_passed'] == summary['interval_levels_total']:
+        intervals = f"Intervals all {summary['interval_levels_total']} levels passed"
+    else:
+        intervals = f"Intervals level {summary['interval_level']} of {summary['interval_levels_total']}"
+    if summary['interval_retests_due']:
+        due = summary['interval_retests_due']
+        intervals += f" (re-test due on level{'s' if len(due) > 1 else ''} {', '.join(map(str, due))})"
+    parts.append(intervals)
     parts.append(f"Cadences {summary['cadences_passed']}/{len(summary['cadence_levels'])}")
     if summary['hard_intervals']:
         parts.append('finds ' + ', '.join(h['name'] for h in summary['hard_intervals']) + ' hard')

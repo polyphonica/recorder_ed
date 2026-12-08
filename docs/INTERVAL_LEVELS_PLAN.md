@@ -9,6 +9,12 @@ Agreed 8 December 2026.
 10-question test with no hints, result with Try again / Practise / Next level, "Ready? Take the test"
 after 5 right in a row, one re-test nudge at a time; Restart Level became "Restart score"
 (practice only); migration 0014 lets sessions record levels up to 10.
+Step 3 (teacher and overview) done 8 Dec 2026: `summary.py` uses the level rows (level n of 10,
+levels passed, re-tests due, "stuck" after 2 failed tests); the teacher's progress page has a
+Levels table (result, best test, tests, last passed; "Before tests" for levels passed the old
+way); the lesson-page line and the pupil overview show "level n of 10" and any re-test due. The old
+8-level `LEVEL_INTERVALS` / `_calculate_level` are gone, and the progress API no longer returns
+`current_level` (`test_level` replaces it).
 
 ## What changes, in one paragraph
 

@@ -174,7 +174,7 @@ class ResetProgressAPITests(TestCase):
     def test_reset_intervals_goes_back_to_level_one_and_keeps_scale(self):
         self.assertEqual(self.reset(scope='intervals').status_code, 200)
         data = self.client.get('/aural-training/api/progress/').json()
-        self.assertEqual(data['current_level'], 0)
+        self.assertEqual(data['test_level'], 1)
         self.assertEqual(data['total_attempts'], 0)
         self.assertTrue(SkillProgress.objects.filter(student=self.user).exists())
 

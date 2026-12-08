@@ -20,19 +20,6 @@ from .serializers import (
 )
 
 
-# Level progression intervals (matching POC)
-LEVEL_INTERVALS = [
-    ['P5', 'P8'],  # Level 1
-    ['P5', 'P8', 'P4'],  # Level 2
-    ['P5', 'P8', 'P4', 'M3'],  # Level 3
-    ['P5', 'P8', 'P4', 'M3', 'm3'],  # Level 4
-    ['P5', 'P8', 'P4', 'M3', 'm3', 'M6'],  # Level 5
-    ['P5', 'P8', 'P4', 'M3', 'm3', 'M6', 'M2'],  # Level 6
-    ['P5', 'P8', 'P4', 'M3', 'm3', 'M6', 'M2', 'm6', 'm2'],  # Level 7
-    ['P5', 'P8', 'P4', 'M3', 'm3', 'M6', 'M2', 'm6', 'm2', 'M7', 'm7'],  # Level 8
-]
-
-
 class LoadProgressAPIView(APIView):
     """
     GET: Load all progress data for current student on page load.
@@ -55,9 +42,6 @@ class LoadProgressAPIView(APIView):
             )
             progress_records.append(progress)
 
-        # Calculate current level based on unlocked intervals
-        current_level = self._calculate_level(progress_records)
-
         # Calculate totals
         total_attempts = sum(p.attempts for p in progress_records)
         total_correct = sum(p.correct for p in progress_records)
@@ -66,28 +50,13 @@ class LoadProgressAPIView(APIView):
 
         return Response({
             'interval_progress': IntervalProgressSerializer(progress_records, many=True).data,
-            'current_level': current_level,
             'total_attempts': total_attempts,
             'total_correct': total_correct,
             'intervals_mastered': intervals_mastered,
-            # The scored levels (see interval_levels.py); the page moves to these in step 2.
+            # The scored levels (see interval_levels.py) and the level to work on (1-10).
             'levels': levels,
             'test_level': interval_test_level(levels),
         })
-
-    def _calculate_level(self, progress_records):
-        """
-        The current level: the index (0-7) of the highest level whose intervals
-        are all unlocked. Level 0's intervals are always unlocked.
-        """
-        unlocked = {p.interval for p in progress_records if p.unlocked}
-
-        current = 0
-        for level, intervals in enumerate(LEVEL_INTERVALS):
-            if not all(i in unlocked for i in intervals):
-                break
-            current = level
-        return current
 
 
 class StartSessionAPIView(APIView):

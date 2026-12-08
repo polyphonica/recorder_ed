@@ -91,7 +91,7 @@ class AtAGlanceTests(TestCase):
 
     def test_one_line(self):
         line = aural_one_line(learner_aural_summary(self.parent, self.amy))
-        self.assertEqual(line, 'Practised today (3 days in the last 2 weeks) · Sing the Scale 1/7 · Intervals level 1'
+        self.assertEqual(line, 'Practised today (3 days in the last 2 weeks) · Sing the Scale 1/7 · Intervals level 3 of 10'
                                ' · Cadences 0/8 · finds Minor 6th, Major 7th hard · stuck on Sing the Scale step 2')
         self.assertEqual(aural_one_line(learner_aural_summary(self.parent)), 'No aural training yet')
 

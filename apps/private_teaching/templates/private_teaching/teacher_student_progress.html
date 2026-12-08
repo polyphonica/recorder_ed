@@ -602,8 +602,8 @@
                         <div class="text-base text-base-content/70">Sing the Scale steps</div>
                     </div>
                     <div class="bg-base-200 rounded-lg p-4 text-center">
-                        <div class="text-3xl font-bold text-info">{{ learner.interval_level }}/{{ learner.interval_levels_total }}</div>
-                        <div class="text-base text-base-content/70">Intervals level</div>
+                        <div class="text-3xl font-bold text-info">{{ learner.intervals_passed }}/{{ learner.interval_levels_total }}</div>
+                        <div class="text-base text-base-content/70">Intervals levels</div>
                     </div>
                     <div class="bg-base-200 rounded-lg p-4 text-center">
                         <div class="text-3xl font-bold text-warning">{{ learner.cadences_passed }}/8</div>
@@ -640,11 +640,33 @@
                 <!-- Intervals -->
                 <h3 class="font-bold text-lg mb-1"><i class="fas fa-music mr-2"></i>Intervals</h3>
                 <p class="text-base-content/70 mb-3">
-                    Level {{ learner.interval_level }} of {{ learner.interval_levels_total }} &middot;
+                    {% if learner.intervals_passed == learner.interval_levels_total %}All {{ learner.interval_levels_total }} levels passed{% else %}Level {{ learner.interval_level }} of {{ learner.interval_levels_total }}{% endif %} &middot;
                     {{ learner.intervals_unlocked }} of 11 intervals unlocked, {{ learner.intervals_mastered }} mastered &middot;
                     {{ learner.interval_attempts }} answers, {{ learner.interval_accuracy }}% right
                     {% if learner.interval_settings %}<br>Practising: {{ learner.interval_settings }}{% endif %}
                 </p>
+                <!-- Interval levels: a 10-question test each, 8 to pass; a re-test is due 30 days after passing -->
+                <div class="overflow-x-auto mb-4" data-interval-levels>
+                    <table class="table table-zebra w-full text-base">
+                        <thead><tr><th>Level</th><th>Result</th><th>Best test</th><th>Tests</th><th>Last passed</th></tr></thead>
+                        <tbody>
+                            {% for row in learner.interval_levels %}
+                            <tr>
+                                <td>{{ row.n }}. {{ row.label }}</td>
+                                <td>
+                                    {% if row.passed %}<span class="badge badge-success">Passed</span>{% if row.retest_due %} <span class="badge badge-warning">Re-test due</span>{% endif %}
+                                    {% elif row.attempts %}<span class="badge badge-warning">Working on it</span>
+                                    {% elif row.current %}<span class="badge badge-ghost">Not tried</span>
+                                    {% else %}<span class="badge badge-ghost">Locked</span>{% endif %}
+                                </td>
+                                <td>{% if row.max_score %}{{ row.best_score }}/{{ row.max_score }}{% elif row.passed %}<span class="text-base-content/70" title="Passed before levels had tests">Before tests</span>{% else %}—{% endif %}</td>
+                                <td>{{ row.attempts|default:"—" }}</td>
+                                <td>{{ row.passed_at|date:"j M Y"|default:"—" }}</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
                 {% if learner.interval_attempts %}
                 <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-3 mb-4">
                     {% for progress in learner.interval_progress %}

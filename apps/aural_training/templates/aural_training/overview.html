@@ -86,8 +86,9 @@
                 <h2 class="card-title"><i class="fas fa-music text-primary"></i>Intervals</h2>
                 <p class="text-base-content/70">Name the distance between two notes, in the treble or bass clef, starting on any note.</p>
                 <div class="mt-auto pt-2">
-                    <p class="font-semibold">Level {{ summary.interval_level }} of {{ summary.interval_levels_total }}</p>
-                    <progress class="progress progress-primary w-full" value="{{ summary.interval_level|add:'-1' }}" max="{{ summary.interval_levels_total }}"></progress>
+                    <p class="font-semibold">{% if summary.intervals_passed == summary.interval_levels_total %}All {{ summary.interval_levels_total }} levels passed{% else %}Level {{ summary.interval_level }} of {{ summary.interval_levels_total }}{% endif %}</p>
+                    <progress class="progress progress-primary w-full" value="{{ summary.intervals_passed }}" max="{{ summary.interval_levels_total }}"></progress>
+                    {% if summary.interval_retests_due %}<p class="text-sm text-warning font-semibold"><i class="fas fa-rotate-right mr-1"></i>Re-test due on level{{ summary.interval_retests_due|pluralize }} {{ summary.interval_retests_due|join:", " }}</p>{% endif %}
                     {% if summary.interval_attempts %}<p class="text-sm text-base-content/70">{{ summary.intervals_mastered }} of 11 intervals mastered, {{ summary.interval_accuracy }}% right</p>{% endif %}
                 </div>
             </div>

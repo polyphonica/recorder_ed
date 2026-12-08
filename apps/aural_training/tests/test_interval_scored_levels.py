@@ -4,15 +4,20 @@ ten levels, level results as SkillProgress, pupils keep their place from the
 old 8 levels, and re-tests are due 30 days after a pass.
 """
 import importlib
-from datetime import timedelta
+from datetime import date, time, timedelta
 
 from django.apps import apps as django_apps
 from django.test import TestCase
+from django.urls import reverse
 from django.utils import timezone
 
 from apps.aural_training import interval_levels as IL
 from apps.aural_training.models import SkillProgress, StudentIntervalProgress
+from apps.aural_training.summary import aural_one_line, learner_aural_summary
+from apps.private_teaching.models import LessonRequest, Subject
+from lessons.models import Lesson
 
+from .test_children_and_teacher_view import STATIC
 from .test_scale_singing import make_child, make_user
 
 PROGRESS_URL = '/aural-training/api/progress/'
@@ -178,3 +183,81 @@ class MigrationTests(TestCase):
                                      best_score=9, max_score=10, last_practised_at=when)
         self.run_migration()
         self.assertEqual(SkillProgress.objects.get(student=pupil, skill='cadence.level1').passed_at, when)
+
+
+@STATIC
+class TeacherAndOverviewTests(TestCase):
+    """Step 3: the teacher's progress page, the lesson line and the pupil's overview use the scored levels."""
+
+    def setUp(self):
+        self.teacher = make_user('teacher')
+        self.teacher.profile.is_teacher = True
+        self.teacher.profile.save()
+        self.parent = make_user('parent', guardian=True)
+        self.amy = make_child(self.parent, 8)
+        subject = Subject.objects.create(teacher=self.teacher, subject='Recorder', base_price_60min=50)
+        request = LessonRequest.objects.create(student=self.parent, child_profile=self.amy)
+        Lesson.objects.create(lesson_request=request, subject=subject, student=self.parent, teacher=self.teacher,
+                              lesson_date=date.today(), lesson_time=time(10, 0),
+                              approved_status=Lesson.ApprovalStatus.ACCEPTED)
+        now = timezone.now()
+        # Amy: level 1 passed 40 days ago (re-test due), level 2 passed with 9/10, level 3 tried twice.
+        for interval in IL.level_intervals(3):
+            StudentIntervalProgress.objects.create(student=self.parent, child_profile=self.amy, interval=interval,
+                                                   attempts=4, correct=3, unlocked=True)
+        for n, best, attempts, passed, when in [(1, 8, 1, True, now - timedelta(days=40)),
+                                                (2, 9, 2, True, now - timedelta(days=1)),
+                                                (3, 6, 2, False, None)]:
+            SkillProgress.objects.create(student=self.parent, child_profile=self.amy, skill=IL.skill_name(n),
+                                         best_score=best, last_score=best, max_score=10, attempts=attempts,
+                                         passed=passed, passed_at=when, last_practised_at=when or now)
+
+    def test_summary(self):
+        s = learner_aural_summary(self.parent, self.amy)
+        self.assertEqual(s['interval_level'], 3)
+        self.assertEqual(s['intervals_passed'], 2)
+        self.assertEqual(s['interval_levels_total'], 10)
+        self.assertEqual(s['interval_retests_due'], [1])
+        self.assertEqual(s['steps_and_levels_passed'], 2)
+        self.assertEqual(s['interval_levels'][2]['label'], 'Major 3rd')
+        self.assertEqual(s['interval_levels'][0]['label'], 'Perfect 5th and Octave')
+        self.assertIn('Intervals level 3 (Major 3rd): 2 tests, best 6/10', [i['text'] for i in s['stuck']])
+        line = aural_one_line(s)
+        self.assertIn('Intervals level 3 of 10 (re-test due on level 1)', line)
+        self.assertIn('stuck on Intervals level 3', line)
+
+    def test_all_levels_passed(self):
+        for n in range(1, 11):
+            SkillProgress.objects.update_or_create(
+                student=self.parent, child_profile=self.amy, skill=IL.skill_name(n),
+                defaults={'passed': True, 'passed_at': timezone.now(), 'best_score': 10, 'max_score': 10})
+        s = learner_aural_summary(self.parent, self.amy)
+        self.assertEqual(s['intervals_passed'], 10)
+        self.assertIn('Intervals all 10 levels passed', aural_one_line(s))
+
+    def test_teacher_progress_page_shows_the_level_table(self):
+        self.client.force_login(self.teacher)
+        res = self.client.get(reverse('private_teaching:teacher_student_progress', args=[self.parent.id]) + '?filter=aural')
+        self.assertContains(res, 'data-interval-levels')
+        self.assertContains(res, '1. Perfect 5th and Octave')
+        self.assertContains(res, 'Re-test due', count=1)
+        self.assertContains(res, '9/10')
+        self.assertContains(res, 'Working on it')
+        self.assertContains(res, 'Locked')
+        self.assertContains(res, '2/10')               # levels passed, in the stats box
+        self.assertContains(res, 'Level 3 of 10')
+        self.assertEqual(res.context['aural_steps_and_levels_passed'], 2)
+
+    def test_legacy_pass_shows_without_a_score(self):
+        SkillProgress.objects.filter(child_profile=self.amy).delete()
+        self.client.force_login(self.teacher)
+        res = self.client.get(reverse('private_teaching:teacher_student_progress', args=[self.parent.id]) + '?filter=aural')
+        self.assertContains(res, 'Before tests', count=2)   # levels 1 and 2, passed the old way
+
+    def test_pupil_overview(self):
+        self.client.force_login(self.parent)
+        res = self.client.get(reverse('aural_training:overview') + f'?child={self.amy.id}')
+        self.assertEqual(res.status_code, 200)
+        self.assertContains(res, 'Level 3 of 10')
+        self.assertContains(res, 'Re-test due on level 1')
+        self.assertContains(res, '<progress class="progress progress-primary w-full" value="2" max="10">', html=False)

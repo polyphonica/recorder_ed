@@ -72,6 +72,7 @@ def level_rows(unlocked, skills, now=None):
             'max_score': record.max_score if scored else None,
             'attempts': record.attempts if record else 0,
             'passed_at': passed_at,
+            'last_practised': record.last_practised_at if record else None,
             'retest_due': bool(passed and passed_at and now - passed_at >= timedelta(days=RETEST_AFTER_DAYS)),
         })
     # Open: passed levels and the first one not passed. Later levels are locked.

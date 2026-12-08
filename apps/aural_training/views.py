@@ -79,6 +79,7 @@ class OverviewView(LoginRequiredMixin, TemplateView):
             'intervals': latest(
                 [s.started_at for s in summary['recent_sessions']]
                 + [p.updated_at for p in summary['interval_progress'] if p.attempts]
+                + [r['last_practised'] for r in summary['interval_levels']]
             ),
         }
         practised = {part: when for part, when in last.items() if when}

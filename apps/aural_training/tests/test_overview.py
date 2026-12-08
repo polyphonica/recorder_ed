@@ -54,7 +54,7 @@ class OverviewTests(TestCase):
         StudentIntervalProgress.objects.create(student=self.parent, interval='P5', attempts=6, correct=6, unlocked=True)
         res = self.client.get(self.url)
         self.assertContains(res, 'Carry on with Intervals')
-        self.assertContains(res, 'Level 1 of 8')
+        self.assertContains(res, 'Level 1 of 10')
 
     def test_counts_test_sets_from_teachers_with_tests(self):
         teacher = make_user('teacher')
