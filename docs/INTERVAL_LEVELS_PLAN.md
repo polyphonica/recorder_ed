@@ -23,6 +23,8 @@ already know it. Levels 7 and 8 are split so every level adds one interval
 | Pupils already part-way through | Not sent back: levels below their current level count as passed, without a score. |
 | Teacher view | Each level's result (passed or not, best x/10) on the progress page and at-a-glance, as Cadences. The per-interval accuracy table stays. |
 | Drill and Explore | Unchanged; still limited to unlocked intervals. |
+| Teacher unlocking levels | No. Teachers never need to unlock or skip levels; pupils move on only by passing tests. |
+| Re-test after a long gap | Yes: see "Re-tests" below. |
 
 ## The levels
 
@@ -57,6 +59,26 @@ old Level 8 (M7 + m7) becomes 9 and 10.
 4. A test left halfway isn't saved (as Cadences).
 5. Directions (up / down / together) follow the pupil's interval settings, in
    both Practise and Test.
+
+## Re-tests
+
+- A passed level asks for a re-test once **30 days** have gone by since it
+  was last passed (one constant, easy to change).
+- It's a prompt, not a lock: the level shows "Re-test due" (amber) instead of
+  the green tick, and nothing above it is locked again. The pupil can keep
+  working on their current level.
+- The overview and the level list nudge the pupil to the oldest re-test due,
+  one at a time ("Level 2 is due a re-test: 10 questions").
+- Passing the re-test (8/10) restarts the 30 days and updates the best score.
+  Failing it leaves the level passed and still due, with "Practise" offered.
+- Teachers see "Re-test due" on a level, and whether the last re-test passed.
+- Levels counted as passed by the migration start their 30 days from the day
+  of the release, so existing pupils aren't all asked to re-test at once on
+  day one.
+- Needs one new field, `SkillProgress.passed_at` (when it was last passed),
+  set by the skill-attempt API on a pass; `last_practised_at` alone isn't
+  enough because a failed re-test also updates it. Cadences and Sing the
+  Scale get the field too but don't use re-tests (could later).
 
 ## Data
 
@@ -97,7 +119,7 @@ old Level 8 (M7 + m7) becomes 9 and 10.
 
 1. **Levels and data**: 10-level list (JS + Python), new skills, migrations
    (with tests for the old→new mapping, children included), current-level
-   rule, Reset All. Tests for round building (10 questions, ≥3 of the new
+   rule, Reset All, `passed_at` and the 30-day re-test rule. Tests for round building (10 questions, ≥3 of the new
    interval, only the level's intervals).
 2. **Pupil page**: level list, Practise / Test, test round with progress and
    no hints, results and unlocking, "Ready? Take the test" nudge. Restart
@@ -115,5 +137,4 @@ staging to confirm no script errors.
 
 ## Open for later (not in this plan)
 
-- Whether a teacher can unlock or skip levels for a pupil.
-- Whether a passed level should "fade" and ask for a re-test after a long gap.
+- Re-tests for Cadences and Sing the Scale, using the same `passed_at` field.
