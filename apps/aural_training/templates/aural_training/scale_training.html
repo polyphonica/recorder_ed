@@ -25,6 +25,23 @@
 
     .ladder-wrap { background: var(--color-base-200); border-radius: 1rem; padding: 12px; }
     #ladder { width: 100%; height: 420px; display: block; }
+    /* Keep the ladder in view while singing. Wide screens: it stays beside the
+       steps as the page scrolls, and shrinks to fit a short window. */
+    @media (min-width: 768px) {
+        .scale-layout { align-items: start; }
+        .ladder-wrap { position: sticky; top: 1rem; }
+        #ladder { height: min(420px, calc(100vh - 2rem - 24px)); }
+    }
+    /* Phones: a shorter ladder, pinned to the top while a step runs, with the
+       step's controls scrolled into view beneath it. */
+    @media (max-width: 767px) {
+        /* Plain blocks, not a grid: a grid row would hold the pinned ladder in place. */
+        .scale-layout { display: block; }
+        .scale-layout > .card { margin-top: 16px; }
+        #ladder { height: min(420px, 38vh); height: min(420px, 38svh); }
+        #ladder .rung-label { font-size: 19px; }
+        #trainer.running .ladder-wrap { position: sticky; top: 0; z-index: 20; box-shadow: 0 6px 12px -6px rgb(0 0 0 / .25); }
+    }
     #ladder .rung-line { stroke: color-mix(in oklab, var(--color-base-content) 25%, transparent); stroke-width: 2; }
     #ladder .rung-box { fill: var(--color-base-100); stroke: color-mix(in oklab, var(--color-base-content) 30%, transparent); stroke-width: 2; transition: fill .15s; }
     #ladder .rung-label { fill: var(--color-base-content); font: 600 15px system-ui, sans-serif; dominant-baseline: middle; text-anchor: middle; }

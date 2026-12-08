@@ -555,12 +555,19 @@
 
     function startRun(run) {
         state.run = run;
+        $('trainer').classList.add('running');
         renderStages();
+        // Phones: the ladder pins to the top while a step runs; bring the step's
+        // words and buttons up beneath it.
+        if (window.matchMedia('(max-width: 767px)').matches) {
+            $('tuning-text').scrollIntoView({ behavior: 'smooth', block: 'center' });
+        }
     }
 
     function stopRun() {
         if (state.run && state.run.cleanup) state.run.cleanup();
         state.run = null;
+        $('trainer').classList.remove('running');
         state.ignoreUntil = 0;
         Audio.stop();
         setTuning(null);
