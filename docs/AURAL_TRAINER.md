@@ -171,7 +171,7 @@ My Students → View Progress → **Aural Training** shows one card per learner 
 |---|---|
 | `aural-core.js` | Pure logic (`window.AuralCore`): scale maths, solfège, key names, octave folding, `SequenceMatcher` (hold-in-tune detection), tuning hints, interval→degree map |
 | `audio-engine.js` | `window.AuralAudio`: Salamander piano via Tone.js with a fallback synth; `play`, `playSequence`, `playChords`, `stop` |
-| `pitch-tracker.js` | `window.AuralPitch`: mic with echo cancellation, noise suppression and AGC off, then pitchy 4.1.0 (`+esm` from jsdelivr); clarity ≥ 0.9, 70–1100 Hz |
+| `pitch-tracker.js` | `window.AuralPitch`: mic with echo cancellation, noise suppression and AGC off, then pitchy 4.1.0 (`+esm` from jsdelivr); clarity ≥ 0.9, 70–1100 Hz; `wake()` checks the mic from a tap and restarts it if the browser has paused it (sound context not running, track ended or muted, or its audio clock standing still for 1.5 s; silence alone never counts); `onStopped()` reports a mic that stops on its own |
 | `scale-trainer.js` | Sing the Scale UI: voice setup, ladder SVG, stages, mic and self-marking, speed, reset |
 | `cadence-core.js` | Pure logic (`window.CadenceCore`): keys, note spelling, SATB templates, phrases, levels, questions |
 | `cadence-trainer.js` | Cadences UI: levels, rounds, feedback, VexFlow notation, learn panel, reset |
@@ -185,6 +185,7 @@ CDN versions: Tone.js 14.8.49 (jsdelivr), VexFlow 4.2.2 (cdnjs), pitchy 4.1.0 (j
 - **DaisyUI 5:** the site's colour variables are `--color-primary`, `--color-base-100`, `--color-base-content` and so on, not the DaisyUI 4 `--p` / `--b1`. Use `var(--color-x)` and `color-mix(in oklab, var(--color-x) 20%, transparent)` for transparency.
 - **VexFlow from cdnjs 4.2.2** takes `addModifier(index, modifier)`, not the documented `(modifier, index)`. `cadence-trainer.js` detects the order at runtime (`modifierAdder`). Annotations collided with low bass notes, so the Roman numerals are drawn with `ctx.fillText` in a row under the bass stave.
 - **The mic needs a secure context** (https or localhost). Production is https. Staging (`http://82.165.193.247`) can only show the no-mic fallback.
+- **The browser can pause the mic without saying so** (seen on production, 8 Dec 2026: Doh and back heard nothing until the page was reloaded). The mic light stays on but only silence arrives. Every Start, "Hear doh again" and "Listen first" tap now calls `AuralPitch.wake()`, which resumes or restarts the mic; if the page notices on its own, a "The microphone has stopped" bar offers a restart. A step won't start if the mic can't be restarted. Tested in Chromium with a fake mic: a paused context, an ended track and a refused restart.
 - **Tests and static files:** pages using `{% static %}` for new files fail under the manifest storage in tests. The page tests override `STORAGES` with `StaticFilesStorage`.
 - **Browser cache:** after changing JS locally, hard-refresh (Cmd+Shift+R).
 

@@ -441,8 +441,14 @@
         document.querySelectorAll('.mic-only').forEach(el => el.classList.toggle('hidden', !supported));
     }
 
+    // Turn the mic on, or check it is still listening (call from a tap).
     async function ensureMic() {
-        if (state.mic === 'on') return true;
+        if (state.mic === 'on') {
+            const ok = await Pitch.wake();
+            if (ok) hideMicBar();
+            else showMicBar(MIC_STUCK);
+            return ok;
+        }
         if (!Pitch.isSupported()) { renderMicPanel(); return false; }
         try {
             await Pitch.start(onFrame);
@@ -457,6 +463,44 @@
         renderMicPanel();
         return state.mic === 'on';
     }
+
+    // ------------------------------------------------------------------ "Microphone stopped" bar
+
+    const MIC_STOPPED = 'The microphone has stopped.';
+    const MIC_STUCK = "The microphone won't restart. Check it isn't muted, or reload the page.";
+    let micBar = null;
+
+    function showMicBar(message) {
+        if (!micBar) {
+            micBar = document.createElement('div');
+            micBar.setAttribute('role', 'alert');
+            micBar.className = 'alert alert-warning shadow-lg fixed bottom-4 z-50';
+            micBar.style.left = '50%';
+            micBar.style.transform = 'translateX(-50%)';
+            micBar.style.width = 'max-content';
+            micBar.style.maxWidth = 'calc(100vw - 2rem)';
+            micBar.innerHTML = '<i class="fas fa-microphone-slash"></i><span data-text></span>' +
+                '<button type="button" class="btn btn-sm btn-primary" data-mic-restart>Restart microphone</button>';
+            micBar.querySelector('[data-mic-restart]').addEventListener('click', restartMic);
+            document.body.appendChild(micBar);
+        }
+        micBar.querySelector('[data-text]').textContent = message;
+        micBar.querySelector('[data-mic-restart]').disabled = false;
+        micBar.classList.remove('hidden');
+    }
+
+    function hideMicBar() {
+        if (micBar) micBar.classList.add('hidden');
+    }
+
+    async function restartMic() {
+        micBar.querySelector('[data-mic-restart]').disabled = true;
+        await ensureMic();
+    }
+
+    Pitch.onStopped(() => {
+        if (state.mic === 'on') showMicBar(MIC_STOPPED);
+    });
 
     function onFrame(f) {
         if (state.collect) state.collect(f);
@@ -506,7 +550,10 @@
         clearLadderMarks();
         $('stage-result').classList.add('hidden');
         if (stage === 'listen') return runListen();
-        if (state.mic === 'off') await ensureMic();
+        if (state.mic !== 'unavailable') {
+            // If the mic has stopped and won't restart, the bar says so: don't start a step that can't hear.
+            if (!(await ensureMic()) && state.mic === 'on') return;
+        }
         if (stage === 'jump') return runJump();
         return runScale(stage);
     }
@@ -526,6 +573,7 @@
     // "Listen first": play a Doh and back pattern while its rungs light up.
     async function listenFirst() {
         if (state.run) return;
+        if (state.mic === 'on') ensureMic();   // check the mic while the pattern plays
         const stage = state.selected;
         const notes = scaleNotes();
         const { rungs } = stagePattern(stage);
@@ -627,7 +675,7 @@
             timer = setInterval(() => {
                 if (performance.now() - lastProgress > SING_TIMEOUT_MS) finish();
             }, 500);
-            $('stage-replay').onclick = () => playPrompt(start);
+            $('stage-replay').onclick = () => { ensureMic(); playPrompt(start); };
             $('stage-stop').onclick = finish;
         } else {
             // No mic: sing, then compare with the piano and mark yourself.
@@ -740,7 +788,7 @@
             };
             const timer = setInterval(() => { if (performance.now() - started > JUMP_TIMEOUT_MS + 1000) finish(false); }, 500);
             showButtons(['stage-replay', 'stage-stop']);
-            $('stage-replay').onclick = () => playPrompt(tonic);
+            $('stage-replay').onclick = () => { ensureMic(); playPrompt(tonic); };
             $('stage-stop').onclick = () => finish(false);
             $('stage-stop').innerHTML = '<i class="fas fa-forward mr-2"></i>Skip';
             function finish(ok) {
