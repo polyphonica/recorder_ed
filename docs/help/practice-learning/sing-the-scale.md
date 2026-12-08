@@ -16,7 +16,7 @@ Open **Aural Training**, then **Sing the Scale**, and select a step. Each step u
 2. **Sing it going up**: RECORDER-ED plays doh, then you sing up the scale on your own.
 3. **Sing it going down**: the same, from the top doh back down.
 4. **Doh and back, going up**: you hear doh, then sing doh and each note in turn, coming back to doh every time: doh re, doh mi, doh fa, and so on, ending with doh and the top doh (doh doh'). The last jump up to the top doh isn't scored: the microphone can't tell the two dohs apart, so just sing it for practice.
-5. **Doh and back, going down**: the same, but starting with the highest note: doh ti, doh la, doh soh, and so on down to doh re doh.
+5. **Doh and back, going down**: the same, but starting with the highest note. You hear doh and the top doh, so you sing doh doh' and step down to ti, then doh la, doh soh, and so on down to doh re doh.
 6. **From top doh**: you hear the top doh (written doh'), then sing down to each note and back up to it: doh' ti, doh' la, doh' soh, and so on, ending on the bottom doh.
 7. **Jump to a note**: you hear doh, then a note to find, such as "Sing soh". Sing up the scale in your head to find it. There are 5 questions.
 
@@ -29,7 +29,9 @@ Steps 2 to 7 pass when you get three-quarters right, for example 6 of the 8 note
 These steps teach you how each note sounds next to doh. Every pair is an interval: doh to mi is a major 3rd, doh to soh a perfect 5th, and top doh down to la a minor 3rd. That makes [Intervals](article:interval-training) much easier.
 
 - Select **Listen first** to hear the whole pattern before you sing it. You can listen as often as you like.
-- Only the notes you jump to count towards your score, not the dohs you come back to. Step 4 and step 6 have 7 notes to score (6 to pass), and step 5 has 6 (5 to pass).
+- Only the notes you jump to count towards your score, not the dohs you come back to. Each doh lights up softly when you sing it, so you know it was heard. Step 6 has 7 notes to score (6 to pass), and steps 4 and 5 have 6 (5 to pass).
+- Hold each note until it lights up before you move on. How long that takes follows your playing speed: about half a second on **Steady**, a little longer on **Slow** and shorter on **Quick**.
+- To sing the same note twice in a row, such as doh then the top doh, take a short breath between them. Holding one long note counts only once.
 - If you forget to go back to doh, keep going: the next note still counts.
 - With **Only the first five notes** chosen, steps 4 and 5 go up to soh and back, and there's no **From top doh** step, so **Jump to a note** is step 6. To turn it on or off, select **Change** next to **Your key** (see [Find your voice](article:sing-the-scale-find-your-voice#only-the-first-five-notes)).
 

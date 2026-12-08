@@ -23,6 +23,8 @@
     const JUMP_TIMEOUT_MS = 15000;
     const PROMPT_IGNORE_MS = 400;    // ignore the mic briefly after the piano stops
     const SPEED_SECONDS = { slow: 1.2, steady: 0.9, quick: 0.6 };   // per note
+    // In Doh and back, how long each note must be held in tune before the next one is asked for.
+    const ANCHOR_HOLD_MS = { slow: 700, steady: 500, quick: 300 };
 
     const state = {
         voice: Object.assign({}, cfg.voice),
@@ -270,8 +272,11 @@
     const STAGE_TEXT = {
         doh_up: () => ['Doh and back, going up', "You'll hear doh. Sing doh and the next note, then back to doh each time, going up: " +
             patternWords('doh_up') + '. Only the notes you jump to count, apart from the top doh at the end. Press "Listen first" to hear how it goes.'],
-        doh_down: () => ['Doh and back, going down', "You'll hear doh. Now start with the highest note and work down, back to doh each time: " +
-            patternWords('doh_down') + '. Only the notes you jump to count. Press "Listen first" to hear how it goes.'],
+        doh_down: () => state.voice.five_note_mode
+            ? ['Doh and back, going down', "You'll hear doh. Now start with the highest note and work down, back to doh each time: " +
+                patternWords('doh_down') + '. Only the notes you jump to count. Press "Listen first" to hear how it goes.']
+            : ['Doh and back, going down', "You'll hear doh and the top doh (doh'). Sing them both, step down to ti, then work down, back to doh each time: " +
+                patternWords('doh_down') + '. Only the notes you jump to count. Press "Listen first" to hear how it goes.'],
         top_doh: () => ['From top doh', "You'll hear the top doh (doh'). Sing down to a note and back up to doh' each time: " +
             patternWords('top_doh') + '. Only the notes you jump to count. Press "Listen first" to hear how it goes.'],
         listen: ['Listen and sing along', 'The piano plays the scale going up and then down. Sing along with it - each step lights up on the ladder as it plays.'],
@@ -522,13 +527,27 @@
         return new Promise(r => setTimeout(r, ms));
     }
 
-    // Play a prompt note and ignore the mic until it has died away.
-    async function playPrompt(midi) {
+    // Play the prompt (one note, or a few in turn) and ignore the mic until it has died away.
+    async function playPrompt(midis) {
+        const list = [].concat(midis);
         const seconds = 1.2;
         state.ignoreUntil = Infinity;
-        await Audio.play(midi, seconds);
-        await wait(seconds * 1000);
+        if (list.length === 1) {
+            await Audio.play(list[0], seconds);
+            await wait(seconds * 1000);
+        } else {
+            await Audio.playSequence(list, noteGap());
+            await wait(300);
+        }
         state.ignoreUntil = performance.now() + PROMPT_IGNORE_MS;
+    }
+
+    // What a sung step plays first: doh (top doh going down the scale), or
+    // doh then doh' for Doh and back going down, where ti is found from doh'.
+    function promptNotes(stage, targets) {
+        const notes = scaleNotes();
+        if (stage === 'doh_down' && !state.voice.five_note_mode) return [notes[0], notes[7]];
+        return [targets[0]];
     }
 
     function startRun(run) {
@@ -622,13 +641,18 @@
         const { rungs: order, scored } = stagePattern(stage);
         const targets = order.map(i => notes[i]);
         const max = scored.filter(Boolean).length;
-        const matcher = new Core.SequenceMatcher(targets);
+        const hold = ANCHOR_STAGES.includes(stage) ? { holdMs: ANCHOR_HOLD_MS[state.voice.playback_speed] || ANCHOR_HOLD_MS.steady } : {};
+        const matcher = new Core.SequenceMatcher(targets, hold);
         const useMic = state.mic === 'on';
         let lastProgress = performance.now();
         let timer = null;
 
         const markResults = () => {
             matcher.results.forEach((r, k) => { if (r && scored[k]) markRung(order[k], r === 'hit' ? 'hit' : 'missed'); });
+            // A doh that isn't scored lights up softly once sung, until the next note is sung.
+            order.forEach(rung => markRung(rung, 'sung', false));
+            const last = matcher.index - 1;
+            if (last >= 0 && !scored[last] && matcher.results[last] === 'hit') markRung(order[last], 'sung', true);
         };
 
         const finish = async () => {
@@ -662,7 +686,7 @@
             cleanup: () => clearInterval(timer),
         });
 
-        const start = targets[0];
+        const start = promptNotes(stage, targets);
         showButtons(useMic ? ['stage-replay', 'stage-stop'] : []);
         setTuning({ dir: 0, text: 'Listen...' });
         highlightTarget();

@@ -44,7 +44,8 @@
      * 7 = top doh) with which notes are scored: only the notes the learner
      * leaps to count, not the dohs they keep coming back to.
      *   'doh_up':   doh re doh mi ... doh ti doh doh' (doh' is sung but not scored)
-     *   'doh_down': doh ti doh la ... doh re doh    (widest leap first)
+     *   'doh_down': doh doh' ti doh la ... doh re doh (widest leap first; ti is found
+     *               from the top doh, so the pattern starts doh doh', not scored)
      *   'top_doh':  doh' ti doh' la ... doh' re doh (re steps down to doh)
      * The mic can't tell doh from doh', since singing in another octave is
      * allowed, so a doh' straight after a doh is never scored.
@@ -57,7 +58,12 @@
             for (let d = 1; d <= top; d++) degrees.push(0, d);
             if (!fiveNote) degrees.push(0, 7);
         } else if (kind === 'doh_down') {
-            for (let d = top; d >= 1; d--) degrees.push(0, d);
+            // Ti is too far to pitch from the bottom doh: go up to doh' first and step down.
+            if (!fiveNote) degrees.push(0, 7);
+            for (let d = top; d >= 1; d--) {
+                if (d !== 6) degrees.push(0);   // ti comes straight down from doh'
+                degrees.push(d);
+            }
             degrees.push(0);
         } else if (kind === 'top_doh' && !fiveNote) {
             for (let d = 6; d >= 1; d--) degrees.push(7, d);
@@ -118,6 +124,10 @@
             this._lastTime = null;
             this._lastHit = null;      // the note just sung in tune
             this._movedOff = true;     // sung something else since then
+            this._lastHitMidi = null;  // what was actually sung for it (not folded)
+            this._silentMs = 0;
+            this._fresh = true;        // a break, another note or another octave since the last hit
+            this.breakMs = options.breakMs || 80;
         }
 
         get done() {
@@ -136,6 +146,8 @@
             const dt = this._lastTime === null ? 0 : Math.min(timeMs - this._lastTime, 100);
             this._lastTime = timeMs;
             if (midiFloat === null || midiFloat === undefined) {
+                this._silentMs += dt;
+                if (this._silentMs >= this.breakMs) this._fresh = true;
                 this._decay(timeMs);
                 return { event: null, offset: null };
             }
@@ -143,11 +155,15 @@
             const current = this.targets[this.index];
             const offset = foldedOffset(midiFloat, current);
             const tol = this.toleranceCents / 100;
+            this._silentMs = 0;
             if (this._lastHit !== null && Math.abs(foldedOffset(midiFloat, this._lastHit)) > tol) this._movedOff = true;
+            if (this._movedOff || (this._lastHitMidi !== null && Math.abs(midiFloat - this._lastHitMidi) > 6)) this._fresh = true;
 
             for (let k = 0; k < 2; k++) {
                 const t = this.targets[this.index + k];
                 if (t === undefined) continue;
+                // The same note again (doh doh') only counts once it is sung afresh, not by holding on.
+                if (k === 0 && !this._fresh && this._lastHit !== null && foldedOffset(t, this._lastHit) === 0) continue;
                 if (k === 1 && !this._movedOff && foldedOffset(t, this._lastHit) === 0) continue;
                 if (Math.abs(foldedOffset(midiFloat, t)) <= tol) {
                     this._held[k] += dt;
@@ -157,11 +173,13 @@
             this._decay(timeMs);
 
             if (this._held[0] >= this.holdMs) {
+                this._lastHitMidi = midiFloat;
                 this.results[this.index] = 'hit';
                 this._advance(1);
                 return { event: 'hit', offset };
             }
             if (this._held[1] >= this.holdMs) {
+                this._lastHitMidi = midiFloat;
                 this.results[this.index] = 'missed';
                 this.results[this.index + 1] = 'hit';
                 this._advance(2);
@@ -185,6 +203,7 @@
         _advance(n) {
             this._lastHit = this.targets[this.index + n - 1];
             this._movedOff = false;
+            this._fresh = false;
             this.index += n;
             this._held = [0, 0];
             this._lastTune = [-Infinity, -Infinity];

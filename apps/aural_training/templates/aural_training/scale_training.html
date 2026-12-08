@@ -29,6 +29,7 @@
     #ladder .rung-box { fill: var(--color-base-100); stroke: color-mix(in oklab, var(--color-base-content) 30%, transparent); stroke-width: 2; transition: fill .15s; }
     #ladder .rung-label { fill: var(--color-base-content); font: 600 15px system-ui, sans-serif; dominant-baseline: middle; text-anchor: middle; }
     #ladder .rung.playing .rung-box { fill: color-mix(in oklab, var(--color-primary) 35%, transparent); stroke: var(--color-primary); }
+    #ladder .rung.sung .rung-box { fill: color-mix(in oklab, var(--color-success) 18%, transparent); stroke: color-mix(in oklab, var(--color-success) 55%, transparent); }
     #ladder .rung.target .rung-box { stroke: var(--color-warning); stroke-width: 3; fill: color-mix(in oklab, var(--color-warning) 20%, transparent); }
     #ladder .rung.hit .rung-box { fill: color-mix(in oklab, var(--color-success) 45%, transparent); stroke: var(--color-success); }
     #ladder .rung.missed .rung-box { fill: color-mix(in oklab, var(--color-error) 20%, transparent); stroke: color-mix(in oklab, var(--color-error) 60%, transparent); }
@@ -182,7 +183,7 @@
                                 <span class="stage-status"></span>
                             </button>
                             <button type="button" class="btn btn-outline stage-btn" data-stage="doh_down">
-                                <span><strong><span class="stage-num">5.</span> Doh and back, going down</strong><br><span class="text-xs font-normal opacity-70">doh ti, doh la, doh soh ...</span></span>
+                                <span><strong><span class="stage-num">5.</span> Doh and back, going down</strong><br><span class="text-xs font-normal opacity-70">doh doh' ti, doh la, doh soh ...</span></span>
                                 <span class="stage-status"></span>
                             </button>
                             <button type="button" class="btn btn-outline stage-btn" data-stage="top_doh">

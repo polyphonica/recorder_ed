@@ -93,7 +93,8 @@ test('doh and back patterns score only the notes leapt to', () => {
     assert.deepStrictEqual(up.degrees.filter((_, i) => up.scored[i]), [1, 2, 3, 4, 5, 6]);
 
     const down = C.anchorPattern('doh_down', false);
-    assert.deepStrictEqual(down.degrees, [0, 6, 0, 5, 0, 4, 0, 3, 0, 2, 0, 1, 0]);
+    // Ti is found from the top doh: doh doh' ti, then doh la, doh soh ...
+    assert.deepStrictEqual(down.degrees, [0, 7, 6, 0, 5, 0, 4, 0, 3, 0, 2, 0, 1, 0]);
     assert.deepStrictEqual(down.degrees.filter((_, i) => down.scored[i]), [6, 5, 4, 3, 2, 1]);
 
     const top = C.anchorPattern('top_doh', false);
@@ -126,6 +127,34 @@ test('doh and back sung through the matcher: skipping the return to doh still sc
     assert.ok(m.done);
     assert.strictEqual(m.results[2], 'missed');   // the doh, not scored
     assert.strictEqual(m.results.filter((r, i) => scored[i] && r === 'hit').length, 6);
+});
+
+test('a repeated note only counts when sung afresh, not by holding on', () => {
+    // doh doh' ti: holding doh must not tick off doh' as well.
+    const held = new C.SequenceMatcher([60, 72, 71]);
+    const t = sing(held, [60], { ms: 1500, gap: 0 });
+    assert.strictEqual(held.index, 1);
+    sing(held, [72, 71], { start: t });
+    assert.deepStrictEqual(held.results, ['hit', 'hit', 'hit']);
+
+    // The same octave again counts after a short break...
+    const again = new C.SequenceMatcher([60, 60]);
+    sing(again, [60, 60], { gap: 100 });
+    assert.deepStrictEqual(again.results, ['hit', 'hit']);
+    // ...but not while still holding the first one.
+    const holding = new C.SequenceMatcher([60, 60]);
+    sing(holding, [60], { ms: 2000, gap: 0 });
+    assert.strictEqual(holding.index, 1);
+});
+
+test('doh and back going down: holding doh at the start does not count doh\'', () => {
+    const { degrees } = C.anchorPattern('doh_down', false);
+    const midis = degrees.map(d => 60 + C.degreeSemitones(d));
+    const m = new C.SequenceMatcher(midis, { holdMs: 500 });
+    const t = sing(m, [60], { ms: 2000, gap: 0 });
+    assert.strictEqual(m.index, 1);
+    sing(m, midis.slice(1), { ms: 700, start: t });
+    assert.ok(m.results.every(r => r === 'hit'), m.results.join(' '));
 });
 
 test('doh and back: holding each doh a long time does not skip the next note', () => {
