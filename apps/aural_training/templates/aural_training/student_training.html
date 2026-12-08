@@ -1004,7 +1004,8 @@
         document.getElementById('notation-section').classList.remove('hidden');
         showNotation(document.getElementById('notation-output'), currentInterval);
         document.getElementById('hint-text').innerHTML = `${correctInfo.hint}<br><em>Songs: ${correctInfo.songs.join(', ')}</em>`;
-        document.getElementById('hint-section').classList.remove('hidden');
+        // The memory hint is for practice; a test shows only the explanation.
+        document.getElementById('hint-section').classList.toggle('hidden', part === 'test');
         document.getElementById('pre-hint-section').classList.add('hidden');
 
         document.querySelectorAll('#answer-buttons .btn').forEach(btn => {

@@ -96,7 +96,7 @@ Exams (ABRSM, Trinity) play intervals in any key, written in treble or bass clef
 Plan and decisions: `docs/INTERVAL_LEVELS_PLAN.md`. Replaced "5 right in a row moves you up" (8 levels).
 
 - **10 levels** (`apps/aural_training/interval_levels.py`, `NEW_INTERVALS`): P5+P8, P4, M3, m3, M6, M2, m6, m2, M7, m7. Old levels 7 and 8 were split.
-- Each level: **Practise** (hints, never levels up; "Ready for the test?" after 5 right in a row) and a **test** of 10 questions, at least 3 of each new interval (`IntervalCore.buildTestRound`), no Show Hint / Hear the scale, 8/10 to pass. A test left halfway isn't saved.
+- Each level: **Practise** (hints, never levels up; "Ready for the test?" after 5 right in a row) and a **test** of 10 questions, at least 3 of each new interval (`IntervalCore.buildTestRound`), no Show Hint / Hear the scale / memory tune (the explanation still shows after each answer), 8/10 to pass. A test left halfway isn't saved.
 - Results are `SkillProgress` rows `interval.level1`–`interval.level10` via the skill-attempt API (`passed_at` set on each pass). Passing unlocks the next level's new interval in `StudentIntervalProgress`, so Drill and the per-interval table keep working. Teachers never unlock levels.
 - **Current level** = first level not passed. A level also counts as passed if the next level's new interval is already unlocked (pupils from the old system); `learner_level_rows` records those with `passed_at = now`. Migration `0013` did the same for existing pupils; `0014` lets sessions store levels up to 10.
 - **Re-tests:** a passed level is "Re-test due" 30 days (`RETEST_AFTER_DAYS`) after `passed_at`. A prompt, not a lock: one nudge at a time on the page (the level passed longest ago); passing restarts the clock.

@@ -54,7 +54,7 @@ Practise for as long as you like: practising never moves you up a level. After 5
 
 ### Take the test
 
-The test is 10 intervals from your level, with the new interval at least 3 times. There are no hints: **Show Hint** and **Hear the scale** are hidden until the test ends, but you still see the explanation after each answer.
+The test is 10 intervals from your level, with the new interval at least 3 times. There are no hints: **Show Hint**, **Hear the scale** and the memory tune are hidden until the test ends. You still see the explanation and the notes on the stave after each answer.
 
 Get 8 or more right to pass. Passing unlocks the next level, and **Go to the next level** takes you there. Didn't pass? Select **Practise** or **Try the test again**: your best score is kept. If you leave a test before the end, it isn't saved.
 
