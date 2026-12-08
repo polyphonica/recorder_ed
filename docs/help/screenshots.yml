@@ -281,7 +281,7 @@ shots:
       - click: '#play-btn'
       - wait: 2800
       - click: '#answer-buttons button >> nth=0'
-      - wait: 800
+      - wait: 2500
 
   - id: pupil-aural-cadences-answer
     role: pupil
