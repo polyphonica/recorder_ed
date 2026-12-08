@@ -58,12 +58,12 @@ Each tab has its own reset, which clears only that tab:
 1. **Listen and sing along:** the scale plays up and down and the note ladder lights up.
 2. **Sing it going up:** the app plays doh, the student sings up, and each note turns green when held in tune.
 3. **Sing it going down.**
-4. **Doh and back, going up** (`scale.doh_up`): doh re doh mi … doh ti doh'. 7 scored notes.
+4. **Doh and back, going up** (`scale.doh_up`): doh re doh mi … doh ti doh doh'. 6 scored notes: the final doh' is sung but not scored (decided 8 Dec 2026).
 5. **Doh and back, going down** (`scale.doh_down`): doh ti doh la … doh re doh. 6 scored notes.
 6. **From top doh** (`scale.top_doh`): doh' ti doh' la … doh' re doh. 7 scored notes. Not shown in five-note mode, where Jump becomes step 6.
 7. **Jump to a note:** "Sing soh", 5 questions. The top doh is never asked, because singing the bottom doh would count for it. Jump does not ask notes from the top doh (decided 8 Dec 2026).
 
-**Doh and back (added 8 Dec 2026):** the patterns come from `AuralCore.anchorPattern(kind, fiveNote)`, which returns the scale degrees and which are scored. Only the notes leapt to count, not the anchor dohs. The octave never follows a doh directly (doh up ends ti→doh', the others end re→doh), because the mic folds octaves and can't tell doh from doh'. The learner sings unaided after the prompt note; **Listen first** plays the whole pattern with the ladder lit. In five-note mode steps 4 and 5 run doh to soh (4 scored notes each).
+**Doh and back (added 8 Dec 2026):** the patterns come from `AuralCore.anchorPattern(kind, fiveNote)`, which returns the scale degrees and which are scored. Only the notes leapt to count, not the anchor dohs. The mic folds octaves and can't tell doh from doh', so a doh' straight after a doh is never scored (doh up ends doh→doh' unscored; the others end re→doh). The learner sings unaided after the prompt note; **Listen first** plays the whole pattern with the ladder lit. In five-note mode steps 4 and 5 run doh to soh (4 scored notes each).
 
 **Existing learners:** anyone with a `scale.jump` record (passed or tried) has every step unlocked, so the new steps never block them (`reachedJumpBefore()` in `scale-trainer.js`). The teacher card and overview count steps from `learner_aural_summary()['scale_total']` (7, or 6 in five-note mode).
 

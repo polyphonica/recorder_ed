@@ -261,7 +261,7 @@
         });
     }
 
-    // A "Doh and back" pattern as words, e.g. "doh re doh mi ... doh ti doh'".
+    // A "Doh and back" pattern as words, e.g. "doh re doh mi ... doh ti doh doh'".
     function patternWords(stage) {
         const labels = Core.scaleLabels(false);
         return Core.anchorPattern(stage, state.voice.five_note_mode).degrees.map(d => labels[d]).join(' ');
@@ -269,7 +269,7 @@
 
     const STAGE_TEXT = {
         doh_up: () => ['Doh and back, going up', "You'll hear doh. Sing doh and the next note, then back to doh each time, going up: " +
-            patternWords('doh_up') + '. Only the notes you jump to count. Press "Listen first" to hear how it goes.'],
+            patternWords('doh_up') + ". Only the notes you jump to count, apart from the top doh at the end. Press "Listen first" to hear how it goes.'],
         doh_down: () => ['Doh and back, going down', "You'll hear doh. Now start with the highest note and work down, back to doh each time: " +
             patternWords('doh_down') + '. Only the notes you jump to count. Press "Listen first" to hear how it goes.'],
         top_doh: () => ['From top doh', "You'll hear the top doh (doh'). Sing down to a note and back up to doh' each time: " +

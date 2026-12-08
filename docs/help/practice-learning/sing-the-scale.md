@@ -15,7 +15,7 @@ Open **Aural Training**, then **Sing the Scale**, and select a step. Each step u
 1. **Listen and sing along**: the scale plays up and down while the notes light up. Sing along.
 2. **Sing it going up**: RECORDER-ED plays doh, then you sing up the scale on your own.
 3. **Sing it going down**: the same, from the top doh back down.
-4. **Doh and back, going up**: you hear doh, then sing doh and each note in turn, coming back to doh every time: doh re, doh mi, doh fa, and so on up to the top doh.
+4. **Doh and back, going up**: you hear doh, then sing doh and each note in turn, coming back to doh every time: doh re, doh mi, doh fa, and so on, ending with doh and the top doh (doh doh'). The last jump up to the top doh isn't scored: the microphone can't tell the two dohs apart, so just sing it for practice.
 5. **Doh and back, going down**: the same, but starting with the highest note: doh ti, doh la, doh soh, and so on down to doh re doh.
 6. **From top doh**: you hear the top doh (written doh'), then sing down to each note and back up to it: doh' ti, doh' la, doh' soh, and so on, ending on the bottom doh.
 7. **Jump to a note**: you hear doh, then a note to find, such as "Sing soh". Sing up the scale in your head to find it. There are 5 questions.

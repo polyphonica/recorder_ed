@@ -43,11 +43,11 @@
      * "Doh and back" patterns for Sing the Scale, as scale degrees (0 = doh,
      * 7 = top doh) with which notes are scored: only the notes the learner
      * leaps to count, not the dohs they keep coming back to.
-     *   'doh_up':   doh re doh mi ... doh ti doh'   (ti steps up to the top doh)
+     *   'doh_up':   doh re doh mi ... doh ti doh doh' (doh' is sung but not scored)
      *   'doh_down': doh ti doh la ... doh re doh    (widest leap first)
      *   'top_doh':  doh' ti doh' la ... doh' re doh (re steps down to doh)
-     * The octave never follows straight on from a doh: the mic can't tell
-     * doh from doh', since singing in another octave is allowed.
+     * The mic can't tell doh from doh', since singing in another octave is
+     * allowed, so a doh' straight after a doh is never scored.
      * In five-note mode (doh to soh) there is no top doh, so no 'top_doh'.
      */
     function anchorPattern(kind, fiveNote) {
@@ -55,7 +55,7 @@
         const degrees = [];
         if (kind === 'doh_up') {
             for (let d = 1; d <= top; d++) degrees.push(0, d);
-            if (!fiveNote) degrees.push(7);
+            if (!fiveNote) degrees.push(0, 7);
         } else if (kind === 'doh_down') {
             for (let d = top; d >= 1; d--) degrees.push(0, d);
             degrees.push(0);
@@ -66,7 +66,8 @@
             return null;
         }
         const anchor = kind === 'top_doh' ? 7 : 0;
-        return { degrees, scored: degrees.map(d => d !== anchor) };
+        const scored = degrees.map((d, i) => d !== anchor && !(d === 7 && degrees[i - 1] === 0));
+        return { degrees, scored };
     }
 
     // Name of the major key with this doh, e.g. 62 -> "D major".

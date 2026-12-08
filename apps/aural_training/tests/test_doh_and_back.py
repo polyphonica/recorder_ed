@@ -19,7 +19,7 @@ class DohAndBackSkillTests(TestCase):
         self.client.force_login(self.user)
 
     def test_new_steps_record_attempts_and_pass_at_three_quarters(self):
-        for skill, max_score in zip(NEW_SKILLS, [7, 6, 7]):
+        for skill, max_score in zip(NEW_SKILLS, [6, 6, 7]):
             low = self.client.post('/aural-training/api/skill/attempt/',
                                    {'skill': skill, 'score': max_score - 2, 'max_score': max_score},
                                    content_type='application/json').json()
