@@ -1,6 +1,11 @@
 # Interval Training: scored levels — plan
 
-Agreed 8 December 2026. Nothing built yet.
+Agreed 8 December 2026.
+
+**Progress:** step 1 (levels and data) done 8 Dec 2026: `apps/aural_training/interval_levels.py`
+(levels, pass mark, re-test rule, `learner_level_rows`), migration 0013 (`SkillProgress.passed_at`,
+`interval.level1-10`, existing pupils' levels), `IntervalCore.buildTestRound`, progress API returns
+`levels` and `test_level`. The pupil page still uses the old 8 levels until step 2.
 
 ## What changes, in one paragraph
 

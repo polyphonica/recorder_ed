@@ -140,6 +140,23 @@
         return { notes, scaleTop, altered };
     }
 
+    /*
+     * The intervals for a level's scored test, in order: each new interval at
+     * least minEachNew times, the rest picked at random from the whole level,
+     * then shuffled. The levels themselves come from the server
+     * (apps/aural_training/interval_levels.py).
+     */
+    function buildTestRound(newIntervals, levelIntervals, rand = Math.random, length = 10, minEachNew = 3) {
+        const round = [];
+        newIntervals.forEach(k => { for (let i = 0; i < minEachNew; i++) round.push(k); });
+        while (round.length < length) round.push(levelIntervals[Math.floor(rand() * levelIntervals.length)]);
+        for (let i = round.length - 1; i > 0; i--) {
+            const j = Math.floor(rand() * (i + 1));
+            [round[i], round[j]] = [round[j], round[i]];
+        }
+        return round.slice(0, length);
+    }
+
     function intervalName(intervalKey) {
         const [, , quality, number] = INTERVALS[intervalKey];
         if (number === 'octave') return 'Octave';
@@ -172,7 +189,7 @@
 
     const api = {
         INTERVALS, RANGES, LETTERS,
-        candidates, makeQuestion, playOrder, letterNames, scaleToTop, explain, intervalName,
+        candidates, makeQuestion, playOrder, letterNames, scaleToTop, explain, intervalName, buildTestRound,
         directionsFrom, rootPitch, above,
     };
     if (typeof module !== 'undefined' && module.exports) module.exports = api;

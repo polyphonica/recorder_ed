@@ -404,6 +404,16 @@ SKILL_CHOICES = [
     ('cadence.level6', 'Cadences: level 6 (minor: adds plagal)'),
     ('cadence.level7', 'Cadences: level 7 (minor: adds interrupted)'),
     ('cadence.level8', 'Cadences: level 8 (minor: end of a phrase)'),
+    ('interval.level1', 'Intervals: level 1 (perfect 5th, octave)'),
+    ('interval.level2', 'Intervals: level 2 (adds perfect 4th)'),
+    ('interval.level3', 'Intervals: level 3 (adds major 3rd)'),
+    ('interval.level4', 'Intervals: level 4 (adds minor 3rd)'),
+    ('interval.level5', 'Intervals: level 5 (adds major 6th)'),
+    ('interval.level6', 'Intervals: level 6 (adds major 2nd)'),
+    ('interval.level7', 'Intervals: level 7 (adds minor 6th)'),
+    ('interval.level8', 'Intervals: level 8 (adds minor 2nd)'),
+    ('interval.level9', 'Intervals: level 9 (adds major 7th)'),
+    ('interval.level10', 'Intervals: level 10 (adds minor 7th)'),
 ]
 
 
@@ -426,6 +436,8 @@ class SkillProgress(models.Model):
     last_score = models.PositiveSmallIntegerField(default=0)
     max_score = models.PositiveSmallIntegerField(default=0)
     passed = models.BooleanField(default=False)
+    # When it was last passed: Interval levels ask for a re-test some time after this.
+    passed_at = models.DateTimeField(null=True, blank=True)
     last_practised_at = models.DateTimeField(null=True, blank=True)
 
     class Meta:

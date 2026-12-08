@@ -84,3 +84,25 @@ test('explanations count letter names', () => {
     assert.strictEqual(I.intervalName('m6'), 'Minor 6th');
     assert.strictEqual(I.intervalName('P8'), 'Octave');
 });
+
+test('test round: 10 questions from the level, each new interval at least 3 times', () => {
+    const level4 = ['P5', 'P8', 'P4', 'M3', 'm3'];
+    for (let t = 0; t < 200; t++) {
+        const round = I.buildTestRound(['m3'], level4);
+        assert.strictEqual(round.length, 10);
+        assert.ok(round.every(k => level4.includes(k)));
+        assert.ok(round.filter(k => k === 'm3').length >= 3);
+    }
+    for (let t = 0; t < 200; t++) {
+        const round = I.buildTestRound(['P5', 'P8'], ['P5', 'P8']);
+        assert.ok(round.filter(k => k === 'P5').length >= 3 && round.filter(k => k === 'P8').length >= 3);
+    }
+});
+
+test('test round: the new interval is shuffled in, not all at the start', () => {
+    const level9 = ['P5', 'P8', 'P4', 'M3', 'm3', 'M6', 'M2', 'm6', 'm2', 'M7'];
+    const starts = new Set();
+    for (let t = 0; t < 50; t++) starts.add(I.buildTestRound(['M7'], level9).slice(0, 3).join());
+    assert.ok(starts.size > 1);
+    assert.ok(!starts.has(undefined));
+});

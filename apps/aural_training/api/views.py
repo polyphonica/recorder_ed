@@ -6,6 +6,7 @@ from rest_framework.exceptions import NotFound
 from django.core.exceptions import ValidationError as DjangoValidationError
 from django.utils import timezone
 
+from apps.aural_training.interval_levels import current_level as interval_test_level, learner_level_rows
 from apps.aural_training.models import (
     AuralPracticeDay,
     StudentIntervalProgress, AuralTrainingSession, VoiceSettings, SkillProgress, IntervalSettings,
@@ -61,6 +62,7 @@ class LoadProgressAPIView(APIView):
         total_attempts = sum(p.attempts for p in progress_records)
         total_correct = sum(p.correct for p in progress_records)
         intervals_mastered = sum(1 for p in progress_records if p.is_mastered)
+        levels = learner_level_rows(request.user, child)
 
         return Response({
             'interval_progress': IntervalProgressSerializer(progress_records, many=True).data,
@@ -68,6 +70,9 @@ class LoadProgressAPIView(APIView):
             'total_attempts': total_attempts,
             'total_correct': total_correct,
             'intervals_mastered': intervals_mastered,
+            # The scored levels (see interval_levels.py); the page moves to these in step 2.
+            'levels': levels,
+            'test_level': interval_test_level(levels),
         })
 
     def _calculate_level(self, progress_records):
@@ -337,6 +342,7 @@ class SkillAttemptAPIView(APIView):
         progress.best_score = max(progress.best_score, data['score'])
         if data['score'] >= data['max_score'] * PASS_FRACTION:
             progress.passed = True
+            progress.passed_at = timezone.now()
         progress.last_practised_at = timezone.now()
         progress.save()
         AuralPracticeDay.mark(request.user, child)
@@ -346,7 +352,7 @@ class SkillAttemptAPIView(APIView):
 class ResetProgressAPIView(APIView):
     """
     POST: start again.
-      scope 'intervals': clear interval scores and unlocked levels (back to level 1).
+      scope 'intervals': clear interval scores, unlocked intervals and level results (back to level 1).
       scope 'scale': clear Sing the Scale scores; with include_voice, also the
       voice and key so the student chooses them again.
       scope 'cadences': clear cadence levels (back to level 1).
@@ -359,6 +365,9 @@ class ResetProgressAPIView(APIView):
         scope = request.data.get('scope')
         if scope == 'intervals':
             StudentIntervalProgress.objects.filter(student=request.user, child_profile=child).delete()
+            SkillProgress.objects.filter(
+                student=request.user, child_profile=child, skill__startswith='interval.',
+            ).delete()
         elif scope == 'scale':
             SkillProgress.objects.filter(
                 student=request.user, child_profile=child, skill__startswith='scale.',

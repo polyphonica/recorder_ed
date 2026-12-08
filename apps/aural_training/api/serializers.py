@@ -64,7 +64,7 @@ class VoiceSettingsSerializer(serializers.Serializer):
 class SkillProgressSerializer(serializers.ModelSerializer):
     class Meta:
         model = SkillProgress
-        fields = ['skill', 'attempts', 'best_score', 'last_score', 'max_score', 'passed', 'last_practised_at']
+        fields = ['skill', 'attempts', 'best_score', 'last_score', 'max_score', 'passed', 'passed_at', 'last_practised_at']
 
 
 class SkillAttemptSerializer(serializers.Serializer):
