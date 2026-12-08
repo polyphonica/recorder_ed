@@ -1,0 +1,119 @@
+# Interval Training: scored levels — plan
+
+Agreed 8 December 2026. Nothing built yet.
+
+## What changes, in one paragraph
+
+Progressive Interval Training keeps its levels, but a pupil no longer moves up
+mid-flow after 5 right in a row. Each level has two parts: **Practise**
+(today's training, with hints, unscored, as long as they like) and **Test**
+(10 questions, no hints, 8 to pass). Passing a level's test saves the score
+and unlocks the next level. This is the same pattern as Cadences, so pupils
+already know it. Levels 7 and 8 are split so every level adds one interval
+(10 levels in all).
+
+## Decisions (8 Dec 2026)
+
+| Question | Decision |
+|---|---|
+| Hints in the test | Off. **Show hint** and **Hear the scale** are hidden during a test. Practise keeps both. |
+| Round size and pass mark | 10 questions, 8 to pass (as Cadences). The existing `PASS_FRACTION = 0.75` already means 8/10. |
+| New interval in the test | At least 3 of the 10 questions are the level's new interval. Level 1 has two (P5, P8): at least 3 of each. |
+| Level list | 10 levels, one new interval each from Level 2 on (see below). |
+| Pupils already part-way through | Not sent back: levels below their current level count as passed, without a score. |
+| Teacher view | Each level's result (passed or not, best x/10) on the progress page and at-a-glance, as Cadences. The per-interval accuracy table stays. |
+| Drill and Explore | Unchanged; still limited to unlocked intervals. |
+
+## The levels
+
+| Level | New interval | Intervals in the level |
+|---|---|---|
+| 1 | Perfect 5th, Octave | P5 P8 |
+| 2 | Perfect 4th | + P4 |
+| 3 | Major 3rd | + M3 |
+| 4 | Minor 3rd | + m3 |
+| 5 | Major 6th | + M6 |
+| 6 | Major 2nd | + M2 |
+| 7 | Minor 6th | + m6 |
+| 8 | Minor 2nd | + m2 |
+| 9 | Major 7th | + M7 |
+| 10 | Minor 7th | + m7 (all 11) |
+
+Levels 1–6 are the same as today. Old Level 7 (m6 + m2) becomes 7 and 8;
+old Level 8 (M7 + m7) becomes 9 and 10.
+
+## How a pupil uses it
+
+1. The level list shows all 10 levels like Cadences: passed levels with a
+   tick and best score, the current level open, later levels locked. A pupil
+   can go back to any passed level to practise or re-take its test.
+2. **Practise** works as Training Mode does now (Show hint, Hear the scale,
+   explanation after each answer), but never levels up. After 5 right in a
+   row it suggests: "Ready? Take the test."
+3. **Test**: "Question 3 of 10", no hint buttons, the explanation still shown
+   after each answer (it teaches, and the answer is already given). At the end:
+   "8 out of 10 — passed! Level 5 unlocked" or "6 out of 10 — practise a
+   bit more and try again", with **Try again**, **Practise** and **Next level**.
+4. A test left halfway isn't saved (as Cadences).
+5. Directions (up / down / together) follow the pupil's interval settings, in
+   both Practise and Test.
+
+## Data
+
+- **Level results** use the existing generic `SkillProgress` (as Sing the
+  Scale and Cadences): new skills `interval.level1` … `interval.level10` in
+  `SKILL_CHOICES`, recorded through the existing skill-attempt API
+  (score/max, best score, passed at 75%). No new model.
+- **Unlocks**: passing level n's test sets `unlocked` on level n+1's new
+  interval in `StudentIntervalProgress`, so Drill/Explore and the
+  per-interval table keep working.
+- **Per-interval accuracy**: answers in both Practise and Test still count
+  towards each interval's attempts/correct, as now.
+- **The current level** becomes "the first level not passed", worked out from
+  `SkillProgress`, not from unlocked intervals. `LEVEL_INTERVALS` (Python, in
+  `api/views.py`) and the JS `levels` list move to 10 levels and are kept in
+  one place each side; `_calculate_level` and `summary.py` use passed levels.
+- **Migration** (one schema migration for the choices, one data migration):
+  for each learner (student, or student + child) with interval progress,
+  find their current level from unlocked intervals under the *old* 8 levels,
+  map it to the new 10, and create `interval.levelN` rows with
+  `passed=True, best_score=0, max_score=0` for every level below it. Shown as
+  "Passed" without a score. Mapping: old levels 1–6 → new 1–6; a pupil on old
+  Level 7 (m6, m2 unlocked) → new levels 1–7 passed, now on level 8 (m2);
+  a pupil on old Level 8 → new 1–9 passed, now on level 10. The reverse
+  migration deletes `interval.*` rows.
+- **Reset All** also clears the `interval.*` skill rows (Sing the Scale and
+  Cadences untouched, as now).
+
+## Teacher side
+
+- Student progress page: a "Levels" row like Cadences (Level 1 ✓ 9/10,
+  Level 2 ✓ Passed, Level 3 —, …) above the existing interval table.
+- At-a-glance and the aural overview: "Intervals: level 4 of 10" and the
+  levels-passed count, using the new rule.
+- Shared aural tests (teacher-set) are separate and unchanged.
+
+## Work, in milestones
+
+1. **Levels and data**: 10-level list (JS + Python), new skills, migrations
+   (with tests for the old→new mapping, children included), current-level
+   rule, Reset All. Tests for round building (10 questions, ≥3 of the new
+   interval, only the level's intervals).
+2. **Pupil page**: level list, Practise / Test, test round with progress and
+   no hints, results and unlocking, "Ready? Take the test" nudge. Restart
+   Level becomes part of Practise only.
+3. **Teacher and overview**: progress page, at-a-glance, overview, `summary.py`.
+4. **Help and release**: update `docs/help/practice-learning/interval-training.md`
+   (8 → 10 levels, practise and test, remove "5 right in a row"), the teacher
+   article if it mentions levels, `docs/AURAL_TRAINER.md`; retake the
+   interval screenshots; deploy to staging for you to try; production when
+   you say (migration runs in `deploy.sh`).
+
+Each milestone is one commit, checked on staging before the next. Every
+edited JS file gets `node --check`, and the pages are opened in a browser on
+staging to confirm no script errors.
+
+## Open for later (not in this plan)
+
+- Whether a teacher can unlock or skip levels for a pupil.
+- Whether a passed level should "fade" and ask for a re-test after a long gap.
