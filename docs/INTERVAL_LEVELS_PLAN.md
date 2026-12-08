@@ -138,6 +138,12 @@ old Level 8 (M7 + m7) becomes 9 and 10.
    article if it mentions levels, `docs/AURAL_TRAINER.md`; retake the
    interval screenshots; deploy to staging for you to try; production when
    you say (migration runs in `deploy.sh`).
+5. **Fresh start on production** (decided 8 Dec): once all steps are built
+   and tried on staging, delete the aural results of the one pupil on
+   production who has used aural training, so she starts from Level 1.
+   Results means interval progress, practice sessions, skill scores and
+   practice days; her voice and interval settings stay. Staging's aural
+   results were all deleted on 8 Dec so testing there starts from scratch.
 
 Each milestone is one commit, checked on staging before the next. Every
 edited JS file gets `node --check`, and the pages are opened in a browser on
