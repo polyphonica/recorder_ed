@@ -231,6 +231,9 @@ shots:
     url: /aural-training/scale/
     steps:
       - wait: 1500
+      - click: '.voice-card[data-voice="child"]'
+      - wait: 800
+    crop: '#voice-setup'
 
   - id: pupil-aural-sing-the-scale
     role: pupil
@@ -238,6 +241,7 @@ shots:
     fake_microphone: true
     steps:
       - wait: 1500
+    crop: '#trainer'
 
   - id: pupil-aural-overview
     role: pupil

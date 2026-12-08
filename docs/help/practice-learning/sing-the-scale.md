@@ -31,7 +31,7 @@ These steps teach you how each note sounds next to doh. Every pair is an interva
 - Select **Listen first** to hear the whole pattern before you sing it. You can listen as often as you like.
 - Only the notes you jump to count towards your score, not the dohs you come back to. Step 4 and step 6 have 7 notes to score (6 to pass), and step 5 has 6 (5 to pass).
 - If you forget to go back to doh, keep going: the next note still counts.
-- With **Only the first five notes** chosen, steps 4 and 5 go up to soh and back, and there's no **From top doh** step, so **Jump to a note** is step 6.
+- With **Only the first five notes** chosen, steps 4 and 5 go up to soh and back, and there's no **From top doh** step, so **Jump to a note** is step 6. To turn it on or off, select **Change** next to **Your key** (see [Find your voice](article:sing-the-scale-find-your-voice#only-the-first-five-notes)).
 
 !!! note "Already reached Jump to a note?"
     If you were working on **Jump to a note** before the Doh and back steps were added, all the steps stay open to you. You can try the new ones whenever you like.
