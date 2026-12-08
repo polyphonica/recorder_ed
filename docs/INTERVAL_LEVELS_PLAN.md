@@ -17,7 +17,10 @@ way); the lesson-page line and the pupil overview show "level n of 10" and any r
 `current_level` (`test_level` replaces it).
 Step 4 (help and release) done on staging 8 Dec 2026: interval and teacher help articles, the
 trainer doc, demo level results in `seed_help_demo`, two new screenshots (level list, test) and
-three retaken. Production waits for the go-ahead, then step 5 (reset the one production pupil).
+three retaken. Level tests show only the explanation after each answer, not the memory tune.
+**Released to production 8 Dec 2026** (`b299dae`; migrations 0013 and 0014 applied, help articles
+synced). Step 5 done the same day: aural results deleted on production for every learner who had
+any, so everyone starts from the beginning; saved voice and interval settings kept.
 
 ## What changes, in one paragraph
 
