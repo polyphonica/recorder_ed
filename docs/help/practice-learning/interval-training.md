@@ -43,7 +43,7 @@ Get 5 right in a row to move up a level. An interval counts as **Mastered** once
 ![An answered interval, with the notes written on the stave](shot:pupil-aural-intervals-answer)
 
 !!! tip "Major or minor?"
-    When **Hear the scale** plays a last note that's a little lower than the scale note just before it, the interval is minor. For example, C up to E♭ is a minor 3rd: E♭ is a semitone lower than E, the 3rd in C major.
+    When the last note of **Hear the scale** sounds a semitone lower than the major scale would go, the interval is minor. For example, C up to E♭ plays C D E♭: E♭ is a semitone lower than E, the 3rd in C major, so it's a minor 3rd.
 
 ## Drill and Explore
 

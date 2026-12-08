@@ -124,7 +124,9 @@
 
     /*
      * "Hear the scale": the major scale from the lower note up to the upper note's
-     * letter, then the upper note itself if it isn't in that scale (minor intervals).
+     * letter. For minor intervals the real top note takes the place of the scale
+     * note (C D E♭, not C D E E♭), so the number of notes is the interval's number.
+     * scaleTop is the major-scale note the top note replaces (or equals).
      */
     function scaleToTop(question) {
         const [steps] = INTERVALS[question.interval];
@@ -134,7 +136,7 @@
         }
         const scaleTop = notes[notes.length - 1];
         const altered = scaleTop.midi !== question.high.midi;
-        if (altered) notes.push(question.high);
+        if (altered) notes[notes.length - 1] = question.high;
         return { notes, scaleTop, altered };
     }
 

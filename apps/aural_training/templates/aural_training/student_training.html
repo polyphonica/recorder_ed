@@ -811,16 +811,16 @@
         document.getElementById('hint-btn').disabled = true;
     }
 
-    // "Hear the scale": the major scale from the lower note up to the top note's
-    // letter (and then the top note, if it isn't in that scale). Counting the
-    // notes gives the interval's number, without naming the notes.
+    // "Hear the scale": the major scale from the lower note up to the top note
+    // (for minor intervals, the real top note in place of the scale note).
+    // Counting the notes gives the interval's number, without naming the notes.
     async function hearScale() {
         if (!currentInterval) return;
         const { notes, altered } = IntervalCore.scaleToTop(currentInterval);
         document.getElementById('scale-hint-text').innerHTML =
             'This is the major scale from the <strong>lower</strong> note up to the <strong>top</strong> note. ' +
             'Count the notes, including the first and last: 5 notes means a 5th.' +
-            (altered ? ' Listen to the end: the last note is a little <strong>lower</strong> than the scale note before it, which makes the interval <strong>minor</strong>.' : '');
+            (altered ? ' Listen to the end: the last note is a semitone <strong>lower</strong> than the major scale would go, which makes the interval <strong>minor</strong>.' : '');
         document.getElementById('scale-hint-section').classList.remove('hidden');
         const btn = document.getElementById('scale-hint-btn');
         btn.disabled = true;

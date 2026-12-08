@@ -58,12 +58,18 @@ test('questions follow the settings', () => {
     assert.strictEqual(I.makeQuestion('M3', settings, Math.random, 'harmonic').direction, 'harmonic');
 });
 
-test('hear the scale: major scale to the top note, then the minor note', () => {
+test('hear the scale: major scale, with the minor note in place of the top note', () => {
     const q = { interval: 'm3', low: I.rootPitch(0, 0, 4) };
     q.high = I.above(q.low, 'm3');
     const s = I.scaleToTop(q);
-    assert.deepStrictEqual(s.notes.map(p => p.name), ['C', 'D', 'E', 'E♭']);
+    assert.deepStrictEqual(s.notes.map(p => p.name), ['C', 'D', 'E♭']);
+    assert.strictEqual(s.scaleTop.name, 'E');
     assert.ok(s.altered);
+    const expected = { m2: ['C', 'D♭'], m6: ['C', 'D', 'E', 'F', 'G', 'A♭'], m7: ['C', 'D', 'E', 'F', 'G', 'A', 'B♭'] };
+    for (const [key, names] of Object.entries(expected)) {
+        const m = { interval: key, low: q.low, high: I.above(q.low, key) };
+        assert.deepStrictEqual(I.scaleToTop(m).notes.map(p => p.name), names, key);
+    }
     const p5 = { interval: 'P5', low: q.low, high: I.above(q.low, 'P5') };
     assert.deepStrictEqual(I.scaleToTop(p5).notes.map(p => p.name), ['C', 'D', 'E', 'F', 'G']);
 });
