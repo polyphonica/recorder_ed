@@ -53,19 +53,26 @@ Each tab has its own reset, which clears only that tab:
 - For a child profile under 12, Child is pre-selected. Otherwise the app asks.
 - **Playing speed** (Slow / Steady / Quick = 1.2 / 0.9 / 0.6 s per note) is saved with the voice settings. Cadences uses the same setting.
 
-### The four steps (each unlocks the next)
+### The steps (each unlocks the next)
 
 1. **Listen and sing along:** the scale plays up and down and the note ladder lights up.
 2. **Sing it going up:** the app plays doh, the student sings up, and each note turns green when held in tune.
 3. **Sing it going down.**
-4. **Jump to a note:** "Sing soh", 5 questions. The top doh is never asked, because singing the bottom doh would count for it.
+4. **Doh and back, going up** (`scale.doh_up`): doh re doh mi … doh ti doh'. 7 scored notes.
+5. **Doh and back, going down** (`scale.doh_down`): doh ti doh la … doh re doh. 6 scored notes.
+6. **From top doh** (`scale.top_doh`): doh' ti doh' la … doh' re doh. 7 scored notes. Not shown in five-note mode, where Jump becomes step 6.
+7. **Jump to a note:** "Sing soh", 5 questions. The top doh is never asked, because singing the bottom doh would count for it. Jump does not ask notes from the top doh (decided 8 Dec 2026).
+
+**Doh and back (added 8 Dec 2026):** the patterns come from `AuralCore.anchorPattern(kind, fiveNote)`, which returns the scale degrees and which are scored. Only the notes leapt to count, not the anchor dohs. The octave never follows a doh directly (doh up ends ti→doh', the others end re→doh), because the mic folds octaves and can't tell doh from doh'. The learner sings unaided after the prompt note; **Listen first** plays the whole pattern with the ladder lit. In five-note mode steps 4 and 5 run doh to soh (4 scored notes each).
+
+**Existing learners:** anyone with a `scale.jump` record (passed or tried) has every step unlocked, so the new steps never block them (`reachedJumpBefore()` in `scale-trainer.js`). The teacher card and overview count steps from `learner_aural_summary()['scale_total']` (7, or 6 in five-note mode).
 
 **Marking (mic):**
 - within ±50 cents, held for 0.3 s (0.5 s in Jump)
 - any octave counts
-- singing the next note in tune marks a skipped note as missed
+- singing the next note in tune marks a skipped note as missed, except when the next note is the one just sung (doh re **doh**): the singer must move off it first, or holding doh would skip the note in between
 - 10 s with no progress ends the attempt
-- a step passes at 75% (6/8 or 4/5)
+- a step passes at 75% (6/8, 6/7, 5/6, 3/4 or 4/5)
 
 **Feedback:** "Nearly – try a little higher/lower" with an arrow.
 
@@ -126,7 +133,7 @@ Exams (ABRSM, Trinity) play intervals in any key, written in treble or bass clef
 
 ## 4. Teacher view
 
-My Students → View Progress → **Aural Training** shows one card per learner the teacher teaches (each child separately; the account holder too if they have their own lessons): voice and key, the four Sing the Scale steps, Intervals level / unlocked / mastered / recent sessions, and Cadences levels 1–8. Built by `apps/aural_training/summary.py` (`learner_aural_summary`). The tab badge is "steps and levels passed": Sing the Scale steps + Intervals levels passed + Cadences levels.
+My Students → View Progress → **Aural Training** shows one card per learner the teacher teaches (each child separately; the account holder too if they have their own lessons): voice and key, the Sing the Scale steps (seven, or six in five-note mode), Intervals level / unlocked / mastered / recent sessions, and Cadences levels 1–8. Built by `apps/aural_training/summary.py` (`learner_aural_summary`). The tab badge is "steps and levels passed": Sing the Scale steps + Intervals levels passed + Cadences levels.
 
 **Added 7 Dec 2026 (teacher "at a glance"):**
 - `AuralPracticeDay` (migration `0011`, backfilled from interval sessions with answers and each skill's `last_practised_at`): one row per learner per day, marked by `SkillAttemptAPIView` and `RecordAnswerAPIView`.
@@ -140,7 +147,7 @@ My Students → View Progress → **Aural Training** shows one card per learner 
 
 | File | What's there |
 |---|---|
-| `models.py` | `VoiceSettings` (voice_type, tonic_midi, five_note_mode, playback_speed; one per student/child). `SkillProgress` (generic: skill, attempts, best/last/max score, passed). Skills: `scale.listen/up/down/jump`, `cadence.level1`–`cadence.level8`. `suggest_voice_type()`, `DEFAULT_TONIC_MIDI`, min/max tonic. |
+| `models.py` | `VoiceSettings` (voice_type, tonic_midi, five_note_mode, playback_speed; one per student/child). `SkillProgress` (generic: skill, attempts, best/last/max score, passed). Skills: `scale.listen/up/down/doh_up/doh_down/top_doh/jump`, `cadence.level1`–`cadence.level8`. `suggest_voice_type()`, `DEFAULT_TONIC_MIDI`, min/max tonic. |
 | `views.py` | `learner_context()` (child selection, voice, scale_passed), `StudentTrainingView` (Intervals), `ScaleTrainingView`, `CadenceTrainingView`. Each passes a `json_script` config to its page. |
 | `api/views.py` | `get_child_profile()` (404 unless the child belongs to the user). `VoiceSettingsAPIView` (GET/PUT `voice/`; leaving `playback_speed` out keeps the stored value). `ScaleProgressAPIView` / `CadenceProgressAPIView`. `SkillAttemptAPIView` (POST `skill/attempt/`, passes at 75%). `ResetProgressAPIView` (POST `progress/reset/` with scope `intervals` / `scale` (+`include_voice`) / `cadences`). The fixed `_calculate_level`. |
 | `migrations/` | `0006` VoiceSettings + SkillProgress, `0007` playback_speed, `0008` cadence skill choices |
@@ -195,9 +202,10 @@ PYTHONPATH=/tmp/nomig python manage.py test \
   apps.aural_training.tests.test_interval_settings \
   apps.aural_training.tests.test_overview \
   apps.aural_training.tests.test_teacher_glance \
-  --settings=nomig_settings          # 54 tests
+  apps.aural_training.tests.test_doh_and_back \
+  --settings=nomig_settings          # 61 tests
 
-node --test apps/aural_training/tests/js/aural-core.test.js     # 10 tests
+node --test apps/aural_training/tests/js/aural-core.test.js     # 15 tests
 node --test apps/aural_training/tests/js/interval-core.test.js  # 7 tests
 node --test apps/aural_training/tests/js/cadence-core.test.js   # 8 tests
 ```
@@ -231,7 +239,7 @@ Claude Code's project memory is stored per machine, so it won't come across. Thi
 
 ## 8. Still open / ideas
 
-1. **Real-voice mic testing.** Sing the Scale steps 2–4 haven't been tried with a real voice. Test on production (https) on an iPad and an Android phone, ideally with a child. Tuning values are in `aural-core.js` (`SequenceMatcher` tolerance and hold times) and `pitch-tracker.js` (clarity and level thresholds). If pitchy struggles with children's voices or noisy rooms, consider CREPE.
+1. **Real-voice mic testing.** Sing the Scale steps 2–7 haven't been tried with a real voice (the Doh and back steps lean on the matcher's repeated-note rule, so check those especially). Test on production (https) on an iPad and an Android phone, ideally with a child. Tuning values are in `aural-core.js` (`SequenceMatcher` tolerance and hold times) and `pitch-tracker.js` (clarity and level thresholds). If pitchy struggles with children's voices or noisy rooms, consider CREPE.
 2. ~~Interval notation in the student's key~~ **Done 7 Dec 2026, then superseded the same day by the Intervals rework (see §3 Intervals).** The stave writes the interval from the student's doh (`AuralCore.spellInterval`: doh spelled as in `keyName`, top note takes the interval's letter, so D–F for a minor 3rd), in bass clef when doh + 6 semitones is below middle C (`clefForTonic`), with a caption such as "D to F♯ (D major, starting on your doh)". The only double accidental possible is A♭ up a minor 2nd (B𝄫).
 3. ~~Intervals and child profiles~~ **Done 7 Dec 2026.** The Intervals page has a "Who is practising?" selector and sends `child_profile` with every API call; the interval API checks the child belongs to the user (`get_child_profile`). Migration `0009` moved existing guardian interval progress to the child when the guardian has exactly one child (one family on production).
 4. ~~Intervals "Restart Level" confirm()~~ **Removed in the rework** (it only resets the on-screen session).

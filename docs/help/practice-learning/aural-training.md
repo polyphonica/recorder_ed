@@ -3,7 +3,7 @@ title: Aural training
 summary: Train your ear in four parts, Sing the Scale, Intervals, Cadences and Aural Tests, with progress kept for each child.
 order: 7
 related: [sing-the-scale, interval-training, cadence-training, audio-not-playing-or-recording]
-last_reviewed: 2026-12-07
+last_reviewed: 2026-12-08
 ---
 
 Aural training helps you hear music more clearly, and helps you prepare for the aural tests in ABRSM and Trinity exams. Open **Private Lessons**, then **Aural Training**. Turn the sound up; headphones help. If a bar saying **The sound has stopped** appears, select **Restart sound** and carry on (see [The sound has stopped](article:audio-not-playing-or-recording#the-sound-has-stopped)).
@@ -20,7 +20,7 @@ If you've practised before, **Carry on** takes you straight back to the part you
 
 The tabs at the top of the page take you to each part, and **Overview** brings you back:
 
-- **Sing the Scale**: learn to sing the major scale in a key that suits your voice. A good place to start: intervals and cadences are easier once you know how the scale sounds. See [Find your voice](article:sing-the-scale-find-your-voice) and [Sing the Scale](article:sing-the-scale).
+- **Sing the Scale**: learn to sing the major scale in a key that suits your voice, then each note to and from doh. A good place to start: intervals and cadences are easier once you know how the scale sounds. See [Find your voice](article:sing-the-scale-find-your-voice) and [Sing the Scale](article:sing-the-scale).
 - **Intervals**: name the distance between two notes, level by level, in the treble or bass clef. See [Train your ear with intervals](article:interval-training).
 - **Cadences**: tell perfect, plagal, imperfect and interrupted cadences apart. See [Recognise cadences](article:cadence-training).
 - **Aural Tests**: practice tests your teacher has shared (see below).

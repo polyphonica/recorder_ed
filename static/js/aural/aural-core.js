@@ -39,6 +39,36 @@
         return fiveNote ? SOLFEGE.slice(0, 5) : SOLFEGE.slice();
     }
 
+    /*
+     * "Doh and back" patterns for Sing the Scale, as scale degrees (0 = doh,
+     * 7 = top doh) with which notes are scored: only the notes the learner
+     * leaps to count, not the dohs they keep coming back to.
+     *   'doh_up':   doh re doh mi ... doh ti doh'   (ti steps up to the top doh)
+     *   'doh_down': doh ti doh la ... doh re doh    (widest leap first)
+     *   'top_doh':  doh' ti doh' la ... doh' re doh (re steps down to doh)
+     * The octave never follows straight on from a doh: the mic can't tell
+     * doh from doh', since singing in another octave is allowed.
+     * In five-note mode (doh to soh) there is no top doh, so no 'top_doh'.
+     */
+    function anchorPattern(kind, fiveNote) {
+        const top = fiveNote ? 4 : 6;   // highest note leapt to from doh
+        const degrees = [];
+        if (kind === 'doh_up') {
+            for (let d = 1; d <= top; d++) degrees.push(0, d);
+            if (!fiveNote) degrees.push(7);
+        } else if (kind === 'doh_down') {
+            for (let d = top; d >= 1; d--) degrees.push(0, d);
+            degrees.push(0);
+        } else if (kind === 'top_doh' && !fiveNote) {
+            for (let d = 6; d >= 1; d--) degrees.push(7, d);
+            degrees.push(0);
+        } else {
+            return null;
+        }
+        const anchor = kind === 'top_doh' ? 7 : 0;
+        return { degrees, scored: degrees.map(d => d !== anchor) };
+    }
+
     // Name of the major key with this doh, e.g. 62 -> "D major".
     function keyName(tonicMidi) {
         return NOTE_NAMES[((tonicMidi % 12) + 12) % 12] + ' major';
@@ -70,7 +100,9 @@
      * Follows a student singing a sequence of notes, e.g. up the scale.
      * Feed it pitch frames; a note counts once it has been held in tune for holdMs
      * (in-tune time builds up, and only resets after a gap longer than graceMs).
-     * Singing the next note in tune moves on and marks a skipped note as missed.
+     * Singing the next note in tune moves on and marks a skipped note as missed,
+     * except when the next note is the one just sung (as in doh re doh mi):
+     * then the singer must move off it first, or holding doh would skip re.
      */
     class SequenceMatcher {
         constructor(targets, options = {}) {
@@ -83,6 +115,8 @@
             this._held = [0, 0];       // in-tune time for current and next note
             this._lastTune = [-Infinity, -Infinity];
             this._lastTime = null;
+            this._lastHit = null;      // the note just sung in tune
+            this._movedOff = true;     // sung something else since then
         }
 
         get done() {
@@ -108,10 +142,12 @@
             const current = this.targets[this.index];
             const offset = foldedOffset(midiFloat, current);
             const tol = this.toleranceCents / 100;
+            if (this._lastHit !== null && Math.abs(foldedOffset(midiFloat, this._lastHit)) > tol) this._movedOff = true;
 
             for (let k = 0; k < 2; k++) {
                 const t = this.targets[this.index + k];
                 if (t === undefined) continue;
+                if (k === 1 && !this._movedOff && foldedOffset(t, this._lastHit) === 0) continue;
                 if (Math.abs(foldedOffset(midiFloat, t)) <= tol) {
                     this._held[k] += dt;
                     this._lastTune[k] = timeMs;
@@ -146,6 +182,8 @@
         }
 
         _advance(n) {
+            this._lastHit = this.targets[this.index + n - 1];
+            this._movedOff = false;
             this.index += n;
             this._held = [0, 0];
             this._lastTune = [-Infinity, -Infinity];
@@ -177,7 +215,7 @@
 
     const api = {
         SOLFEGE, MAJOR_STEPS, INTERVAL_DEGREES,
-        degreeSemitones, degreeName, scaleMidis, scaleLabels, keyName,
+        degreeSemitones, degreeName, scaleMidis, scaleLabels, keyName, anchorPattern,
         midiToNoteName, frequencyToMidi, foldedOffset, nearestOctave,
         SequenceMatcher, tuningHint, tonicFromComfortableNote, median,
     };

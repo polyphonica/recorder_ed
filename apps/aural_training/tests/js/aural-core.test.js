@@ -86,3 +86,54 @@ test('comfortable note to key', () => {
     assert.strictEqual(C.median([3, 1, 2]), 2);
 });
 
+
+test('doh and back patterns score only the notes leapt to', () => {
+    const up = C.anchorPattern('doh_up', false);
+    assert.deepStrictEqual(up.degrees, [0, 1, 0, 2, 0, 3, 0, 4, 0, 5, 0, 6, 7]);
+    assert.deepStrictEqual(up.degrees.filter((_, i) => up.scored[i]), [1, 2, 3, 4, 5, 6, 7]);
+
+    const down = C.anchorPattern('doh_down', false);
+    assert.deepStrictEqual(down.degrees, [0, 6, 0, 5, 0, 4, 0, 3, 0, 2, 0, 1, 0]);
+    assert.deepStrictEqual(down.degrees.filter((_, i) => down.scored[i]), [6, 5, 4, 3, 2, 1]);
+
+    const top = C.anchorPattern('top_doh', false);
+    assert.deepStrictEqual(top.degrees, [7, 6, 7, 5, 7, 4, 7, 3, 7, 2, 7, 1, 0]);
+    assert.deepStrictEqual(top.degrees.filter((_, i) => top.scored[i]), [6, 5, 4, 3, 2, 1, 0]);
+});
+
+test('doh and back patterns in five-note mode', () => {
+    assert.deepStrictEqual(C.anchorPattern('doh_up', true).degrees, [0, 1, 0, 2, 0, 3, 0, 4]);
+    assert.deepStrictEqual(C.anchorPattern('doh_down', true).degrees, [0, 4, 0, 3, 0, 2, 0, 1, 0]);
+    assert.strictEqual(C.anchorPattern('top_doh', true), null);
+});
+
+test('doh and back: the octave never comes straight after a doh', () => {
+    // The mic folds octaves, so doh followed by doh' would pass without a leap.
+    for (const kind of ['doh_up', 'doh_down', 'top_doh']) {
+        const { degrees } = C.anchorPattern(kind, false);
+        for (let i = 1; i < degrees.length; i++) {
+            assert.ok(degrees[i] % 7 !== degrees[i - 1] % 7, kind + ' at ' + i);
+        }
+    }
+});
+
+test('doh and back sung through the matcher: skipping the return to doh still scores the notes', () => {
+    const { degrees, scored } = C.anchorPattern('doh_up', false);
+    const midis = degrees.map(d => 60 + C.degreeSemitones(d));
+    const m = new C.SequenceMatcher(midis);
+    // Sings doh re, then forgets the doh and goes straight to mi, then carries on properly.
+    sing(m, [midis[0], midis[1], midis[3]].concat(midis.slice(4)));
+    assert.ok(m.done);
+    assert.strictEqual(m.results[2], 'missed');   // the doh, not scored
+    assert.strictEqual(m.results.filter((r, i) => scored[i] && r === 'hit').length, 7);
+});
+
+test('doh and back: holding each doh a long time does not skip the next note', () => {
+    for (const kind of ['doh_up', 'doh_down', 'top_doh']) {
+        const { degrees } = C.anchorPattern(kind, false);
+        const midis = degrees.map(d => 55 + C.degreeSemitones(d));
+        const m = new C.SequenceMatcher(midis);
+        sing(m, midis, { ms: 1500 });
+        assert.ok(m.results.every(r => r === 'hit'), kind + ': ' + m.results.join(' '));
+    }
+});

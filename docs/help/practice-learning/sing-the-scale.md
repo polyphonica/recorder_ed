@@ -1,25 +1,40 @@
 ---
 title: Sing the Scale
-summary: Learn to sing the major scale in four steps, with the microphone showing when each note is in tune, or by marking yourself.
+summary: Learn to sing the major scale step by step, with the microphone showing when each note is in tune, or by marking yourself.
 order: 9
 related: [sing-the-scale-find-your-voice, interval-training, aural-training]
-last_reviewed: 2026-12-07
+last_reviewed: 2026-12-08
 ---
 
-Being able to sing up and down the major scale (doh, re, mi, fa, soh, la, ti, doh) makes the rest of aural training much easier. Sing the Scale teaches it in four steps, in your own key. If you haven't chosen a key yet, see [Find your voice](article:sing-the-scale-find-your-voice) first.
+Being able to sing up and down the major scale (doh, re, mi, fa, soh, la, ti, doh) makes the rest of aural training much easier. Sing the Scale teaches it in seven short steps, in your own key. If you haven't chosen a key yet, see [Find your voice](article:sing-the-scale-find-your-voice) first.
 
-## The four steps
+## The steps
 
 Open **Aural Training**, then **Sing the Scale**, and select a step. Each step unlocks the next.
 
 1. **Listen and sing along**: the scale plays up and down while the notes light up. Sing along.
 2. **Sing it going up**: RECORDER-ED plays doh, then you sing up the scale on your own.
 3. **Sing it going down**: the same, from the top doh back down.
-4. **Jump to a note**: you hear doh, then a note to find, such as "Sing soh". Sing up the scale in your head to find it. There are 5 questions.
+4. **Doh and back, going up**: you hear doh, then sing doh and each note in turn, coming back to doh every time: doh re, doh mi, doh fa, and so on up to the top doh.
+5. **Doh and back, going down**: the same, but starting with the highest note: doh ti, doh la, doh soh, and so on down to doh re doh.
+6. **From top doh**: you hear the top doh (written doh'), then sing down to each note and back up to it: doh' ti, doh' la, doh' soh, and so on, ending on the bottom doh.
+7. **Jump to a note**: you hear doh, then a note to find, such as "Sing soh". Sing up the scale in your head to find it. There are 5 questions.
 
-![The Sing the Scale page, with the four steps and the note ladder](shot:pupil-aural-sing-the-scale)
+![The Sing the Scale page, with the steps and the note ladder](shot:pupil-aural-sing-the-scale)
 
-Steps 2 to 4 pass when you get three-quarters right: 6 of the 8 notes, or 4 of the 5 questions. Your best score shows on each step. **Hear doh again** replays your starting note whenever you need it.
+Steps 2 to 7 pass when you get three-quarters right, for example 6 of the 8 notes, or 4 of the 5 questions. Your best score shows on each step. **Hear doh again** replays your starting note whenever you need it.
+
+## Doh and back (steps 4 to 6)
+
+These steps teach you how each note sounds next to doh. Every pair is an interval: doh to mi is a major 3rd, doh to soh a perfect 5th, and top doh down to la a minor 3rd. That makes [Intervals](article:interval-training) much easier.
+
+- Select **Listen first** to hear the whole pattern before you sing it. You can listen as often as you like.
+- Only the notes you jump to count towards your score, not the dohs you come back to. Step 4 and step 6 have 7 notes to score (6 to pass), and step 5 has 6 (5 to pass).
+- If you forget to go back to doh, keep going: the next note still counts.
+- With **Only the first five notes** chosen, steps 4 and 5 go up to soh and back, and there's no **From top doh** step, so **Jump to a note** is step 6.
+
+!!! note "Already reached Jump to a note?"
+    If you were working on **Jump to a note** before the Doh and back steps were added, all the steps stay open to you. You can try the new ones whenever you like.
 
 ## Singing with the microphone
 
@@ -36,4 +51,4 @@ If the microphone isn't available, or you choose not to allow it, you can still 
 
 ## Start again
 
-**Start again** clears your scores for all four steps, so you begin at step 1. Tick **Also choose my voice and key again** to choose a new key as well. Intervals and Cadences aren't affected. Parents: this only resets the child chosen under **Who is singing?**.
+**Start again** clears your scores for all the steps, so you begin at step 1. Tick **Also choose my voice and key again** to choose a new key as well. Intervals and Cadences aren't affected. Parents: this only resets the child chosen under **Who is singing?**.

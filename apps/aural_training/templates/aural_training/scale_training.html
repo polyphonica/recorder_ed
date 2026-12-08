@@ -166,19 +166,31 @@
                     <div class="card-body">
                         <div class="grid gap-2 mb-4" id="stage-list">
                             <button type="button" class="btn btn-outline stage-btn" data-stage="listen">
-                                <span><strong>1. Listen and sing along</strong><br><span class="text-xs font-normal opacity-70">Hear the scale go up and down</span></span>
+                                <span><strong><span class="stage-num">1.</span> Listen and sing along</strong><br><span class="text-xs font-normal opacity-70">Hear the scale go up and down</span></span>
                                 <span class="stage-status"></span>
                             </button>
                             <button type="button" class="btn btn-outline stage-btn" data-stage="up">
-                                <span><strong>2. Sing it going up</strong><br><span class="text-xs font-normal opacity-70">From doh to the top</span></span>
+                                <span><strong><span class="stage-num">2.</span> Sing it going up</strong><br><span class="text-xs font-normal opacity-70">From doh to the top</span></span>
                                 <span class="stage-status"></span>
                             </button>
                             <button type="button" class="btn btn-outline stage-btn" data-stage="down">
-                                <span><strong>3. Sing it going down</strong><br><span class="text-xs font-normal opacity-70">From the top back to doh</span></span>
+                                <span><strong><span class="stage-num">3.</span> Sing it going down</strong><br><span class="text-xs font-normal opacity-70">From the top back to doh</span></span>
+                                <span class="stage-status"></span>
+                            </button>
+                            <button type="button" class="btn btn-outline stage-btn" data-stage="doh_up">
+                                <span><strong><span class="stage-num">4.</span> Doh and back, going up</strong><br><span class="text-xs font-normal opacity-70">doh re, doh mi, doh fa ...</span></span>
+                                <span class="stage-status"></span>
+                            </button>
+                            <button type="button" class="btn btn-outline stage-btn" data-stage="doh_down">
+                                <span><strong><span class="stage-num">5.</span> Doh and back, going down</strong><br><span class="text-xs font-normal opacity-70">doh ti, doh la, doh soh ...</span></span>
+                                <span class="stage-status"></span>
+                            </button>
+                            <button type="button" class="btn btn-outline stage-btn" data-stage="top_doh">
+                                <span><strong><span class="stage-num">6.</span> From top doh</strong><br><span class="text-xs font-normal opacity-70">Top doh to ti, la, soh ...</span></span>
                                 <span class="stage-status"></span>
                             </button>
                             <button type="button" class="btn btn-outline stage-btn" data-stage="jump">
-                                <span><strong>4. Jump to a note</strong><br><span class="text-xs font-normal opacity-70">Find a note by singing up the scale</span></span>
+                                <span><strong><span class="stage-num">7.</span> Jump to a note</strong><br><span class="text-xs font-normal opacity-70">Find a note by singing up the scale</span></span>
                                 <span class="stage-status"></span>
                             </button>
                         </div>
@@ -196,6 +208,7 @@
 
                             <div class="flex flex-wrap gap-2" id="stage-buttons">
                                 <button type="button" class="btn btn-primary hidden" id="stage-start"><i class="fas fa-play mr-2"></i>Start</button>
+                                <button type="button" class="btn btn-outline hidden" id="stage-listen-first"><i class="fas fa-headphones mr-2"></i>Listen first</button>
                                 <button type="button" class="btn btn-outline hidden" id="stage-replay"><i class="fas fa-volume-high mr-2"></i>Hear doh again</button>
                                 <button type="button" class="btn btn-outline hidden" id="stage-stop"><i class="fas fa-stop mr-2"></i>I've finished</button>
                                 <button type="button" class="btn btn-outline hidden" id="stage-check"><i class="fas fa-volume-high mr-2"></i>Check my note</button>
@@ -220,7 +233,7 @@
 <dialog id="start-again-dialog" class="modal">
     <div class="modal-box">
         <h3 class="font-bold text-lg">Start Sing the Scale again?</h3>
-        <p class="py-3">Your scores for all four steps will be cleared and you'll start again at step 1. Your Intervals progress isn't affected.</p>
+        <p class="py-3">Your scores for all the steps will be cleared and you'll start again at step 1. Your Intervals progress isn't affected.</p>
         <label class="label cursor-pointer justify-start gap-3">
             <input type="checkbox" class="checkbox checkbox-primary" id="start-again-voice">
             <span class="label-text">Also choose my voice and key again</span>

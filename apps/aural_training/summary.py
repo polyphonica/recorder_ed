@@ -20,8 +20,13 @@ SCALE_STEPS = [
     ('scale.listen', 'Listen and sing along'),
     ('scale.up', 'Sing it going up'),
     ('scale.down', 'Sing it going down'),
+    ('scale.doh_up', 'Doh and back, going up'),
+    ('scale.doh_down', 'Doh and back, going down'),
+    ('scale.top_doh', 'From top doh'),
     ('scale.jump', 'Jump to a note'),
 ]
+# Five-note mode (doh to soh) has no top doh, so no "From top doh" step.
+FIVE_NOTE_SKIPS = {'scale.top_doh'}
 
 CADENCE_LEVELS = [
     (f'cadence.level{n}', n, label.split('(', 1)[1].rstrip(')'))
@@ -57,10 +62,14 @@ def learner_aural_summary(student, child_profile=None):
             **extra,
         }
 
-    scale_steps = [skill_row(skill, label=label) for skill, label in SCALE_STEPS]
+    voice = VoiceSettings.objects.filter(student=student, child_profile=child_profile).first()
+    five_note = bool(voice and voice.five_note_mode)
+    scale_steps = [
+        skill_row(skill, label=label) for skill, label in SCALE_STEPS
+        if not (five_note and skill in FIVE_NOTE_SKIPS)
+    ]
     cadence_levels = [skill_row(skill, n=n, label=label) for skill, n, label in CADENCE_LEVELS]
 
-    voice = VoiceSettings.objects.filter(student=student, child_profile=child_profile).first()
     voice_summary = None
     if voice:
         voice_summary = {
@@ -137,6 +146,7 @@ def learner_aural_summary(student, child_profile=None):
         'voice': voice_summary,
         'scale_steps': scale_steps,
         'scale_passed': scale_passed,
+        'scale_total': len(scale_steps),
         'interval_progress': intervals,
         'interval_attempts': attempts,
         'interval_accuracy': round(correct / attempts * 100) if attempts else 0,
@@ -175,7 +185,7 @@ def aural_one_line(summary):
     if when:
         days = summary['days_practised_14']
         parts.append(f"Practised {when.lower()} ({days} day{'s' if days != 1 else ''} in the last 2 weeks)")
-    parts.append(f"Sing the Scale {summary['scale_passed']}/4")
+    parts.append(f"Sing the Scale {summary['scale_passed']}/{summary['scale_total']}")
     parts.append(f"Intervals level {summary['interval_level']}")
     parts.append(f"Cadences {summary['cadences_passed']}/{len(summary['cadence_levels'])}")
     if summary['hard_intervals']:

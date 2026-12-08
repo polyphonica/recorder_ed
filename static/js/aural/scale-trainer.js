@@ -1,5 +1,5 @@
 /*
- * Sing the Scale: voice setup, the note ladder, and the four stages.
+ * Sing the Scale: voice setup, the note ladder, and the steps (stages).
  * Needs aural-core.js, audio-engine.js and pitch-tracker.js loaded first.
  */
 (function () {
@@ -11,8 +11,13 @@
     const cfg = JSON.parse(document.getElementById('scale-config').textContent);
     const $ = (id) => document.getElementById(id);
 
-    const STAGES = ['listen', 'up', 'down', 'jump'];
-    const STAGE_SKILL = { listen: 'scale.listen', up: 'scale.up', down: 'scale.down', jump: 'scale.jump' };
+    const STAGES = ['listen', 'up', 'down', 'doh_up', 'doh_down', 'top_doh', 'jump'];
+    const STAGE_SKILL = {
+        listen: 'scale.listen', up: 'scale.up', down: 'scale.down',
+        doh_up: 'scale.doh_up', doh_down: 'scale.doh_down', top_doh: 'scale.top_doh', jump: 'scale.jump',
+    };
+    // "Doh and back" steps: a pattern of leaps from doh, with a "Listen first" button.
+    const ANCHOR_STAGES = ['doh_up', 'doh_down', 'top_doh'];
     const JUMP_QUESTIONS = 5;
     const SING_TIMEOUT_MS = 10000;   // give up on a scale if nothing new is sung for this long
     const JUMP_TIMEOUT_MS = 15000;
@@ -210,23 +215,39 @@
         if (!state.run) selectStage(firstUnpassedStage(), false);
     }
 
+    // The steps for this voice: five-note mode has no top doh, so no "From top doh".
+    function activeStages() {
+        return state.voice.five_note_mode ? STAGES.filter(s => s !== 'top_doh') : STAGES;
+    }
+
     function stagePassed(stage) {
         const s = state.skills[STAGE_SKILL[stage]];
         return !!(s && s.passed);
     }
 
+    // Learners who had reached Jump to a note before the "Doh and back" steps
+    // were added keep everything open: the new steps aren't put in their way.
+    function reachedJumpBefore() {
+        const s = state.skills[STAGE_SKILL.jump];
+        return !!(s && (s.passed || s.attempts));
+    }
+
     function stageUnlocked(stage) {
-        const i = STAGES.indexOf(stage);
-        return i === 0 || stagePassed(STAGES[i - 1]);
+        const stages = activeStages();
+        const i = stages.indexOf(stage);
+        return i === 0 || stagePassed(stages[i - 1]) || reachedJumpBefore();
     }
 
     function firstUnpassedStage() {
-        return STAGES.find(s => !stagePassed(s)) || 'jump';
+        return activeStages().find(s => !stagePassed(s)) || 'jump';
     }
 
     function renderStages() {
+        const stages = activeStages();
         document.querySelectorAll('.stage-btn').forEach(btn => {
             const stage = btn.dataset.stage;
+            btn.classList.toggle('hidden', !stages.includes(stage));
+            btn.querySelector('.stage-num').textContent = (stages.indexOf(stage) + 1) + '.';
             const s = state.skills[STAGE_SKILL[stage]];
             const unlocked = stageUnlocked(stage);
             btn.disabled = !unlocked || !!state.run;
@@ -240,7 +261,19 @@
         });
     }
 
+    // A "Doh and back" pattern as words, e.g. "doh re doh mi ... doh ti doh'".
+    function patternWords(stage) {
+        const labels = Core.scaleLabels(false);
+        return Core.anchorPattern(stage, state.voice.five_note_mode).degrees.map(d => labels[d]).join(' ');
+    }
+
     const STAGE_TEXT = {
+        doh_up: () => ['Doh and back, going up', "You'll hear doh. Sing doh and the next note, then back to doh each time, going up: " +
+            patternWords('doh_up') + '. Only the notes you jump to count. Press "Listen first" to hear how it goes.'],
+        doh_down: () => ['Doh and back, going down', "You'll hear doh. Now start with the highest note and work down, back to doh each time: " +
+            patternWords('doh_down') + '. Only the notes you jump to count. Press "Listen first" to hear how it goes.'],
+        top_doh: () => ['From top doh', "You'll hear the top doh (doh'). Sing down to a note and back up to doh' each time: " +
+            patternWords('top_doh') + '. Only the notes you jump to count. Press "Listen first" to hear how it goes.'],
         listen: ['Listen and sing along', 'The piano plays the scale going up and then down. Sing along with it - each step lights up on the ladder as it plays.'],
         up: ['Sing it going up', "You'll hear doh. Then sing up the scale: doh re mi fa soh la ti doh. Hold each note until it turns green."],
         down: ['Sing it going down', "You'll hear the top doh. Then sing down the scale: doh ti la soh fa mi re doh. Hold each note until it turns green."],
@@ -251,17 +284,23 @@
         if (state.run) return;
         state.selected = stage;
         const five = state.voice.five_note_mode;
-        const [title, text] = STAGE_TEXT[stage];
+        const entry = STAGE_TEXT[stage];
+        const [title, text] = typeof entry === 'function' ? entry() : entry;
         $('stage-title').textContent = title;
-        $('stage-instructions').textContent = five
+        $('stage-instructions').textContent = five && !ANCHOR_STAGES.includes(stage)
             ? text.replace('doh re mi fa soh la ti doh', 'doh re mi fa soh').replace('doh ti la soh fa mi re doh', 'soh fa mi re doh').replace('the top doh', 'soh')
             : text;
         setTuning(null);
         $('stage-result').classList.add('hidden');
-        showButtons(['stage-start']);
+        showButtons(startButtons(stage));
         clearLadderMarks();
         renderStages();
         if (scroll) $('stage-title').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    }
+
+    // The buttons shown before a step starts (and after it ends).
+    function startButtons(stage) {
+        return ANCHOR_STAGES.includes(stage) ? ['stage-start', 'stage-listen-first'] : ['stage-start'];
     }
 
     function showButtons(ids) {
@@ -468,8 +507,42 @@
         $('stage-result').classList.add('hidden');
         if (stage === 'listen') return runListen();
         if (state.mic === 'off') await ensureMic();
-        if (stage === 'up' || stage === 'down') return runScale(stage);
-        return runJump();
+        if (stage === 'jump') return runJump();
+        return runScale(stage);
+    }
+
+    // The notes of a sung step, as rungs (scale degrees), and which of them count.
+    function stagePattern(stage) {
+        const count = scaleNotes().length;
+        if (stage === 'up' || stage === 'down') {
+            const rungs = [...Array(count).keys()];
+            if (stage === 'down') rungs.reverse();
+            return { rungs, scored: rungs.map(() => true) };
+        }
+        const p = Core.anchorPattern(stage, state.voice.five_note_mode);
+        return { rungs: p.degrees, scored: p.scored };
+    }
+
+    // "Listen first": play a Doh and back pattern while its rungs light up.
+    async function listenFirst() {
+        if (state.run) return;
+        const stage = state.selected;
+        const notes = scaleNotes();
+        const { rungs } = stagePattern(stage);
+        clearLadderMarks();
+        $('stage-result').classList.add('hidden');
+        startRun({});
+        showButtons([]);
+        setTuning({ dir: 0, text: 'Listen...' });
+        let lit = null;
+        await Audio.playSequence(rungs.map(r => notes[r]), noteGap(), (i) => {
+            if (lit !== null) markRung(lit, 'playing', false);
+            lit = rungs[i];
+            markRung(lit, 'playing', true);
+        });
+        if (lit !== null) markRung(lit, 'playing', false);
+        if (state.run) stopRun();
+        showButtons(startButtons(stage));
     }
 
     async function runListen() {
@@ -493,25 +566,32 @@
         $('stage-start').innerHTML = '<i class="fas fa-rotate-right mr-2"></i>Play again';
     }
 
-    async function runScale(direction) {
+    // Sing a run of notes: the scale up or down, or a Doh and back pattern.
+    // Only the scored notes count (in Doh and back, not the dohs between).
+    async function runScale(stage) {
         const notes = scaleNotes();
         const labels = scaleLabels();
-        const order = direction === 'up' ? notes.map((_, i) => i) : notes.map((_, i) => notes.length - 1 - i);
+        const { rungs: order, scored } = stagePattern(stage);
         const targets = order.map(i => notes[i]);
+        const max = scored.filter(Boolean).length;
         const matcher = new Core.SequenceMatcher(targets);
         const useMic = state.mic === 'on';
         let lastProgress = performance.now();
         let timer = null;
 
+        const markResults = () => {
+            matcher.results.forEach((r, k) => { if (r && scored[k]) markRung(order[k], r === 'hit' ? 'hit' : 'missed'); });
+        };
+
         const finish = async () => {
             if (!state.run) return;
             matcher.finish();
-            const score = matcher.score;
-            const max = targets.length;
-            order.forEach((rung, k) => { markRung(rung, 'target', false); if (matcher.results[k] === 'missed') markRung(rung, 'missed'); });
+            const score = matcher.results.filter((r, k) => r === 'hit' && scored[k]).length;
+            order.forEach(rung => markRung(rung, 'target', false));
+            markResults();
             stopRun();
-            await recordAttempt(direction, score, max);
-            reportScore(score, max, direction);
+            await recordAttempt(stage, score, max);
+            reportScore(score, max, stage);
         };
 
         const highlightTarget = () => {
@@ -525,7 +605,7 @@
                 const { event, offset } = matcher.update(f.midi, f.time);
                 if (event) {
                     lastProgress = f.time;
-                    matcher.results.forEach((r, k) => { if (r) markRung(order[k], r === 'hit' ? 'hit' : 'missed'); });
+                    markResults();
                     highlightTarget();
                     if (matcher.done) { finish(); return; }
                 }
@@ -551,17 +631,17 @@
             $('stage-stop').onclick = finish;
         } else {
             // No mic: sing, then compare with the piano and mark yourself.
-            setTuning({ dir: 0, text: 'Now sing the scale, then press "I\'ve finished".' });
+            setTuning({ dir: 0, text: 'Now sing ' + (ANCHOR_STAGES.includes(stage) ? 'the pattern' : 'the scale') + ', then press "I\'ve finished".' });
             showButtons(['stage-stop']);
             $('stage-stop').onclick = async () => {
                 showButtons([]);
-                setTuning({ dir: 0, text: 'Listen to the scale - did yours sound the same?' });
+                setTuning({ dir: 0, text: 'Listen - did yours sound the same?' });
                 await Audio.playSequence(targets, noteGap(), (i) => {
                     order.forEach(r => markRung(r, 'playing', false));
                     markRung(order[i], 'playing', true);
                 });
                 order.forEach(r => markRung(r, 'playing', false));
-                selfMark(direction, targets.length);
+                selfMark(stage, max);
             };
         }
     }
@@ -582,7 +662,8 @@
 
     function reportScore(score, max, stage) {
         const passed = score >= max * 0.75;
-        const next = STAGES[STAGES.indexOf(stage) + 1];
+        const stages = activeStages();
+        const next = stages[stages.indexOf(stage) + 1];
         if (passed) {
             showResult('alert-success', '<i class="fas fa-star"></i><span><strong>' + score + ' out of ' + max + ' - brilliant!</strong>' +
                 (next ? ' You can go on to the next step.' : ' Now try Intervals - you can sing up the scale to find each note.') + '</span>');
@@ -591,7 +672,7 @@
         }
         state.nextStage = passed ? next : null;
         $('stage-start').innerHTML = '<i class="fas fa-rotate-right mr-2"></i>Try again';
-        showButtons(passed && next ? ['stage-start', 'stage-next'] : ['stage-start']);
+        showButtons(startButtons(stage).concat(passed && next ? ['stage-next'] : []));
         setTuning(null);
     }
 
@@ -739,6 +820,7 @@
         selectStage(b.dataset.stage);
     }));
     $('stage-start').addEventListener('click', startStage);
+    $('stage-listen-first').addEventListener('click', listenFirst);
     $('stage-next').addEventListener('click', () => {
         if (!state.nextStage) return;
         $('stage-start').innerHTML = '<i class="fas fa-play mr-2"></i>Start';

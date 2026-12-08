@@ -3,7 +3,7 @@ title: Share aural tests and follow aural training
 summary: Upload exam-style aural tests for your pupils, and follow their progress in Sing the Scale, Intervals and Cadences from My Students, lesson pages and the Aural Training tab.
 order: 14
 related: [aural-training, sing-the-scale, register-pupils-for-exams]
-last_reviewed: 2026-12-07
+last_reviewed: 2026-12-08
 ---
 
 ## Upload aural tests
@@ -30,7 +30,7 @@ On the Aural Training tab, each pupil's section starts with **At a glance**:
 
 Below that, for each pupil you see:
 
-- **Sing the Scale**: their voice and key (for example "Higher voice, D major (doh = D)"), and each of the four steps: passed or not, best score, tries and when last practised.
+- **Sing the Scale**: their voice and key (for example "Higher voice, D major (doh = D)"), and each of the steps (seven, or six in five-note mode): passed or not, best score, tries and when last practised.
 - **Intervals**: their level out of 8, intervals unlocked and mastered, overall accuracy, recent sessions, and how they practise (clef, starting notes, and up, down or together).
 - **Cadences**: levels 1 to 8: passed or not, best round out of 10, rounds tried and when last practised.
 

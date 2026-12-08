@@ -43,7 +43,7 @@ class OverviewTests(TestCase):
         res = self.client.get(self.url + f'?child={self.child.id}')
         self.assertContains(res, 'Carry on with Cadences')
         self.assertContains(res, f'/aural-training/cadences/?child={self.child.id}')
-        self.assertContains(res, '1 of 4 steps passed')
+        self.assertContains(res, '1 of 7 steps passed')
         self.assertContains(res, '1 of 8 levels passed')
         self.assertNotContains(res, 'Start here</span>')
 

@@ -73,8 +73,8 @@
                 </div>
                 <p class="text-base-content/70">Find a key that suits your voice, then sing the major scale up and down in tune.</p>
                 <div class="mt-auto pt-2">
-                    <p class="font-semibold">{{ summary.scale_passed }} of 4 steps passed</p>
-                    <progress class="progress progress-primary w-full" value="{{ summary.scale_passed }}" max="4"></progress>
+                    <p class="font-semibold">{{ summary.scale_passed }} of {{ summary.scale_total }} steps passed</p>
+                    <progress class="progress progress-primary w-full" value="{{ summary.scale_passed }}" max="{{ summary.scale_total }}"></progress>
                     {% if summary.voice %}<p class="text-sm text-base-content/70">Your key: {{ summary.voice.doh }} major ({{ summary.voice.voice_type }})</p>{% endif %}
                 </div>
             </div>
