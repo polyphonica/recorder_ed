@@ -32,8 +32,9 @@ These steps teach you how each note sounds next to doh. Every pair is an interva
 
 - Select **Listen first** to hear the whole pattern before you sing it. You can listen as often as you like.
 - Only the notes you jump to count towards your score, not the dohs you come back to. Each doh lights up softly when you sing it, so you know it was heard. Step 6 has 7 notes to score (6 to pass), and steps 4 and 5 have 6 (5 to pass).
-- Hold each note until it lights up before you move on. How long that takes follows your playing speed: about half a second on **Steady**, a little longer on **Slow** and shorter on **Quick**.
+- How long you hold each note before it counts follows your playing speed: about half a second on **Steady**, a little longer on **Slow** and shorter on **Quick**.
 - To sing the same note twice in a row, such as doh then the top doh, take a short breath between them. Holding one long note counts only once.
+- If you forget a doh and go straight to the next note, hold that note for a second and RECORDER-ED moves on with you.
 - If you forget to go back to doh, keep going: the next note still counts.
 - With **Only the first five notes** chosen, steps 4 and 5 go up to soh and back, and there's no **From top doh** step, so **Jump to a note** is step 6. To turn it on or off, select **Change** next to **Your key** (see [Find your voice](article:sing-the-scale-find-your-voice#only-the-first-five-notes)).
 
@@ -42,7 +43,13 @@ These steps teach you how each note sounds next to doh. Every pair is an interva
 
 ## Singing with the microphone
 
-Select **Turn on mic** (or just start step 2), and choose **Allow** when your browser asks. As you sing, each note turns green once you've held it in tune. If you're a little out, RECORDER-ED says **Nearly - try a little higher** (or **lower**). Singing an octave higher or lower than the piano is fine.
+Select **Turn on mic** (or just start step 2), and choose **Allow** when your browser asks. RECORDER-ED goes at your pace. There's no beat to keep up with:
+
+1. The note to sing lights up in yellow, and the words under the steps say which one, such as **Now sing re!**
+2. Hold it in tune until it turns green and you see **Yes! re**. (In the Doh and back steps, each doh turns pale green, because the dohs aren't scored.)
+3. Let go of the note: take a breath, or move on to the next note. Only then does the next note light up.
+
+If you're a little out, RECORDER-ED says **Nearly - try a little higher** (or **lower**). Singing an octave higher or lower than the piano is fine.
 
 Your voice is checked on your device only. Nothing is recorded or saved except your score.
 

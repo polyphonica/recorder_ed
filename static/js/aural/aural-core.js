@@ -107,27 +107,34 @@
      * Follows a student singing a sequence of notes, e.g. up the scale.
      * Feed it pitch frames; a note counts once it has been held in tune for holdMs
      * (in-tune time builds up, and only resets after a gap longer than graceMs).
-     * Singing the next note in tune moves on and marks a skipped note as missed,
-     * except when the next note is the one just sung (as in doh re doh mi):
-     * then the singer must move off it first, or holding doh would skip re.
+     *
+     * After a note counts, the singer leads: nothing more is listened for until
+     * they let go of it - a short break (breakMs), a move to another pitch, or
+     * an octave jump (doh to doh'). So holding a note never counts the next
+     * one, and the page can wait to show the next note until then
+     * (awaitingRelease).
+     *
+     * Singing the note after the expected one, held for skipHoldMs, moves on
+     * and marks the skipped note as missed (for a forgotten doh in doh re doh mi).
      */
     class SequenceMatcher {
         constructor(targets, options = {}) {
             this.targets = targets;
             this.toleranceCents = options.toleranceCents || 50;
             this.holdMs = options.holdMs || 300;
+            this.skipHoldMs = options.skipHoldMs || this.holdMs;
             this.graceMs = options.graceMs || 150;
+            this.breakMs = options.breakMs || 120;
+            this.releaseCents = options.releaseCents || 75;
             this.index = 0;
             this.results = targets.map(() => null);   // null, 'hit' or 'missed'
             this._held = [0, 0];       // in-tune time for current and next note
             this._lastTune = [-Infinity, -Infinity];
             this._lastTime = null;
             this._lastHit = null;      // the note just sung in tune
-            this._movedOff = true;     // sung something else since then
             this._lastHitMidi = null;  // what was actually sung for it (not folded)
             this._silentMs = 0;
-            this._fresh = true;        // a break, another note or another octave since the last hit
-            this.breakMs = options.breakMs || 80;
+            this._released = true;     // let go of the note just sung
         }
 
         get done() {
@@ -136,6 +143,11 @@
 
         get score() {
             return this.results.filter(r => r === 'hit').length;
+        }
+
+        // True while the singer is still on the note that has just counted.
+        get awaitingRelease() {
+            return !this.done && !this._released;
         }
 
         // Call with each pitch frame (midiFloat null = silence/unclear).
@@ -147,24 +159,24 @@
             this._lastTime = timeMs;
             if (midiFloat === null || midiFloat === undefined) {
                 this._silentMs += dt;
-                if (this._silentMs >= this.breakMs) this._fresh = true;
+                if (this._silentMs >= this.breakMs) this._released = true;
                 this._decay(timeMs);
                 return { event: null, offset: null };
             }
-
-            const current = this.targets[this.index];
-            const offset = foldedOffset(midiFloat, current);
-            const tol = this.toleranceCents / 100;
             this._silentMs = 0;
-            if (this._lastHit !== null && Math.abs(foldedOffset(midiFloat, this._lastHit)) > tol) this._movedOff = true;
-            if (this._movedOff || (this._lastHitMidi !== null && Math.abs(midiFloat - this._lastHitMidi) > 6)) this._fresh = true;
 
+            if (!this._released) {
+                const movedOff = Math.abs(foldedOffset(midiFloat, this._lastHit)) * 100 > this.releaseCents;
+                const octave = Math.abs(midiFloat - this._lastHitMidi) > 6;
+                if (movedOff || octave) this._released = true;
+            }
+            const offset = foldedOffset(midiFloat, this.targets[this.index]);
+            if (!this._released) return { event: null, offset };
+
+            const tol = this.toleranceCents / 100;
             for (let k = 0; k < 2; k++) {
                 const t = this.targets[this.index + k];
                 if (t === undefined) continue;
-                // The same note again (doh doh') only counts once it is sung afresh, not by holding on.
-                if (k === 0 && !this._fresh && this._lastHit !== null && foldedOffset(t, this._lastHit) === 0) continue;
-                if (k === 1 && !this._movedOff && foldedOffset(t, this._lastHit) === 0) continue;
                 if (Math.abs(foldedOffset(midiFloat, t)) <= tol) {
                     this._held[k] += dt;
                     this._lastTune[k] = timeMs;
@@ -173,16 +185,14 @@
             this._decay(timeMs);
 
             if (this._held[0] >= this.holdMs) {
-                this._lastHitMidi = midiFloat;
                 this.results[this.index] = 'hit';
-                this._advance(1);
+                this._advance(1, midiFloat);
                 return { event: 'hit', offset };
             }
-            if (this._held[1] >= this.holdMs) {
-                this._lastHitMidi = midiFloat;
+            if (this._held[1] >= this.skipHoldMs) {
                 this.results[this.index] = 'missed';
                 this.results[this.index + 1] = 'hit';
-                this._advance(2);
+                this._advance(2, midiFloat);
                 return { event: 'skip', offset };
             }
             return { event: null, offset };
@@ -200,10 +210,11 @@
             }
         }
 
-        _advance(n) {
+        _advance(n, sungMidi) {
             this._lastHit = this.targets[this.index + n - 1];
-            this._movedOff = false;
-            this._fresh = false;
+            this._lastHitMidi = sungMidi;
+            this._released = false;
+            this._silentMs = 0;
             this.index += n;
             this._held = [0, 0];
             this._lastTune = [-Infinity, -Infinity];

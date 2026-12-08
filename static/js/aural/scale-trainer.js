@@ -25,6 +25,7 @@
     const SPEED_SECONDS = { slow: 1.2, steady: 0.9, quick: 0.6 };   // per note
     // In Doh and back, how long each note must be held in tune before the next one is asked for.
     const ANCHOR_HOLD_MS = { slow: 700, steady: 500, quick: 300 };
+    const SKIP_HOLD_MS = 1000;   // Doh and back: hold the note after a forgotten doh this long to move on
 
     const state = {
         voice: Object.assign({}, cfg.voice),
@@ -317,7 +318,7 @@
     function setTuning(hint) {
         $('tuning-arrow').innerHTML = !hint ? '' : hint.dir > 0 ? '<i class="fas fa-arrow-up text-warning"></i>'
             : hint.dir < 0 ? '<i class="fas fa-arrow-down text-warning"></i>'
-            : hint.text.startsWith('In tune') ? '<i class="fas fa-circle-check text-success"></i>' : '';
+            : hint.text.startsWith('In tune') || hint.text.startsWith('Yes!') ? '<i class="fas fa-circle-check text-success"></i>' : '';
         $('tuning-text').textContent = hint ? hint.text : '';
     }
 
@@ -643,7 +644,11 @@
         const { rungs: order, scored } = stagePattern(stage);
         const targets = order.map(i => notes[i]);
         const max = scored.filter(Boolean).length;
-        const hold = ANCHOR_STAGES.includes(stage) ? { holdMs: ANCHOR_HOLD_MS[state.voice.playback_speed] || ANCHOR_HOLD_MS.steady } : {};
+        // Doh and back: a longer hold, set by the playing speed, and skipping a
+        // forgotten doh needs the next note held for a whole second.
+        const hold = ANCHOR_STAGES.includes(stage)
+            ? { holdMs: ANCHOR_HOLD_MS[state.voice.playback_speed] || ANCHOR_HOLD_MS.steady, skipHoldMs: SKIP_HOLD_MS }
+            : {};
         const matcher = new Core.SequenceMatcher(targets, hold);
         const useMic = state.mic === 'on';
         let lastProgress = performance.now();
@@ -668,22 +673,35 @@
             reportScore(score, max, stage);
         };
 
+        // The note to sing next is lit, but only once the singer has let go of
+        // the one just sung: the page waits for them, it doesn't keep a beat.
         const highlightTarget = () => {
             order.forEach(rung => markRung(rung, 'target', false));
-            if (!matcher.done) markRung(order[matcher.index], 'target', true);
+            if (!matcher.done && !matcher.awaitingRelease) markRung(order[matcher.index], 'target', true);
         };
+        const nextName = () => labels[order[matcher.index]];
+        let wasAwaiting = false;
 
         startRun({
-            currentTarget: () => (matcher.done ? null : targets[matcher.index]),
+            // While still on the note just sung, draw the pitch against that note.
+            currentTarget: () => (matcher.done ? null : targets[matcher.awaitingRelease ? matcher.index - 1 : matcher.index]),
             onFrame: useMic ? (f) => {
                 const { event, offset } = matcher.update(f.midi, f.time);
                 if (event) {
                     lastProgress = f.time;
                     markResults();
-                    highlightTarget();
-                    if (matcher.done) { finish(); return; }
+                    if (matcher.done) { highlightTarget(); finish(); return; }
                 }
-                setTuning(Core.tuningHint(offset));
+                const awaiting = matcher.awaitingRelease;
+                if (event || awaiting !== wasAwaiting) {
+                    if (!awaiting) lastProgress = f.time;
+                    highlightTarget();
+                }
+                wasAwaiting = awaiting;
+                // No tuning hints about the next note until the last one is let go.
+                if (awaiting) setTuning({ dir: 0, text: 'Yes! ' + labels[order[matcher.index - 1]] });
+                else if (offset === null) setTuning({ dir: 0, text: 'Now sing ' + nextName() + '!' });
+                else setTuning(Core.tuningHint(offset));
             } : null,
             cleanup: () => clearInterval(timer),
         });

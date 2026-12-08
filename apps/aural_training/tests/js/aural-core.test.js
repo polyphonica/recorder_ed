@@ -139,12 +139,36 @@ test('a repeated note only counts when sung afresh, not by holding on', () => {
 
     // The same octave again counts after a short break...
     const again = new C.SequenceMatcher([60, 60]);
-    sing(again, [60, 60], { gap: 100 });
+    sing(again, [60, 60], { gap: 200 });
     assert.deepStrictEqual(again.results, ['hit', 'hit']);
     // ...but not while still holding the first one.
     const holding = new C.SequenceMatcher([60, 60]);
     sing(holding, [60], { ms: 2000, gap: 0 });
     assert.strictEqual(holding.index, 1);
+});
+
+test('after a note counts, the next is only listened for once the singer lets go', () => {
+    const m = new C.SequenceMatcher([60, 62, 64]);
+    assert.strictEqual(m.awaitingRelease, false);
+    let t = sing(m, [60], { ms: 1000, gap: 0 });
+    assert.strictEqual(m.index, 1);
+    assert.strictEqual(m.awaitingRelease, true);       // still holding doh
+    t = sing(m, [null], { ms: 160, gap: 0, start: t });
+    assert.strictEqual(m.awaitingRelease, false);      // a breath lets go
+    // Sliding straight to the next note lets go too.
+    t = sing(m, [62, 64], { gap: 0, start: t });
+    assert.deepStrictEqual(m.results, ['hit', 'hit', 'hit']);
+});
+
+test('a brief touch of the note after next does not skip ahead when skipHoldMs is longer', () => {
+    // doh re doh mi: after re, a quick dip onto mi must not jump past the doh.
+    const m = new C.SequenceMatcher([60, 62, 60, 64], { holdMs: 500, skipHoldMs: 1000 });
+    let t = sing(m, [60, 62], { ms: 700, gap: 200 });
+    assert.strictEqual(m.index, 2);
+    t = sing(m, [64], { ms: 700, gap: 200, start: t });
+    assert.strictEqual(m.index, 2);                    // still waiting for doh
+    sing(m, [64], { ms: 1100, gap: 200, start: t });
+    assert.deepStrictEqual(m.results, ['hit', 'hit', 'missed', 'hit']);   // held long enough: skips
 });
 
 test('doh and back going down: holding doh at the start does not count doh\'', () => {
