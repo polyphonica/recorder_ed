@@ -5,7 +5,10 @@ Agreed 8 December 2026.
 **Progress:** step 1 (levels and data) done 8 Dec 2026: `apps/aural_training/interval_levels.py`
 (levels, pass mark, re-test rule, `learner_level_rows`), migration 0013 (`SkillProgress.passed_at`,
 `interval.level1-10`, existing pupils' levels), `IntervalCore.buildTestRound`, progress API returns
-`levels` and `test_level`. The pupil page still uses the old 8 levels until step 2.
+`levels` and `test_level`. Step 2 (pupil page) done 8 Dec 2026: level list, Practise / Test,
+10-question test with no hints, result with Try again / Practise / Next level, "Ready? Take the test"
+after 5 right in a row, one re-test nudge at a time; Restart Level became "Restart score"
+(practice only); migration 0014 lets sessions record levels up to 10.
 
 ## What changes, in one paragraph
 

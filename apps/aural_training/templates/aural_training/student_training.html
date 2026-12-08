@@ -19,6 +19,8 @@
         gap: 12px;
     }
 
+    .level-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 8px; }
+    .level-btn { height: auto; min-height: 3.5rem; flex-direction: column; align-items: flex-start; text-align: left; padding-top: .5rem; padding-bottom: .5rem; }
     .answer-buttons {
         display: grid;
         grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
@@ -148,20 +150,24 @@
                     <p class="text-error text-sm mt-2 hidden" id="settings-error">Sorry, your settings couldn't be saved. Please try again.</p>
                 </div>
 
-                <!-- Level Info (Training mode only) -->
-                <div class="alert alert-info" id="level-info">
-                    <div class="flex-1">
-                        <h3 class="font-bold text-xl" id="level-title">Level 1: Perfect Intervals</h3>
-                        <p class="text-base mt-1" id="level-description">Start with the easiest intervals to recognize</p>
-                        <p class="text-sm mt-2 opacity-80" id="level-progress-text">Unlocked intervals: 2 of 11</p>
-                    </div>
-                    <div class="flex gap-2">
-                        <button class="btn btn-outline" id="reset-level-btn" title="Restart current level">
-                            <i class="fas fa-redo mr-2"></i>Restart Level
-                        </button>
-                        <button class="btn btn-outline btn-error" id="reset-all-btn" title="Reset all progress">
+                <!-- Levels (Training mode only): practise, then pass a 10-question test -->
+                <div id="level-info">
+                    <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+                        <h3 class="font-bold text-lg">Levels</h3>
+                        <button class="btn btn-outline btn-error btn-sm" id="reset-all-btn" title="Reset all progress">
                             <i class="fas fa-trash-alt mr-2"></i>Reset All
                         </button>
+                    </div>
+                    <div class="alert alert-warning mb-3 hidden" id="retest-nudge"></div>
+                    <div class="level-grid mb-4" id="level-list"></div>
+                    <div class="bg-info/10 border border-info/30 rounded-box p-4">
+                        <h3 class="font-bold text-xl" id="level-title">Level 1</h3>
+                        <p class="text-base mt-1" id="level-description"></p>
+                        <p class="text-sm mt-2 opacity-80" id="level-progress-text"></p>
+                        <div class="flex flex-wrap gap-2 mt-3">
+                            <button class="btn btn-primary" id="practise-btn"><i class="fas fa-music mr-2"></i>Practise</button>
+                            <button class="btn btn-secondary" id="test-btn"><i class="fas fa-clipboard-check mr-2"></i>Take the test</button>
+                        </div>
                     </div>
                 </div>
             </div>
@@ -178,8 +184,33 @@
         <!-- Training Section -->
         <div class="card card-section shadow-xl mb-6" id="training-section">
             <div class="card-body">
-                <!-- Stats -->
-                <div class="stats stats-horizontal bg-base-200 w-full mb-6">
+                <!-- Test progress (during a test only) -->
+                <div class="bg-secondary/10 rounded-box p-4 mb-6 hidden" id="test-progress">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <h3 class="font-bold text-lg" id="test-title">Level 1 test</h3>
+                        <span class="font-bold" id="test-count">Question 1 of 10</span>
+                    </div>
+                    <progress class="progress progress-primary w-full mt-2" id="test-bar" value="0" max="10"></progress>
+                    <p class="text-sm opacity-80 mt-1">No hints in the test. Answer all 10; you need 8 to pass.</p>
+                </div>
+
+                <!-- Test result -->
+                <div class="hidden mb-6" id="test-result">
+                    <div class="alert mb-3" id="test-result-text"></div>
+                    <div class="flex flex-wrap gap-2">
+                        <button class="btn btn-outline" id="test-again-btn"><i class="fas fa-rotate-right mr-2"></i>Try the test again</button>
+                        <button class="btn btn-outline" id="test-practise-btn"><i class="fas fa-music mr-2"></i>Practise</button>
+                        <button class="btn btn-primary hidden" id="test-next-level-btn">Go to the next level <i class="fas fa-arrow-right ml-2"></i></button>
+                    </div>
+                </div>
+
+                <!-- Stats (practice only) -->
+                <div class="flex justify-end mb-2" id="practice-tools">
+                    <button class="btn btn-ghost btn-sm" id="reset-level-btn" title="Clear this session's score">
+                        <i class="fas fa-redo mr-2"></i>Restart score
+                    </button>
+                </div>
+                <div class="stats stats-horizontal bg-base-200 w-full mb-6" id="practice-stats">
                     <div class="stat">
                         <div class="stat-title">Session Score</div>
                         <div class="stat-value text-primary" id="session-score">0/0</div>
@@ -195,7 +226,7 @@
                 </div>
 
                 <!-- Play Controls -->
-                <div class="flex flex-wrap justify-center gap-4 mb-6 p-6 bg-primary/10 rounded-box">
+                <div class="flex flex-wrap justify-center gap-4 mb-6 p-6 bg-primary/10 rounded-box" id="play-controls">
                     <button class="btn btn-primary btn-lg" id="play-btn">
                         <i class="fas fa-play mr-2"></i>Play Interval
                     </button>
@@ -248,7 +279,7 @@
 
                 <!-- Next Button -->
                 <button class="btn btn-primary btn-block hidden" id="next-btn">
-                    Next Interval <i class="fas fa-arrow-right ml-2"></i>
+                    <span id="next-btn-text">Next Interval</span> <i class="fas fa-arrow-right ml-2"></i>
                 </button>
             </div>
         </div>
@@ -288,7 +319,7 @@
         <div class="card card-section shadow-xl mb-6 hidden" id="drill-section">
             <div class="card-body">
                 <h3 class="card-title text-lg mb-2">Drill Mode</h3>
-                <p class="text-base-content/70 mb-4">Practice the intervals from your current level. Advance in Training mode to unlock more.</p>
+                <p class="text-base-content/70 mb-4">Practise the intervals you've unlocked. Pass level tests in Training Mode to unlock more.</p>
 
                 <div class="form-control mb-6">
                     <label class="label">
@@ -332,7 +363,7 @@
 <dialog id="reset-all-dialog" class="modal">
     <div class="modal-box">
         <h3 class="font-bold text-lg">Reset interval training?</h3>
-        <p class="py-3">Your interval scores and unlocked levels will be cleared and you'll start again at Level 1. Your Sing the Scale progress isn't affected.</p>
+        <p class="py-3">Your interval scores and level results will be cleared and you'll start again at Level 1. Your Sing the Scale and Cadences progress isn't affected.</p>
         <p class="text-error text-sm hidden" id="reset-all-error">Sorry, that didn't work. Please try again.</p>
         <div class="modal-action">
             <form method="dialog"><button class="btn btn-ghost">Cancel</button></form>
@@ -392,7 +423,8 @@
                     unlocked: p.unlocked,
                 };
             });
-            currentLevel = Math.min(Math.max(data.current_level || 0, 0), levels.length - 1);
+            levelRows = data.levels || [];
+            testLevel = data.test_level || 1;
             return data;
         } catch (error) {
             console.error('Failed to load progress:', error);
@@ -468,20 +500,20 @@
         'P8': { name: 'Octave', semitones: 12, quality: 'perfect', hint: 'Somewhere Over the Rainbow', songs: ['Over the Rainbow', 'Singing in the Rain'] }
     };
 
-    // Level progression
-    const levels = [
-        { name: 'Level 1: Perfect Intervals', intervals: ['P5', 'P8'], description: 'Start with the easiest intervals', unlockThreshold: 5 },
-        { name: 'Level 2: Add Perfect 4th', intervals: ['P5', 'P8', 'P4'], description: 'Add the Perfect 4th', unlockThreshold: 5 },
-        { name: 'Level 3: Major Third', intervals: ['P5', 'P8', 'P4', 'M3'], description: 'Add the bright Major 3rd', unlockThreshold: 5 },
-        { name: 'Level 4: Minor Third', intervals: ['P5', 'P8', 'P4', 'M3', 'm3'], description: 'Add the sad Minor 3rd', unlockThreshold: 5 },
-        { name: 'Level 5: Major 6th', intervals: ['P5', 'P8', 'P4', 'M3', 'm3', 'M6'], description: 'Add the Major 6th', unlockThreshold: 5 },
-        { name: 'Level 6: Major 2nd', intervals: ['P5', 'P8', 'P4', 'M3', 'm3', 'M6', 'M2'], description: 'Add the step-wise Major 2nd', unlockThreshold: 5 },
-        { name: 'Level 7: Minor Intervals', intervals: ['P5', 'P8', 'P4', 'M3', 'm3', 'M6', 'M2', 'm6', 'm2'], description: 'Add Minor 6th and Minor 2nd', unlockThreshold: 5 },
-        { name: 'Level 8: Sevenths', intervals: ['P5', 'P8', 'P4', 'M3', 'm3', 'M6', 'M2', 'm6', 'm2', 'M7', 'm7'], description: 'Master all intervals!', unlockThreshold: 5 }
-    ];
+    // Levels come from the server (apps/aural_training/interval_levels.py), one row per level:
+    // {n, new_intervals, intervals, passed, best_score, max_score, passed_at, retest_due, open, current}.
+    // Practise is unscored; the test is 10 questions with no hints, 8 to pass.
+    const TEST_LENGTH = 10;
+    const TEST_PASS = 8;
+    const TEST_MIN_EACH_NEW = 3;
+    const NUDGE_AFTER = 5;          // right in a row in practice before suggesting the test
+    let levelRows = [];
+    let testLevel = 1;              // the first level not passed yet
+    let selectedLevel = 1;
+    let part = 'practise';          // 'practise' or 'test'
+    let test = null;                // {level, round, index, score, retest} while a test is running
 
     // State
-    let currentLevel = 0;
     let currentInterval = null;
     let sessionCorrect = 0;
     let sessionTotal = 0;
@@ -501,8 +533,12 @@
     // Progress tracking
     let intervalProgress = {};
     Object.keys(intervals).forEach(key => {
-        intervalProgress[key] = { attempts: 0, correct: 0, unlocked: levels[0].intervals.includes(key) };
+        intervalProgress[key] = { attempts: 0, correct: 0, unlocked: key === 'P5' || key === 'P8' };
     });
+
+    const levelRow = (n) => levelRows.find(r => r.n === n);
+    const intervalNames = (keys) => keys.map(k => intervals[k].name);
+    const andList = (names) => names.length > 1 ? names.slice(0, -1).join(', ') + ' and ' + names[names.length - 1] : names[0];
 
     // Play a question's two notes: one after the other, or together ('harmonic').
     async function playIntervalSound(question, direction = question.direction) {
@@ -624,7 +660,7 @@
         else if (mode === 'drill') initDrillMode();
         else if (mode === 'training') {
             startSession('training');
-            newQuestion();
+            startPractice();
         }
     }
 
@@ -660,8 +696,8 @@
         startSession('drill');
         const select = document.getElementById('drill-interval');
         select.innerHTML = '';
-        // Only show intervals from the current level
-        levels[currentLevel].intervals.forEach(key => {
+        // Only the intervals unlocked so far (everything up to the learner's level)
+        (levelRow(testLevel) || { intervals: ['P5', 'P8'] }).intervals.forEach(key => {
             const opt = document.createElement('option');
             opt.value = key; opt.textContent = intervals[key].name;
             select.appendChild(opt);
@@ -680,37 +716,142 @@
         showNotation(document.getElementById('drill-notation-output'), IntervalCore.makeQuestion(drillInterval, SETTINGS, Math.random, 'ascending'), 'ascending');
     }
 
-    function updateLevelInfo() {
-        document.getElementById('level-title').textContent = levels[currentLevel].name;
-        document.getElementById('level-description').textContent = levels[currentLevel].description;
-        const unlockedCount = levels[currentLevel].intervals.length;
-        document.getElementById('level-progress-text').textContent = `Unlocked intervals: ${unlockedCount} of 11 | Need ${levels[currentLevel].unlockThreshold} correct in a row to advance`;
+    // The level list, the chosen level's panel and the re-test nudge.
+    function renderLevels() {
+        const list = document.getElementById('level-list');
+        list.innerHTML = '';
+        levelRows.forEach(row => {
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'btn level-btn ' + (row.n === selectedLevel ? 'btn-primary' : 'btn-outline');
+            btn.disabled = !row.open;
+            let badge = '';
+            if (!row.open) badge = '<i class="fas fa-lock ml-1"></i>';
+            else if (row.retest_due) badge = '<span class="badge badge-warning badge-sm ml-1">Re-test due</span>';
+            else if (row.passed) badge = '<span class="badge badge-success badge-sm ml-1"><i class="fas fa-check mr-1"></i>' +
+                (row.max_score ? row.best_score + '/' + row.max_score : 'Passed') + '</span>';
+            else if (row.max_score) badge = '<span class="badge badge-ghost badge-sm ml-1">Best ' + row.best_score + '/' + row.max_score + '</span>';
+            const names = intervalNames(row.new_intervals).join(', ');
+            btn.innerHTML = `<span class="font-bold">Level ${row.n}${badge}</span><span class="text-xs font-normal opacity-80">${row.n === 1 ? names : '+ ' + names}</span>`;
+            btn.addEventListener('click', () => selectLevel(row.n));
+            list.appendChild(btn);
+        });
+
+        const row = levelRow(selectedLevel);
+        if (!row) return;
+        const newNames = andList(intervalNames(row.new_intervals));
+        document.getElementById('level-title').textContent = `Level ${row.n}: ${newNames}`;
+        document.getElementById('level-description').textContent = row.n === 1
+            ? 'The perfect 5th and the octave: the easiest intervals to hear.'
+            : `Adds the ${newNames} to the intervals you know (${row.intervals.length} in all).`;
+        let status;
+        if (row.retest_due) status = "Passed, but it's been a while: take the test again to keep it fresh.";
+        else if (row.passed) status = row.max_score ? `Passed. Your best score: ${row.best_score} out of ${row.max_score}.` : 'Passed.';
+        else status = `Practise as much as you like, then take the test: ${TEST_LENGTH} questions, no hints, ${TEST_PASS} to pass.` +
+            (row.max_score ? ` Your best so far: ${row.best_score} out of ${row.max_score}.` : '');
+        document.getElementById('level-progress-text').textContent = status;
+        document.getElementById('test-btn').innerHTML = '<i class="fas fa-clipboard-check mr-2"></i>' +
+            (row.retest_due ? 'Take the re-test' : row.passed ? 'Take the test again' : 'Take the test');
+        document.getElementById('practise-btn').classList.toggle('btn-active', part === 'practise');
+
+        // One re-test at a time: the one passed longest ago.
+        const due = levelRows.filter(r => r.retest_due).sort((a, b) => new Date(a.passed_at) - new Date(b.passed_at))[0];
+        const nudge = document.getElementById('retest-nudge');
+        nudge.classList.toggle('hidden', !due || part === 'test');
+        if (due) {
+            nudge.innerHTML = `<i class="fas fa-clock"></i><span class="flex-1">It's a while since you passed <strong>Level ${due.n}</strong>. ` +
+                `Take its re-test to keep it fresh: ${TEST_LENGTH} questions, ${TEST_PASS} to pass.</span>` +
+                `<button type="button" class="btn btn-sm" id="retest-go">Take the re-test</button>`;
+            document.getElementById('retest-go').addEventListener('click', () => { selectedLevel = due.n; startTest(); });
+        }
     }
 
-    // Sync unlock status to match current level (ensures consistency)
-    function syncUnlockStatusWithLevel() {
-        // Reset all to locked first
-        Object.keys(intervals).forEach(key => {
-            intervalProgress[key].unlocked = false;
-        });
-        // Unlock all intervals up to and including current level
-        levels[currentLevel].intervals.forEach(key => {
-            intervalProgress[key].unlocked = true;
-        });
+    // Show the parts of the training card for practice or a test.
+    function showTrainingPart() {
+        const testing = part === 'test';
+        ['hint-btn', 'scale-hint-btn', 'practice-stats', 'practice-tools'].forEach(id =>
+            document.getElementById(id).classList.toggle('hidden', testing));
+        document.getElementById('test-progress').classList.toggle('hidden', !testing);
+        document.getElementById('test-result').classList.add('hidden');
+        document.getElementById('play-controls').classList.remove('hidden');
+        document.getElementById('answer-buttons').classList.remove('hidden');
     }
 
-    async function resetToLevel(level) {
-        currentLevel = level;
+    // Choosing a level (or Practise) leaves any test unfinished: it isn't saved.
+    function selectLevel(n) {
+        selectedLevel = n;
+        startPractice();
+    }
+
+    function startPractice() {
+        part = 'practise';
+        test = null;
+        consecutiveCorrect = 0;
+        showTrainingPart();
+        renderLevels();
+        newQuestion();
+    }
+
+    function startTest() {
+        const row = levelRow(selectedLevel);
+        if (!row || !row.open) return;
+        part = 'test';
+        test = {
+            level: row.n,
+            round: IntervalCore.buildTestRound(row.new_intervals, row.intervals, Math.random, TEST_LENGTH, TEST_MIN_EACH_NEW),
+            index: 0,
+            score: 0,
+            retest: row.passed,
+        };
+        document.getElementById('test-title').textContent = `Level ${row.n} ${row.passed ? 're-test' : 'test'}`;
+        showTrainingPart();
+        renderLevels();
+        newQuestion();
+        document.getElementById('training-section').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+
+    // After the 10th answer: save the score, unlock the next level on a pass.
+    async function finishTest() {
+        const { level, score, retest } = test;
+        const passed = score >= TEST_PASS;
+        ['play-controls', 'answer-buttons', 'feedback', 'notation-section', 'hint-section', 'next-btn', 'test-progress']
+            .forEach(id => document.getElementById(id).classList.add('hidden'));
+        let saved = false;
+        try {
+            const result = await apiRequest('skill/attempt/', 'POST', { skill: `interval.level${level}`, score, max_score: TEST_LENGTH });
+            saved = !!(result && result.skill);
+        } catch (error) {
+            console.error('Failed to save the test score:', error);
+        }
+        const next = levelRow(level + 1);
+        if (passed && saved && next) await unlockIntervals(next.new_intervals);
+        await loadProgressFromAPI();
+        updateProgressDisplay();
+
+        let text;
+        if (passed && retest) text = `<strong>${score} out of ${TEST_LENGTH}: re-test passed!</strong> Level ${level} is fresh again.`;
+        else if (passed) text = `<strong>${score} out of ${TEST_LENGTH}: passed!</strong> ` + (next
+            ? `Level ${next.n} is unlocked: it adds the ${andList(intervalNames(next.new_intervals))}.`
+            : 'You have passed every level. Well done!');
+        else text = `<strong>${score} out of ${TEST_LENGTH}.</strong> You need ${TEST_PASS} to pass. Practise a bit more, then try again.`;
+        if (!saved) text += ' <br>Sorry, your score couldn\'t be saved. Please check your connection and take the test again.';
+        const resultEl = document.getElementById('test-result-text');
+        resultEl.className = 'alert mb-3 ' + (passed && saved ? 'alert-success' : 'alert-info');
+        resultEl.innerHTML = `<i class="fas ${passed ? 'fa-star' : 'fa-music'}"></i><span>${text}</span>`;
+        const nextRow = levelRow(level + 1);
+        document.getElementById('test-next-level-btn').classList.toggle('hidden', !(passed && nextRow && nextRow.open));
+        document.getElementById('test-result').classList.remove('hidden');
+        test = null;
+        renderLevels();
+    }
+
+    // Restart score: clears this session's practice score (the level is kept).
+    function restartScore() {
         consecutiveCorrect = 0;
         sessionCorrect = 0;
         sessionTotal = 0;
         currentStreak = 0;
-        syncUnlockStatusWithLevel();
-        updateLevelInfo();
-        updateProgressDisplay();
         updateStats();
-        renderAnswerButtons();
-        newQuestion();
     }
 
     function resetAllProgress() {
@@ -736,20 +877,11 @@
         }
         btn.disabled = false;
         document.getElementById('reset-all-dialog').close();
-        currentLevel = 0;
-        consecutiveCorrect = 0;
-        sessionCorrect = 0;
-        sessionTotal = 0;
-        currentStreak = 0;
-        // Reset all interval progress
-        Object.keys(intervals).forEach(key => {
-            intervalProgress[key] = { attempts: 0, correct: 0, unlocked: levels[0].intervals.includes(key) };
-        });
-        updateLevelInfo();
+        await loadProgressFromAPI();
+        selectedLevel = testLevel;
+        restartScore();
         updateProgressDisplay();
-        updateStats();
-        renderAnswerButtons();
-        newQuestion();
+        startPractice();
     }
 
     function updateProgressDisplay() {
@@ -777,7 +909,7 @@
     function renderAnswerButtons() {
         const container = document.getElementById('answer-buttons');
         container.innerHTML = '';
-        levels[currentLevel].intervals.forEach(key => {
+        (levelRow(selectedLevel) || { intervals: ['P5', 'P8'] }).intervals.forEach(key => {
             const btn = document.createElement('button');
             btn.className = 'btn btn-outline';
             btn.dataset.interval = key;
@@ -787,10 +919,11 @@
         });
     }
 
-    // A new question: a random interval from the level, on a random starting note,
-    // in the learner's clef and directions.
+    // A new question: in a test, the next interval of the round; in practice, a
+    // random interval from the level. Random starting note, in the learner's clef and directions.
     function generateInterval() {
-        const avail = levels[currentLevel].intervals;
+        if (part === 'test' && test) return IntervalCore.makeQuestion(test.round[test.index], SETTINGS);
+        const avail = (levelRow(selectedLevel) || { intervals: ['P5', 'P8'] }).intervals;
         const key = avail[Math.floor(Math.random() * avail.length)];
         return IntervalCore.makeQuestion(key, SETTINGS);
     }
@@ -803,7 +936,7 @@
     }
 
     function showHint() {
-        if (hasAnswered || !currentInterval) return;
+        if (hasAnswered || !currentInterval || part === 'test') return;
         hintUsed = true;
         const info = intervals[currentInterval.interval];
         document.getElementById('pre-hint-text').innerHTML = `<strong>Song reference:</strong> ${info.hint}<br><strong>${info.semitones} semitones</strong>`;
@@ -815,7 +948,7 @@
     // (for minor intervals, the real top note in place of the scale note).
     // Counting the notes gives the interval's number, without naming the notes.
     async function hearScale() {
-        if (!currentInterval) return;
+        if (!currentInterval || part === 'test') return;
         const { notes, altered } = IntervalCore.scaleToTop(currentInterval);
         document.getElementById('scale-hint-text').innerHTML =
             'This is the major scale from the <strong>lower</strong> note up to the <strong>top</strong> note. ' +
@@ -853,17 +986,13 @@
             html += `</div>`;
             feedbackEl.innerHTML = html;
 
-            if (consecutiveCorrect >= levels[currentLevel].unlockThreshold && currentLevel < levels.length - 1) {
-                currentLevel++; consecutiveCorrect = 0;
-                const newIntervals = levels[currentLevel].intervals;
-                newIntervals.forEach(int => intervalProgress[int].unlocked = true);
-                await unlockIntervals(newIntervals);
-
-                const unlockAlert = document.createElement('div');
-                unlockAlert.className = 'alert alert-warning mt-2';
-                unlockAlert.innerHTML = `<i class="fas fa-trophy"></i><span><strong>Level Up!</strong> ${levels[currentLevel].name} unlocked!</span>`;
-                feedbackEl.appendChild(unlockAlert);
-                updateLevelInfo(); renderAnswerButtons();
+            if (part === 'test') test.score++;
+            else if (consecutiveCorrect === NUDGE_AFTER) {
+                const nudge = document.createElement('div');
+                nudge.className = 'alert alert-success mt-2';
+                nudge.innerHTML = `<i class="fas fa-clipboard-check"></i><span class="flex-1">${NUDGE_AFTER} right in a row. Ready for the test?</span>` +
+                    '<button type="button" class="btn btn-sm btn-secondary" data-start-test>Take the test</button>';
+                feedbackEl.appendChild(nudge);
             }
         } else {
             currentStreak = 0; consecutiveCorrect = 0;
@@ -884,8 +1013,13 @@
             else if (btn.dataset.interval === selectedInterval && !isCorrect) btn.classList.add('btn-error');
         });
 
-        await recordAnswer(currentInterval.interval, isCorrect, currentStreak, currentLevel);
+        await recordAnswer(currentInterval.interval, isCorrect, currentStreak, selectedLevel - 1);
         updateStats(); updateProgressDisplay();
+        if (part === 'test' && test) {
+            test.index++;
+            document.getElementById('test-bar').value = test.index;
+            document.getElementById('next-btn-text').textContent = test.index >= TEST_LENGTH ? 'See your score' : 'Next question';
+        }
         document.getElementById('next-btn').classList.remove('hidden');
     }
 
@@ -898,6 +1032,11 @@
 
     function newQuestion() {
         currentInterval = generateInterval();
+        if (part === 'test' && test) {
+            document.getElementById('test-count').textContent = `Question ${test.index + 1} of ${TEST_LENGTH}`;
+            document.getElementById('test-bar').value = test.index;
+        }
+        document.getElementById('next-btn-text').textContent = part === 'test' ? 'Next question' : 'Next Interval';
         hasAnswered = false; hintUsed = false;
         document.getElementById('feedback').classList.add('hidden');
         document.getElementById('notation-section').classList.add('hidden');
@@ -921,7 +1060,18 @@
         const el = document.getElementById(id);
         el.addEventListener('change', () => saveSettings(el));
     });
-    document.getElementById('next-btn').addEventListener('click', newQuestion);
+    document.getElementById('next-btn').addEventListener('click', () => {
+        if (part === 'test' && test && test.index >= TEST_LENGTH) finishTest();
+        else newQuestion();
+    });
+    document.getElementById('practise-btn').addEventListener('click', startPractice);
+    document.getElementById('test-btn').addEventListener('click', startTest);
+    document.getElementById('test-again-btn').addEventListener('click', startTest);
+    document.getElementById('test-practise-btn').addEventListener('click', startPractice);
+    document.getElementById('test-next-level-btn').addEventListener('click', () => selectLevel(selectedLevel + 1));
+    document.getElementById('feedback').addEventListener('click', (e) => {
+        if (e.target.closest('[data-start-test]')) startTest();
+    });
 
     // Drill: new notes on every press, in the learner's clef and starting notes.
     [['drill-play-asc', 'ascending'], ['drill-play-desc', 'descending'], ['drill-play-harmonic', 'harmonic']].forEach(([id, direction]) => {
@@ -953,8 +1103,8 @@
         btn.addEventListener('click', () => switchMode(btn.dataset.mode));
     });
 
-    // Restart Level only clears this session's score (the level is kept), so no confirmation.
-    document.getElementById('reset-level-btn').addEventListener('click', () => resetToLevel(currentLevel));
+    // Restart score only clears this session's score (the level is kept), so no confirmation.
+    document.getElementById('reset-level-btn').addEventListener('click', restartScore);
 
     document.getElementById('reset-all-btn').addEventListener('click', resetAllProgress);
     document.getElementById('reset-all-confirm').addEventListener('click', confirmResetAll);
@@ -971,13 +1121,10 @@
     async function init() {
         applySettingsToForm();
         await loadProgressFromAPI();
-        // Ensure unlock status is consistent with current level
-        syncUnlockStatusWithLevel();
-        updateLevelInfo();
+        selectedLevel = testLevel;
         updateProgressDisplay();
-        renderAnswerButtons();
         await startSession('training');
-        newQuestion();
+        startPractice();
         document.getElementById('loading-overlay').classList.add('hidden');
     }
 

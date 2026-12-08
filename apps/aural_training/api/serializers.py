@@ -43,7 +43,7 @@ class RecordAnswerSerializer(serializers.Serializer):
     interval = serializers.ChoiceField(choices=StudentIntervalProgress.INTERVAL_CHOICES)
     correct = serializers.BooleanField()
     current_streak = serializers.IntegerField(min_value=0, required=False, default=0)
-    current_level = serializers.IntegerField(min_value=0, max_value=7, required=False, default=0)
+    current_level = serializers.IntegerField(min_value=0, max_value=9, required=False, default=0)
 
 
 class UnlockIntervalsSerializer(serializers.Serializer):

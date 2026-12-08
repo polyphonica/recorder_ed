@@ -122,7 +122,7 @@ class AuralTrainingSession(models.Model):
     highest_streak = models.PositiveIntegerField(default=0)
     current_level = models.PositiveIntegerField(
         default=0,
-        validators=[MinValueValidator(0), MaxValueValidator(7)]
+        validators=[MinValueValidator(0), MaxValueValidator(9)]
     )
 
     @property
