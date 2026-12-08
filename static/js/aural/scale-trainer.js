@@ -258,7 +258,7 @@
             btn.classList.toggle('btn-outline', state.selected !== stage);
             const status = btn.querySelector('.stage-status');
             if (!unlocked) status.innerHTML = '<i class="fas fa-lock" title="Pass the step before to unlock"></i>';
-            else if (s && s.passed) status.innerHTML = '<span class="badge badge-success gap-1"><i class="fas fa-check"></i>' + (stage === 'listen' ? 'Done' : s.best + '/' + s.max) + '</span>';
+            else if (s && s.passed) status.innerHTML = '<span class="badge badge-success gap-1"><i class="fas fa-check"></i>' + (stage === 'listen' ? 'Done' : 'Best ' + s.best + '/' + s.max) + '</span>';
             else if (s && s.attempts) status.innerHTML = '<span class="badge badge-ghost">Best ' + s.best + '/' + s.max + '</span>';
             else status.innerHTML = '';
         });
@@ -545,6 +545,23 @@
         state.ignoreUntil = performance.now() + PROMPT_IGNORE_MS;
     }
 
+    // "Hear doh again", "Hear top doh again", "Hear doh and top doh again" ...:
+    // the replay button and the try-again message name the step's starting notes.
+    function replayLabel(stage) {
+        const notes = scaleNotes();
+        const labels = scaleLabels();
+        const first = stage === 'jump' ? [notes[0]] : promptNotes(stage, stagePattern(stage).rungs.map(i => notes[i]));
+        const names = first.map(m => {
+            const i = notes.indexOf(m);
+            return i === 7 ? 'top doh' : labels[i];
+        });
+        return 'Hear ' + names.join(' and ') + ' again';
+    }
+
+    function setReplayLabel(stage) {
+        $('stage-replay').innerHTML = '<i class="fas fa-volume-high mr-2"></i>' + replayLabel(stage);
+    }
+
     // What a sung step plays first: doh (top doh going down the scale), or
     // doh then doh' for Doh and back going down, where ti is found from doh'.
     function promptNotes(stage, targets) {
@@ -714,6 +731,7 @@
         });
 
         const start = promptNotes(stage, targets);
+        setReplayLabel(stage);
         showButtons(useMic ? ['stage-replay', 'stage-stop'] : []);
         setTuning({ dir: 0, text: 'Listen...' });
         highlightTarget();
@@ -766,12 +784,19 @@
         if (passed) {
             showResult('alert-success', '<i class="fas fa-star"></i><span><strong>' + score + ' out of ' + max + ' - brilliant!</strong>' +
                 (next ? ' You can go on to the next step.' : ' Now try Intervals - you can sing up the scale to find each note.') + '</span>');
+        } else if (stagePassed(stage)) {
+            // A lower score later doesn't undo a pass: say so, with the best score.
+            const s = state.skills[STAGE_SKILL[stage]];
+            showResult('alert-info', '<i class="fas fa-music"></i><span><strong>' + score + ' out of ' + max + ' this time.</strong> Your best is ' +
+                s.best + ' out of ' + s.max + ', so this step is still passed. Have another go if you like.</span>');
         } else {
-            showResult('alert-info', '<i class="fas fa-music"></i><span><strong>' + score + ' out of ' + max + '.</strong> Good try! Press "Hear doh again" whenever you lose the note. Have another go.</span>');
+            showResult('alert-info', '<i class="fas fa-music"></i><span><strong>' + score + ' out of ' + max + '.</strong> Good try! Press "' +
+                replayLabel(stage) + '" whenever you lose the note. Have another go.</span>');
         }
-        state.nextStage = passed ? next : null;
+        const open = passed || stagePassed(stage);
+        state.nextStage = open ? next : null;
         $('stage-start').innerHTML = '<i class="fas fa-rotate-right mr-2"></i>Try again';
-        showButtons(startButtons(stage).concat(passed && next ? ['stage-next'] : []));
+        showButtons(startButtons(stage).concat(open && next ? ['stage-next'] : []));
         setTuning(null);
     }
 
@@ -838,6 +863,7 @@
                 if (f.time - started > JUMP_TIMEOUT_MS) finish(false);
             };
             const timer = setInterval(() => { if (performance.now() - started > JUMP_TIMEOUT_MS + 1000) finish(false); }, 500);
+            setReplayLabel('jump');
             showButtons(['stage-replay', 'stage-stop']);
             $('stage-replay').onclick = () => { ensureMic(); playPrompt(tonic); };
             $('stage-stop').onclick = () => finish(false);
