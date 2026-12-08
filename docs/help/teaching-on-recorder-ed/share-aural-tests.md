@@ -19,19 +19,19 @@ last_reviewed: 2026-12-08
 Pupils work through **Sing the Scale**, **Intervals** and **Cadences** on their own (see [Aural training](article:aural-training)). You can follow their progress in three places:
 
 - **My Students**: the **Aural** column shows when each pupil last practised, for example "Yesterday" or "Not started". Select it to open their aural progress.
-- **Lesson pages**: when you open or edit a lesson, a line under the lesson details sums up that pupil's aural training, for example "Practised 3 days ago (4 days in the last 2 weeks) · Intervals level 4 · finds Minor 6th hard". Only you see it, not the pupil. **See aural progress** opens the full record.
+- **Lesson pages**: when you open or edit a lesson, a line under the lesson details sums up that pupil's aural training, for example "Practised 3 days ago (4 days in the last 2 weeks) · Intervals level 4 of 10 · finds Minor 6th hard". If a passed interval level is due a re-test, the line says so. Only you see it, not the pupil. **See aural progress** opens the full record.
 - **The Aural Training tab**: open **My Students**, select **View Progress**, then **Aural Training**. Its badge counts the steps and levels they've passed.
 
 On the Aural Training tab, each pupil's section starts with **At a glance**:
 
 - how many days they practised in the last 2 weeks, and when they last practised;
 - intervals they find hard: below 75% right after 5 or more tries, worst first;
-- where they're stuck: a Sing the Scale step or Cadences level tried at least twice without passing, with their best score.
+- where they're stuck: a Sing the Scale step, Intervals level or Cadences level tried at least twice without passing, with their best score.
 
 Below that, for each pupil you see:
 
 - **Sing the Scale**: their voice and key (for example "Higher voice, D major (doh = D)"), and each of the steps (seven, or six in five-note mode): passed or not, best score, tries and when last practised.
-- **Intervals**: their level out of 8, intervals unlocked and mastered, overall accuracy, recent sessions, and how they practise (clef, starting notes, and up, down or together).
+- **Intervals**: their level out of 10, intervals unlocked and mastered, overall accuracy, and how they practise (clef, starting notes, and up, down or together). A table shows each level: passed or not, best test out of 10, tests taken and when last passed. **Re-test due** means they passed it more than a month ago and haven't taken it again; **Before tests** means they passed it before levels had tests. Below that, each interval's accuracy and their recent sessions.
 - **Cadences**: levels 1 to 8: passed or not, best round out of 10, rounds tried and when last practised.
 
 ![A pupil's aural training progress, as their teacher sees it](shot:teacher-aural-progress)

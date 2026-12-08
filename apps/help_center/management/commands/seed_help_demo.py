@@ -278,6 +278,12 @@ class Command(BaseCommand):
         for interval, attempts, correct in (('P5', 14, 13), ('P8', 12, 12), ('P4', 9, 7), ('M3', 6, 3)):
             StudentIntervalProgress.objects.create(student=pupil, interval=interval, attempts=attempts,
                                                    correct=correct, unlocked=True)
+        # Interval levels: 1 and 2 passed by test, working on level 3 (Major 3rd).
+        for n, best, tries, passed, days in ((1, 9, 1, True, 6), (2, 8, 2, True, 3), (3, 6, 1, False, 1)):
+            SkillProgress.objects.create(student=pupil, skill=f'interval.level{n}', best_score=best, last_score=best,
+                                         max_score=10, passed=passed, attempts=tries,
+                                         passed_at=now - timedelta(days=days) if passed else None,
+                                         last_practised_at=now - timedelta(days=days))
         for days, asked, right in ((3, 20, 17), (1, 18, 17)):
             session = AuralTrainingSession.objects.create(student=pupil, mode='training', questions_attempted=asked,
                                                           questions_correct=right, highest_streak=8, current_level=2)

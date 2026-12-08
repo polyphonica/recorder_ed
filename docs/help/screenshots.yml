@@ -260,6 +260,26 @@ shots:
       - click: '#answer-buttons button >> nth=0'
       - wait: 800
 
+  - id: pupil-aural-intervals-levels
+    role: pupil
+    url: /aural-training/intervals/
+    crop: '#level-info'
+    steps:
+      - wait: 2000
+
+  - id: pupil-aural-intervals-test
+    role: pupil
+    url: /aural-training/intervals/
+    crop: '#training-section'
+    steps:
+      - wait: 2000
+      - click: '#test-btn'
+      - wait: 800
+      - click: '#play-btn'
+      - wait: 2800
+      - click: '#answer-buttons button >> nth=0'
+      - wait: 800
+
   - id: pupil-aural-cadences-answer
     role: pupil
     url: /aural-training/cadences/

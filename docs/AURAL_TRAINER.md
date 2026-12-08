@@ -91,6 +91,18 @@ Exams (ABRSM, Trinity) play intervals in any key, written in treble or bass clef
 - Removed: `VOICE_TONIC`, the "Your key" chip, the Sing the Scale banner, solfège feedback, `AuralCore.spellInterval`/`clefForTonic`/`INTERVAL_DEGREES` use.
 - Later (agreed, not built): a "Read it" mode (see the stave, name the interval).
 
+### Interval levels (scored, 8 Dec 2026)
+
+Plan and decisions: `docs/INTERVAL_LEVELS_PLAN.md`. Replaced "5 right in a row moves you up" (8 levels).
+
+- **10 levels** (`apps/aural_training/interval_levels.py`, `NEW_INTERVALS`): P5+P8, P4, M3, m3, M6, M2, m6, m2, M7, m7. Old levels 7 and 8 were split.
+- Each level: **Practise** (hints, never levels up; "Ready for the test?" after 5 right in a row) and a **test** of 10 questions, at least 3 of each new interval (`IntervalCore.buildTestRound`), no Show Hint / Hear the scale, 8/10 to pass. A test left halfway isn't saved.
+- Results are `SkillProgress` rows `interval.level1`–`interval.level10` via the skill-attempt API (`passed_at` set on each pass). Passing unlocks the next level's new interval in `StudentIntervalProgress`, so Drill and the per-interval table keep working. Teachers never unlock levels.
+- **Current level** = first level not passed. A level also counts as passed if the next level's new interval is already unlocked (pupils from the old system); `learner_level_rows` records those with `passed_at = now`. Migration `0013` did the same for existing pupils; `0014` lets sessions store levels up to 10.
+- **Re-tests:** a passed level is "Re-test due" 30 days (`RETEST_AFTER_DAYS`) after `passed_at`. A prompt, not a lock: one nudge at a time on the page (the level passed longest ago); passing restarts the clock.
+- Progress API (`progress/`) returns `levels` (one row per level) and `test_level` (1–10); the old `current_level`, `LEVEL_INTERVALS` and `_calculate_level` are gone.
+- Reset All also deletes the `interval.*` skill rows.
+
 ## 3. Cadences
 
 **Decisions agreed with the user:**
@@ -133,11 +145,11 @@ Exams (ABRSM, Trinity) play intervals in any key, written in treble or bass clef
 
 ## 4. Teacher view
 
-My Students → View Progress → **Aural Training** shows one card per learner the teacher teaches (each child separately; the account holder too if they have their own lessons): voice and key, the Sing the Scale steps (seven, or six in five-note mode), Intervals level / unlocked / mastered / recent sessions, and Cadences levels 1–8. Built by `apps/aural_training/summary.py` (`learner_aural_summary`). The tab badge is "steps and levels passed": Sing the Scale steps + Intervals levels passed + Cadences levels.
+My Students → View Progress → **Aural Training** shows one card per learner the teacher teaches (each child separately; the account holder too if they have their own lessons): voice and key, the Sing the Scale steps (seven, or six in five-note mode), Intervals levels 1–10 (result, best test, tests, last passed, re-test due) / unlocked / mastered / recent sessions, and Cadences levels 1–8. Built by `apps/aural_training/summary.py` (`learner_aural_summary`). The tab badge is "steps and levels passed": Sing the Scale steps + Intervals levels passed + Cadences levels.
 
 **Added 7 Dec 2026 (teacher "at a glance"):**
 - `AuralPracticeDay` (migration `0011`, backfilled from interval sessions with answers and each skill's `last_practised_at`): one row per learner per day, marked by `SkillAttemptAPIView` and `RecordAnswerAPIView`.
-- `learner_aural_summary` adds `days_practised_14`, `hard_intervals` (≥5 tries and <75% right, worst 3) and `stuck` (first unpassed Sing the Scale step / Cadences level tried ≥2 times). The progress tab shows them in an **At a glance** box at the top of each learner's card.
+- `learner_aural_summary` adds `days_practised_14`, `hard_intervals` (≥5 tries and <75% right, worst 3) and `stuck` (first unpassed Sing the Scale step / Intervals level / Cadences level tried ≥2 times). It also gives `interval_levels`, `intervals_passed` and `interval_retests_due`. The progress tab shows them in an **At a glance** box at the top of each learner's card.
 - `aural_one_line(summary)`: one line on the lesson detail and edit pages, teacher only (`lessons/_aural_line.html`, `lesson_aural_context` in `lessons/views.py`).
 - `learner_last_practised()`: words ("Today", "Yesterday", "5 days ago") for the **Aural** column on My Students, per child.
 
@@ -147,9 +159,9 @@ My Students → View Progress → **Aural Training** shows one card per learner 
 
 | File | What's there |
 |---|---|
-| `models.py` | `VoiceSettings` (voice_type, tonic_midi, five_note_mode, playback_speed; one per student/child). `SkillProgress` (generic: skill, attempts, best/last/max score, passed). Skills: `scale.listen/up/down/doh_up/doh_down/top_doh/jump`, `cadence.level1`–`cadence.level8`. `suggest_voice_type()`, `DEFAULT_TONIC_MIDI`, min/max tonic. |
+| `models.py` | `VoiceSettings` (voice_type, tonic_midi, five_note_mode, playback_speed; one per student/child). `SkillProgress` (generic: skill, attempts, best/last/max score, passed). `passed_at` (last pass). Skills: `scale.listen/up/down/doh_up/doh_down/top_doh/jump`, `cadence.level1`–`cadence.level8`, `interval.level1`–`interval.level10`. `suggest_voice_type()`, `DEFAULT_TONIC_MIDI`, min/max tonic. |
 | `views.py` | `learner_context()` (child selection, voice, scale_passed), `StudentTrainingView` (Intervals), `ScaleTrainingView`, `CadenceTrainingView`. Each passes a `json_script` config to its page. |
-| `api/views.py` | `get_child_profile()` (404 unless the child belongs to the user). `VoiceSettingsAPIView` (GET/PUT `voice/`; leaving `playback_speed` out keeps the stored value). `ScaleProgressAPIView` / `CadenceProgressAPIView`. `SkillAttemptAPIView` (POST `skill/attempt/`, passes at 75%). `ResetProgressAPIView` (POST `progress/reset/` with scope `intervals` / `scale` (+`include_voice`) / `cadences`). The fixed `_calculate_level`. |
+| `api/views.py` | `get_child_profile()` (404 unless the child belongs to the user). `VoiceSettingsAPIView` (GET/PUT `voice/`; leaving `playback_speed` out keeps the stored value). `ScaleProgressAPIView` / `CadenceProgressAPIView`. `SkillAttemptAPIView` (POST `skill/attempt/`, passes at 75%). `ResetProgressAPIView` (POST `progress/reset/` with scope `intervals` / `scale` (+`include_voice`) / `cadences`). `LoadProgressAPIView` returns the interval level rows. |
 | `migrations/` | `0006` VoiceSettings + SkillProgress, `0007` playback_speed, `0008` cadence skill choices |
 | `templates/aural_training/` | `_tabs.html`, `scale_training.html`, `cadence_training.html`, and `student_training.html` (Intervals, still mostly inline JS) |
 
@@ -203,10 +215,11 @@ PYTHONPATH=/tmp/nomig python manage.py test \
   apps.aural_training.tests.test_overview \
   apps.aural_training.tests.test_teacher_glance \
   apps.aural_training.tests.test_doh_and_back \
-  --settings=nomig_settings          # 61 tests
+  apps.aural_training.tests.test_interval_scored_levels \
+  --settings=nomig_settings          # 78 tests
 
 node --test apps/aural_training/tests/js/aural-core.test.js     # 15 tests
-node --test apps/aural_training/tests/js/interval-core.test.js  # 7 tests
+node --test apps/aural_training/tests/js/interval-core.test.js  # 9 tests
 node --test apps/aural_training/tests/js/cadence-core.test.js   # 8 tests
 ```
 
