@@ -15,6 +15,9 @@ Levels table (result, best test, tests, last passed; "Before tests" for levels p
 way); the lesson-page line and the pupil overview show "level n of 10" and any re-test due. The old
 8-level `LEVEL_INTERVALS` / `_calculate_level` are gone, and the progress API no longer returns
 `current_level` (`test_level` replaces it).
+Step 4 (help and release) done on staging 8 Dec 2026: interval and teacher help articles, the
+trainer doc, demo level results in `seed_help_demo`, two new screenshots (level list, test) and
+three retaken. Production waits for the go-ahead, then step 5 (reset the one production pupil).
 
 ## What changes, in one paragraph
 
