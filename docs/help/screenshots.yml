@@ -226,6 +226,9 @@ shots:
     url: /tasks/
 
   # Aural training (pupil has a voice and some progress from seed_help_demo; the parent has none)
+# The interval shots answer a question, which saves it for the demo pupil. Take
+# pupil-aural-overview and teacher-aural-progress first, then the interval shots,
+# then run seed_help_demo again so the demo data is as seeded.
   - id: pupil-aural-find-your-voice
     role: parent
     url: /aural-training/scale/

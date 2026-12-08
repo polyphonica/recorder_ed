@@ -9,8 +9,9 @@ Capture help-centre screenshots from staging into static/help/screens/.
 Needs Playwright (requirements-dev.txt; then `python -m playwright install chromium`)
 and the demo data on staging (`manage.py seed_help_demo` there). It logs in as
 the demo accounts with two-hour sessions from `manage.py help_demo_sessions`,
-fetched over ssh, so no passwords are involved. It only reads pages: nothing on
-staging is changed.
+fetched over ssh, so no passwords are involved. It mostly only reads pages, but
+shots that answer a question (the aural ones) save that answer: see the note in
+screenshots.yml.
 """
 import argparse
 import json
@@ -30,6 +31,8 @@ DEFAULT_SESSIONS_CMD = ("ssh recorder-staging 'cd /var/www/recorder_ed && source
 # Hide things that shouldn't be in help screenshots
 HIDE_CSS = """
 #cookie-notice, [x-data*="cookie"], .cookie-notice { display: none !important; }
+/* The aural pages' "The sound has stopped" bar: headless Chrome's audio can stall. */
+.alert:has(> [data-restart]) { display: none !important; }
 *, *::before, *::after { animation: none !important; transition: none !important; caret-color: transparent !important; }
 """
 
