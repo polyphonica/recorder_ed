@@ -1,6 +1,6 @@
 ---
 title: Name chords by ear
-summary: Hear a chord in a major key and name it, tonic, subdominant, dominant and more, level by level, with a test to pass at each level. Then sing chords I, IV, V, vi and ii.
+summary: Hear a chord in a major key and name it, tonic, subdominant, dominant and more, level by level, with a test to pass at each level. Then sing each chord, note by note.
 order: 11
 related: [interval-training, cadence-training, aural-training]
 last_reviewed: 2026-12-09
@@ -56,6 +56,7 @@ Below the questions, **Sing it** lets you sing the notes of a chord one at a tim
 | V - Dominant | soh, ti, re' (one step above top doh) |
 | vi - Submediant | low la (the la below doh), doh, mi |
 | ii - Supertonic | re, fa, la |
+| V7 - Dominant 7th | low soh, low ti (the soh and ti below doh), re, fa |
 
 1. Choose a **Chord**, and **Up**, **Down** or **Up and down**.
 2. Select **Start singing**. You'll hear the home chord (then the chord you chose, if it isn't I), then the first note on its own.

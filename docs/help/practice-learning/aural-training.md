@@ -22,7 +22,7 @@ The tabs at the top of the page take you to each part, and **Overview** brings y
 
 - **Sing the Scale**: learn to sing the major scale in a key that suits your voice, then each note to and from doh. A good place to start: intervals and cadences are easier once you know how the scale sounds. See [Find your voice](article:sing-the-scale-find-your-voice) and [Sing the Scale](article:sing-the-scale).
 - **Intervals**: name the distance between two notes, level by level, in the treble or bass clef. See [Train your ear with intervals](article:interval-training).
-- **Chords**: hear a chord in a major key and name it: tonic, subdominant, dominant and more. Then sing chords I, IV, V, vi and ii. See [Name chords by ear](article:chord-training).
+- **Chords**: hear a chord in a major key and name it: tonic, subdominant, dominant and more. Then sing the chords. See [Name chords by ear](article:chord-training).
 - **Cadences**: tell perfect, plagal, imperfect and interrupted cadences apart. See [Recognise cadences](article:cadence-training).
 - **Aural Tests**: practice tests your teacher has shared (see below).
 

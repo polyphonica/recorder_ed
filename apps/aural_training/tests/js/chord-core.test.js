@@ -135,7 +135,13 @@ test('Sing it: ii is re fa la, vi starts on the la below doh', () => {
     assert.deepStrictEqual(C.singChord('ii', 'up', false).names, ['re', 'fa', 'la']);
     assert.deepStrictEqual(C.singChord('vi', 'up', false).names, ['low la', 'doh', 'mi']);
     assert.deepStrictEqual(C.singChord('vi', 'down', false).semitones, [4, 0, -3]);
-    assert.deepStrictEqual(C.SING_ORDER, ['I', 'IV', 'V', 'vi', 'ii']);
+    assert.deepStrictEqual(C.SING_ORDER, ['I', 'IV', 'V', 'vi', 'ii', 'V7']);
     assert.strictEqual(C.singChord('vi', 'up', true), null);
     assert.strictEqual(C.singChord('ii', 'up', true), null);
+});
+
+test('Sing it: V7 starts on the soh below doh', () => {
+    assert.deepStrictEqual(C.singChord('V7', 'up', false).names, ['low soh', 'low ti', 're', 'fa']);
+    assert.deepStrictEqual(C.singChord('V7', 'updown', false).semitones, [-5, -1, 2, 5, 2, -1, -5]);
+    assert.strictEqual(C.singChord('V7', 'up', true), null);
 });
