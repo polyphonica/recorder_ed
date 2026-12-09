@@ -188,7 +188,7 @@
             btn.type = 'button';
             btn.className = 'btn btn-outline h-auto py-2 justify-start text-left';
             const example = CC.makeExample(c, CC.keyFor(CC.KEYS[mode()][0].id, mode()), false);
-            const chords = c === 'imperfect' ? (mode() === 'major' ? 'I–V or IV–V' : 'i–V or iv–V') : example.romans;
+            const chords = c === 'imperfect' ? 'I–V or IV–V' : example.romans;
             btn.innerHTML = '<span><i class="fas fa-play mr-2"></i><strong>' + info.name + ' cadence</strong> <span class="badge badge-ghost ml-1">' + chords + '</span><br>' +
                 '<span class="text-xs font-normal opacity-80">' + CC.describe(c, mode()) + '</span></span>';
             btn.addEventListener('click', () => {

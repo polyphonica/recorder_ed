@@ -83,7 +83,7 @@ test('spelling and key signatures', () => {
     assert.strictEqual(C.vexKeySignature(bb), 'Bb');
     assert.deepStrictEqual(C.keySignatureAccidentals(C.keyFor('A', 'major')), [1, 0, 0, 1, 1, 0, 0]);
     assert.strictEqual(C.realise(C.keyFor('C', 'minor'), C.PAIRS.interrupted[0])[1].name, 'A♭');
-    assert.strictEqual(C.realise(C.keyFor('A', 'major'), C.PAIRS.interrupted[0])[1].roman, 'vi');
+    assert.strictEqual(C.realise(C.keyFor('A', 'major'), C.PAIRS.interrupted[0])[1].roman, 'VI');
     assert.strictEqual(C.keyLabel(C.keyFor('Eb', 'major')), 'E♭ major');
     // vex names match midi
     for (const ex of allExamples()) for (const ch of ex.chords) for (const n of ch.notes) {
@@ -110,9 +110,14 @@ test('questions only use the level\'s cadences and avoid three in a row', () => 
     assert.deepStrictEqual([...seen].sort(), ['imperfect', 'interrupted', 'perfect', 'plagal']);
 });
 
-test('descriptions use minor-key numerals in minor', () => {
-    assert.match(C.describe('interrupted', 'minor'), /chord i but hear chord VI/);
-    assert.match(C.describe('interrupted', 'major'), /chord I but hear chord vi/);
+test('Roman numerals are capitals in major and minor; minor chords are still named minor', () => {
+    assert.match(C.describe('interrupted', 'minor'), /chord I but hear chord VI/);
+    assert.match(C.describe('interrupted', 'major'), /chord I but hear chord VI/);
+    assert.strictEqual(C.chordName(C.keyFor('C', 'major'), 6), 'Am');
+    assert.strictEqual(C.chordName(C.keyFor('A', 'minor'), 1), 'Am');
+    assert.strictEqual(C.chordName(C.keyFor('A', 'minor'), 4), 'Dm');
+    assert.strictEqual(C.chordName(C.keyFor('A', 'minor'), 5), 'E');
+    assert.strictEqual(C.chordName(C.keyFor('A', 'minor'), 6), 'F');
 });
 
 test('minor levels mirror the major levels', () => {

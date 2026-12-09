@@ -15,7 +15,7 @@ This is the hand-over record for carrying on with the Aural Trainer from another
 | **Sing the Scale** | `/aural-training/scale/` | Learn to sing the major scale in a key that suits the student's voice |
 | **Overview** | `/aural-training/` | Front page (`OverviewView`, `overview.html`): a card per part with the learner's progress (from `learner_aural_summary`), a **Carry on** button to the part practised last, "Start here" on Sing the Scale until a step is passed, and a count of test sets with tests (`visible_test_sets`). Added 7 Dec 2026 |
 | **Intervals** | `/aural-training/intervals/` | Name intervals by ear. Not tied to the singing voice: random starting notes in the clef, starting notes and directions the learner chooses (Dec 2026 rework) |
-| **Chords** | `/aural-training/chords/` | Name a chord by what it does in a major key: I, IV, V, then vi, ii, V7 (added 9 Dec 2026, see §3a) |
+| **Chords** | `/aural-training/chords/` | Name a chord by what it does in a major key: I, IV, V, then VI, II, V7 (added 9 Dec 2026, see §3a) |
 | **Cadences** | `/aural-training/cadences/` | Recognise perfect, plagal, imperfect and interrupted cadences |
 | **Aural Tests** | `/aural-training/tests/` | Teacher-uploaded audio tests (unchanged) |
 
@@ -119,7 +119,7 @@ Plan and decisions: `docs/INTERVAL_LEVELS_PLAN.md`. Replaced "5 right in a row m
 | Perfect | V–I | V–i |
 | Plagal | IV–I | iv–i |
 | Imperfect | I–V or IV–V | i–V or iv–V |
-| Interrupted | V–vi | V–VI |
+| Interrupted | V–VI | V–VI |
 
 | Level | Major | Level | Minor |
 |---|---|---|---|
@@ -147,6 +147,8 @@ Plan and decisions: `docs/INTERVAL_LEVELS_PLAN.md`. Replaced "5 right in a row m
 ---
 
 ## 3a. Chords (Hear it, 9 Dec 2026)
+
+**Roman numerals are capitals throughout** (user, 9 Dec 2026, as in UK figured-bass and exam use): II and VI in Chords, I/IV/V/VI in minor-key cadences; chord IDs are `II`, `VI` (were `ii`, `vi`); `CadenceCore.MINOR_CHORD` says which chords are minor (for names like Am). Older notes below may still say vi/ii.
 
 User decisions: chords by **function in a major key**, not chord type; levels I IV V → + vi → + ii → + V7 (iii left out); **Intervals-style** levels (unscored practice with a bass hint, then a 10-question test, 8 to pass, at least 3 of each new chord, re-test due 30 days after a pass); answer buttons show the Roman numeral **and** the term (V – Dominant); the tab is called **Chords** because V7 isn't a triad.
 
@@ -194,7 +196,7 @@ My Students → View Progress → **Aural Training** shows one card per learner 
 | `grand-staff.js` | `window.AuralStaff.draw`: chords on a VexFlow grand staff with Roman numerals (Cadences and Chords) |
 | `chord-core.js` | Pure logic (`window.ChordCore`): chords by function in a major key, voicings, levels, questions, test rounds, explanations |
 | `chord-trainer.js` | Chords UI: levels, practice with bass hint, tests and re-tests, notation, learn panel, reset (all, or one level) |
-| `chord-sing.js` | Chords: Sing it, chords I, IV, V, vi, ii and V7 (practice only): plays the chord, then listens with the mic |
+| `chord-sing.js` | Chords: Sing it, chords I, IV, V, VI, II and V7 (practice only): plays the chord, then listens with the mic |
 
 CDN versions: Tone.js 14.8.49 (jsdelivr), VexFlow 4.2.2 (cdnjs), pitchy 4.1.0 (jsdelivr `+esm`).
 

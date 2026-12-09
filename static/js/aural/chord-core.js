@@ -5,7 +5,8 @@
  * Exposes window.ChordCore in the browser, module.exports in Node.
  *
  * Levels (agreed 9 Dec 2026; must match apps/aural_training/chord_levels.py):
- *   1 I, IV, V   2 + vi   3 + ii   4 + V7
+ *   1 I, IV, V   2 + VI   3 + II   4 + V7
+ * Roman numerals are capitals throughout, minor chords included (agreed 9 Dec 2026).
  */
 (function (root) {
     'use strict';
@@ -21,19 +22,19 @@
     // the Roman numeral, its proper name and whether it is a minor chord.
     const CHORDS = {
         I: { root: 1, degrees: [1, 3, 5], roman: 'I', term: 'Tonic', minor: false },
-        ii: { root: 2, degrees: [2, 4, 6], roman: 'ii', term: 'Supertonic', minor: true },
+        II: { root: 2, degrees: [2, 4, 6], roman: 'II', term: 'Supertonic', minor: true },
         IV: { root: 4, degrees: [4, 6, 1], roman: 'IV', term: 'Subdominant', minor: false },
         V: { root: 5, degrees: [5, 7, 2], roman: 'V', term: 'Dominant', minor: false },
         V7: { root: 5, degrees: [5, 7, 2, 4], roman: 'V7', term: 'Dominant 7th', minor: false, seventh: true },
-        vi: { root: 6, degrees: [6, 1, 3], roman: 'vi', term: 'Submediant', minor: true },
+        VI: { root: 6, degrees: [6, 1, 3], roman: 'VI', term: 'Submediant', minor: true },
     };
     // The order the answer buttons are shown in.
-    const ORDER = ['I', 'ii', 'IV', 'V', 'V7', 'vi'];
+    const ORDER = ['I', 'II', 'IV', 'V', 'V7', 'VI'];
 
     const LEVELS = [
         { n: 1, newChords: ['I', 'IV', 'V'], description: 'The three main chords of a major key: the tonic, subdominant and dominant.' },
-        { n: 2, newChords: ['vi'], description: 'Adds chord vi, the submediant: a minor chord, built on la.' },
-        { n: 3, newChords: ['ii'], description: 'Adds chord ii, the supertonic: a minor chord, built on re.' },
+        { n: 2, newChords: ['VI'], description: 'Adds chord VI, the submediant: a minor chord, built on la.' },
+        { n: 3, newChords: ['II'], description: 'Adds chord II, the supertonic: a minor chord, built on re.' },
         { n: 4, newChords: ['V7'], description: 'Adds V7, the dominant 7th: chord V with an extra note (fa) that wants to move on.' },
     ];
 
@@ -47,7 +48,7 @@
             [[1, 2], [5, 1], [3, 1], [1, 0]],
             [[5, 2], [1, 2], [3, 1], [1, 0]],
         ],
-        ii: [
+        II: [
             [[2, 2], [6, 1], [4, 1], [2, 0]],
             [[4, 2], [2, 2], [6, 1], [2, 0]],
         ],
@@ -65,7 +66,7 @@
             [[2, 2], [7, 1], [4, 1], [5, -1]],
             [[4, 2], [2, 2], [7, 1], [5, 0]],
         ],
-        vi: [
+        VI: [
             [[3, 2], [1, 2], [6, 1], [6, -1]],
             [[1, 2], [6, 1], [3, 1], [6, -1]],
         ],
@@ -178,7 +179,7 @@
         }
         let text = what + ' It\'s built on ' + solfa + ', the ' + ORDINAL[c.root - 1] + ' note of the scale, so it\'s chord ' +
             c.roman + ', the ' + c.term.toLowerCase() + '.';
-        if (c.minor) text += ' It\'s a minor chord, so its Roman numeral is small.';
+        if (c.minor) text += ' It\'s a minor chord.';
         return text;
     }
 
@@ -196,7 +197,7 @@
     }
 
     // Sing it: a chord's notes to sing, in semitones above doh, in the
-    // singer's octave (doh to doh'; V goes one step higher, to re', vi
+    // singer's octave (doh to doh'; V goes one step higher, to re', VI
     // starts on the la below doh, as la doh' mi' would be too high, and V7
     // starts on the soh below doh, as soh ti re' fa' would be too high).
     // `play` is what the piano plays: the chord with its root an octave below.
@@ -205,12 +206,12 @@
         I: { notes: [0, 4, 7, 12], play: [-12, 0, 4, 7, 12] },
         IV: { notes: [5, 9, 12], play: [-7, 5, 9, 12] },
         V: { notes: [7, 11, 14], play: [-5, 7, 11, 14] },
-        vi: { notes: [-3, 0, 4], play: [-15, -3, 0, 4] },
-        ii: { notes: [2, 5, 9], play: [-10, 2, 5, 9] },
+        VI: { notes: [-3, 0, 4], play: [-15, -3, 0, 4] },
+        II: { notes: [2, 5, 9], play: [-10, 2, 5, 9] },
         V7: { notes: [-5, -1, 2, 5], play: [-17, -5, -1, 2, 5] },
     };
     // The order of the chord buttons: as the Hear it levels add them.
-    const SING_ORDER = ['I', 'IV', 'V', 'vi', 'ii', 'V7'];
+    const SING_ORDER = ['I', 'IV', 'V', 'VI', 'II', 'V7'];
     const SING_NAMES = { '-5': 'low soh', '-3': 'low la', '-1': 'low ti', 0: 'doh', 2: 're', 4: 'mi', 5: 'fa', 7: 'soh', 9: 'la', 11: 'ti', 12: "doh'", 14: "re'" };
 
     function singChord(id, direction, fiveNote) {

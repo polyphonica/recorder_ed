@@ -30,8 +30,8 @@ class ChordLevelTests(TestCase):
         self.client.force_login(self.user)
 
     def test_levels_add_vi_then_ii_then_v7(self):
-        self.assertEqual(CL.NEW_CHORDS, [['I', 'IV', 'V'], ['vi'], ['ii'], ['V7']])
-        self.assertEqual(CL.level_chords(3), ['I', 'IV', 'V', 'vi', 'ii'])
+        self.assertEqual(CL.NEW_CHORDS, [['I', 'IV', 'V'], ['VI'], ['II'], ['V7']])
+        self.assertEqual(CL.level_chords(3), ['I', 'IV', 'V', 'VI', 'II'])
         rows = CL.learner_chord_rows(self.user)
         self.assertEqual([r['open'] for r in rows], [True, False, False, False])
         self.assertEqual(CL.current_level(rows), 1)

@@ -1,8 +1,8 @@
 """
 Chords (Hear it) levels: name a chord by what it does in a major key.
 
-Each level adds chords: I, IV and V first, then vi, ii and the dominant 7th
-(agreed 9 Dec 2026). Like Intervals, each level has unscored practice and a
+Each level adds chords: I, IV and V first, then VI, II and the dominant 7th
+(agreed 9 Dec 2026). Roman numerals are capitals throughout, minor chords included. Like Intervals, each level has unscored practice and a
 scored test of 10 questions (8 to pass), at least 3 of each new chord. A passed
 level asks for a re-test once RETEST_AFTER_DAYS have gone by: a prompt, not a lock.
 
@@ -18,8 +18,8 @@ from .interval_levels import RETEST_AFTER_DAYS, TEST_LENGTH, TEST_MIN_EACH_NEW, 
 # The chord(s) each level adds, level 1 first.
 NEW_CHORDS = [
     ['I', 'IV', 'V'],
-    ['vi'],
-    ['ii'],
+    ['VI'],
+    ['II'],
     ['V7'],
 ]
 LEVEL_COUNT = len(NEW_CHORDS)
@@ -27,11 +27,11 @@ LEVEL_COUNT = len(NEW_CHORDS)
 # Roman numeral and the chord's name, for teachers and labels.
 CHORD_NAMES = {
     'I': 'I (tonic)',
-    'ii': 'ii (supertonic)',
+    'II': 'II (supertonic)',
     'IV': 'IV (subdominant)',
     'V': 'V (dominant)',
     'V7': 'V7 (dominant 7th)',
-    'vi': 'vi (submediant)',
+    'VI': 'VI (submediant)',
 }
 
 

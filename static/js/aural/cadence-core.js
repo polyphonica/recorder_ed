@@ -31,7 +31,7 @@
         perfect: { name: 'Perfect', description: 'Sounds finished, like a full stop.' },
         plagal: { name: 'Plagal', description: "Sounds finished and gentle - the 'Amen' at the end of a hymn." },
         imperfect: { name: 'Imperfect', description: 'Sounds unfinished, like a comma or a question. It ends on chord V.' },
-        interrupted: { name: 'Interrupted', description: "A surprise: you expect chord I but hear chord vi instead." },
+        interrupted: { name: 'Interrupted', description: "A surprise: you expect chord I but hear chord VI instead." },
     };
 
     const LEVELS = [
@@ -149,14 +149,20 @@
         return key.mode === 'minor' && rootDegree === 5 && degree === 7 ? 1 : 0;
     }
 
+    // Roman numerals in capitals throughout (agreed 9 Dec 2026), as in UK
+    // figured-bass and exam use; which chords are minor is kept separately.
     const ROMAN = {
-        major: { 1: 'I', 4: 'IV', 5: 'V', 6: 'vi' },
-        minor: { 1: 'i', 4: 'iv', 5: 'V', 6: 'VI' },
+        major: { 1: 'I', 4: 'IV', 5: 'V', 6: 'VI' },
+        minor: { 1: 'I', 4: 'IV', 5: 'V', 6: 'VI' },
+    };
+    const MINOR_CHORD = {
+        major: { 6: true },
+        minor: { 1: true, 4: true },
     };
 
     function chordName(key, rootDegree) {
         const root = spellNote(key, rootDegree, 0, 0);
-        const minorChord = /^[iv]/.test(ROMAN[key.mode][rootDegree]);
+        const minorChord = !!MINOR_CHORD[key.mode][rootDegree];
         return LETTERS[root.letter] + accText(root.acc) + (minorChord ? 'm' : '');
     }
 
@@ -186,10 +192,9 @@
         }));
     }
 
-    // Description with the right Roman numerals for major or minor.
+    // Description (Roman numerals are the same in major and minor).
     function describe(cadence, mode) {
-        const d = CADENCES[cadence].description;
-        return mode === 'minor' ? d.replace('chord I ', 'chord i ').replace('chord vi', 'chord VI') : d;
+        return CADENCES[cadence].description;
     }
 
     function pick(list) {
@@ -232,9 +237,9 @@
     }
 
     const api = {
-        LETTERS, KEYS, CADENCES, LEVELS, PAIRS, PHRASES, ROMAN,
+        LETTERS, KEYS, CADENCES, LEVELS, PAIRS, PHRASES, ROMAN, MINOR_CHORD,
         keyFor, keyLabel, describe, vexKeySignature, keySignatureAccidentals, spellNote,
-        realise, makeExample, makeQuestion, keyChord, randomKeyId,
+        realise, makeExample, makeQuestion, keyChord, randomKeyId, chordName,
     };
     if (typeof module !== 'undefined' && module.exports) module.exports = api;
     else root.CadenceCore = api;

@@ -5,7 +5,7 @@ const C = require('../../../../static/js/aural/chord-core.js');
 const CC = require('../../../../static/js/aural/cadence-core.js');
 
 // Pitch classes above the tonic for each chord in a major key.
-const PCS = { I: [0, 4, 7], ii: [2, 5, 9], IV: [5, 9, 0], V: [7, 11, 2], V7: [7, 11, 2, 5], vi: [9, 0, 4] };
+const PCS = { I: [0, 4, 7], II: [2, 5, 9], IV: [5, 9, 0], V: [7, 11, 2], V7: [7, 11, 2, 5], VI: [9, 0, 4] };
 
 function allExamples() {
     const out = [];
@@ -48,13 +48,13 @@ test('names, letters and spelling', () => {
     assert.deepStrictEqual(C.ORDER.map(id => C.chordName(c, id)), ['C', 'Dm', 'F', 'G', 'G7', 'Am']);
     assert.strictEqual(C.chordLetters(c, 'V7'), 'G B D F');
     const eb = CC.keyFor('Eb', 'major');
-    assert.strictEqual(C.chordName(eb, 'vi'), 'Cm');
+    assert.strictEqual(C.chordName(eb, 'VI'), 'Cm');
     assert.strictEqual(C.chordLetters(eb, 'IV'), 'A♭ C E♭');
     const e = CC.keyFor('E', 'major');
-    assert.strictEqual(C.chordName(e, 'ii'), 'F♯m');
+    assert.strictEqual(C.chordName(e, 'II'), 'F♯m');
     assert.strictEqual(C.chordLetters(e, 'V7'), 'B D♯ F♯ A');
     assert.strictEqual(C.label('V'), 'V – Dominant');
-    assert.strictEqual(C.label('ii'), 'ii – Supertonic');
+    assert.strictEqual(C.label('II'), 'II – Supertonic');
     // vex names match midi
     for (const ex of allExamples()) for (const ch of ex.chords) for (const n of ch.notes) {
         const [name, oct] = n.vex.split('/');
@@ -64,10 +64,10 @@ test('names, letters and spelling', () => {
     }
 });
 
-test('levels build up: I IV V, then vi, ii, V7', () => {
+test('levels build up: I IV V, then VI, II, V7', () => {
     assert.deepStrictEqual(C.levelChords(1), ['I', 'IV', 'V']);
-    assert.deepStrictEqual(C.levelChords(2), ['I', 'IV', 'V', 'vi']);
-    assert.deepStrictEqual(C.levelChords(4), ['I', 'IV', 'V', 'vi', 'ii', 'V7']);
+    assert.deepStrictEqual(C.levelChords(2), ['I', 'IV', 'V', 'VI']);
+    assert.deepStrictEqual(C.levelChords(4), ['I', 'IV', 'V', 'VI', 'II', 'V7']);
 });
 
 test('test rounds: 10 questions, at least 3 of each new chord, only the level\'s chords', () => {
@@ -89,13 +89,13 @@ test('questions start with the key chord; practice avoids three in a row', () =>
     assert.strictEqual(q.chords[1].name, 'C');
     assert.deepStrictEqual(C.bassHint(q).length, 2);
     for (let i = 0; i < 200; i++) assert.notStrictEqual(C.practiceChord(['I', 'IV', 'V'], ['V', 'V']), 'V');
-    assert.strictEqual(C.rootSolfa('vi'), 'la');
+    assert.strictEqual(C.rootSolfa('VI'), 'la');
 });
 
 test('explanations name the chord, the key and the root', () => {
     const c = CC.keyFor('C', 'major');
     assert.match(C.explain({ key: c, chord: 'V' }), /^G \(G B D\) in C major\. .*soh, the 5th note.*chord V, the dominant/);
-    assert.match(C.explain({ key: c, chord: 'vi' }), /minor chord/);
+    assert.match(C.explain({ key: c, chord: 'VI' }), /minor chord/);
     assert.match(C.explain({ key: c, chord: 'V7' }), /G7 \(G B D F\).*dominant 7th/);
 });
 
@@ -131,13 +131,13 @@ test('Sing it: five-note mode has only chord I', () => {
     assert.deepStrictEqual(C.singChord('I', 'updown', true).names, ['doh', 'mi', 'soh', 'mi', 'doh']);
 });
 
-test('Sing it: ii is re fa la, vi starts on the la below doh', () => {
-    assert.deepStrictEqual(C.singChord('ii', 'up', false).names, ['re', 'fa', 'la']);
-    assert.deepStrictEqual(C.singChord('vi', 'up', false).names, ['low la', 'doh', 'mi']);
-    assert.deepStrictEqual(C.singChord('vi', 'down', false).semitones, [4, 0, -3]);
-    assert.deepStrictEqual(C.SING_ORDER, ['I', 'IV', 'V', 'vi', 'ii', 'V7']);
-    assert.strictEqual(C.singChord('vi', 'up', true), null);
-    assert.strictEqual(C.singChord('ii', 'up', true), null);
+test('Sing it: II is re fa la, VI starts on the la below doh', () => {
+    assert.deepStrictEqual(C.singChord('II', 'up', false).names, ['re', 'fa', 'la']);
+    assert.deepStrictEqual(C.singChord('VI', 'up', false).names, ['low la', 'doh', 'mi']);
+    assert.deepStrictEqual(C.singChord('VI', 'down', false).semitones, [4, 0, -3]);
+    assert.deepStrictEqual(C.SING_ORDER, ['I', 'IV', 'V', 'VI', 'II', 'V7']);
+    assert.strictEqual(C.singChord('VI', 'up', true), null);
+    assert.strictEqual(C.singChord('II', 'up', true), null);
 });
 
 test('Sing it: V7 starts on the soh below doh', () => {

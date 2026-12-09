@@ -15,7 +15,7 @@ A cadence is the pair of chords at the end of a phrase. It tells you whether the
 | **Perfect** | V – I | Finished, like a full stop |
 | **Plagal** | IV – I | Finished and gentle: the "Amen" at the end of a hymn |
 | **Imperfect** | ends on V | Unfinished, like a comma or a question |
-| **Interrupted** | V – vi | A surprise: you expect the home chord but hear another |
+| **Interrupted** | V – VI | A surprise: you expect the home chord but hear another |
 
 Select **Learn the cadences**, then a cadence, to hear it in the current key.
 

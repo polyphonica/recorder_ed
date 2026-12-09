@@ -415,8 +415,8 @@ SKILL_CHOICES = [
     ('interval.level9', 'Intervals: level 9 (adds major 7th)'),
     ('interval.level10', 'Intervals: level 10 (adds minor 7th)'),
     ('chord.level1', 'Chords: level 1 (I, IV, V)'),
-    ('chord.level2', 'Chords: level 2 (adds vi)'),
-    ('chord.level3', 'Chords: level 3 (adds ii)'),
+    ('chord.level2', 'Chords: level 2 (adds VI)'),
+    ('chord.level3', 'Chords: level 3 (adds II)'),
     ('chord.level4', 'Chords: level 4 (adds V7)'),
 ]
 

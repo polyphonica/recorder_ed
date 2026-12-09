@@ -25,11 +25,11 @@ After you answer, you'll see:
 | Level | Chords |
 |---|---|
 | 1 | I (tonic), IV (subdominant), V (dominant) |
-| 2 | adds vi (submediant), a minor chord built on la |
-| 3 | adds ii (supertonic), a minor chord built on re |
+| 2 | adds VI (submediant), a minor chord built on la |
+| 3 | adds II (supertonic), a minor chord built on re |
 | 4 | adds V7 (dominant 7th): chord V with fa added on top |
 
-Minor chords have small Roman numerals (ii, vi). Each level has every chord from the levels before it as well.
+Roman numerals are written in capitals, minor chords included (II, VI), as on exam papers. Each level has every chord from the levels before it as well.
 
 ## Practise, then take the test
 
@@ -43,7 +43,7 @@ Each level works the same way as in [Intervals](article:interval-training):
 A test you leave halfway through isn't saved. About a month after you pass a level, RECORDER-ED suggests a **re-test** to keep it fresh. It's only a reminder: your other levels stay open.
 
 !!! tip "Listening tips"
-    Chord I sounds settled, like home. Chord V sounds as if it wants to go back home. V7 wants to even more. Minor chords (ii and vi) sound darker than the others.
+    Chord I sounds settled, like home. Chord V sounds as if it wants to go back home. V7 wants to even more. Minor chords (II and VI) sound darker than the others.
 
 ## Sing it
 
@@ -54,8 +54,8 @@ Below the questions, **Sing it** lets you sing the notes of a chord one at a tim
 | I - Tonic | doh, mi, soh, top doh |
 | IV - Subdominant | fa, la, top doh |
 | V - Dominant | soh, ti, re' (one step above top doh) |
-| vi - Submediant | low la (the la below doh), doh, mi |
-| ii - Supertonic | re, fa, la |
+| VI - Submediant | low la (the la below doh), doh, mi |
+| II - Supertonic | re, fa, la |
 | V7 - Dominant 7th | low soh, low ti (the soh and ti below doh), re, fa |
 
 1. Choose a **Chord**, and **Up**, **Down** or **Up and down**.
