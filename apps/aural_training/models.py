@@ -421,8 +421,9 @@ SKILL_CHOICES = [
     ('chord.level4', 'Chords: level 4 (adds V7)'),
     # Stage 2: inversions in a major key, with figured bass.
     ('chord.s2.level1', 'Chords: stage 2, level 1 (Ia, Ib)'),
-    ('chord.s2.level2', 'Chords: stage 2, level 2 (adds IV and V, a and b)'),
-    ('chord.s2.level3', 'Chords: stage 2, level 3 (adds Ic before V-I)'),
+    ('chord.s2.level2', 'Chords: stage 2, level 2 (adds Va, Vb)'),
+    ('chord.s2.level3', 'Chords: stage 2, level 3 (adds IVa, IVb)'),
+    ('chord.s2.level4', 'Chords: stage 2, level 4 (adds Ic before V-I)'),
 ]
 
 

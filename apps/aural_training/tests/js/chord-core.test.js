@@ -182,8 +182,10 @@ test('Stage 2: every voicing has its chord tones, the right note in the bass, an
 test('Stage 2: names, figures and levels', () => {
     assert.deepStrictEqual(C.ORDER2.map(id => C.CHORDS[id].figure), ['5/3', '6/3', '6/4', '5/3', '6/3', '5/3', '6/3']);
     assert.strictEqual(C.label('Ib'), 'Ib – Tonic · 6/3');
-    assert.deepStrictEqual(C.LEVELS2.map(l => l.newChords), [['Ia', 'Ib'], ['IVa', 'IVb', 'Va', 'Vb'], ['Ic']]);
-    assert.strictEqual(C.LEVELS2[2].context, 'cadence');
+    assert.deepStrictEqual(C.LEVELS2.map(l => l.newChords), [['Ia', 'Ib'], ['Va', 'Vb'], ['IVa', 'IVb'], ['Ic']]);
+    assert.strictEqual(C.LEVELS2[3].context, 'cadence');
+    // One chord at a time: never more than two new chords, never more than six to choose from.
+    C.LEVELS2.forEach(l => { assert.ok(l.newChords.length <= 2); assert.ok(l.chords.length <= 6); });
     assert.strictEqual(C.bassSolfa('Ib'), 'mi');
     assert.strictEqual(C.bassSolfa('Ic'), 'soh');
     assert.strictEqual(C.bassSolfa('Vb'), 'ti');
@@ -199,11 +201,16 @@ test('Stage 2: cadence questions are the key chord, the chord, then V and I', ()
     assert.strictEqual(q.chords[0].figure, null);
 });
 
+test('practice warms up on the new chords only when there are earlier ones to mix in', () => {
+    assert.deepStrictEqual(C.LEVELS2.map(l => C.warmupLength(l.newChords, l.chords)), [0, C.WARMUP, C.WARMUP, 0]);
+    assert.deepStrictEqual(C.LEVELS.map(l => C.warmupLength(l.newChords, C.levelChords(l.n))), [0, 0, 0, 0]);
+});
+
 test('test rounds fit when there are many new chords', () => {
     assert.strictEqual(C.minEachNew(['Ia', 'Ib']), 3);
     assert.strictEqual(C.minEachNew(['IVa', 'IVb', 'Va', 'Vb']), 2);
     for (let i = 0; i < 100; i++) {
-        const lv = C.LEVELS2[1];
+        const lv = C.LEVELS2[2];
         const round = C.buildTestRound(lv.newChords, lv.chords, Math.random, 10, C.minEachNew(lv.newChords));
         assert.strictEqual(round.length, 10);
         lv.newChords.forEach(c => assert.ok(round.filter(x => x === c).length >= 2, c));

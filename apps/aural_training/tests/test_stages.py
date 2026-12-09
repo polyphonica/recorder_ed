@@ -1,7 +1,7 @@
 """
 Stage 1 and Stage 2 (agreed 9 Dec 2026): Stage 2 is minor keys and inversions.
 Cadences levels 5-8 (minor) moved to Stage 2; Chords Stage 2 is inversions in a
-major key with figured bass (chord.s2.level1-3).
+major key with figured bass (chord.s2.level1-4: Ia/Ib, then V, then IV, then Ic).
 """
 from django.test import TestCase
 
@@ -43,8 +43,9 @@ class StageSwitchTests(TestCase):
         res = self.client.get('/aural-training/chords/?stage=2')
         config = res.context['trainer_config']
         self.assertEqual(config['stage'], 2)
-        self.assertEqual([r['new_chords'] for r in config['levels']], [['Ia', 'Ib'], ['IVa', 'IVb', 'Va', 'Vb'], ['Ic']])
-        self.assertEqual(config['levels'][2]['chords'], ['Ia', 'Ib', 'Ic', 'IVa', 'IVb'])
+        self.assertEqual([r['new_chords'] for r in config['levels']], [['Ia', 'Ib'], ['Va', 'Vb'], ['IVa', 'IVb'], ['Ic']])
+        self.assertEqual(config['levels'][1]['chords'], ['Ia', 'Ib', 'Va', 'Vb'])
+        self.assertEqual(config['levels'][3]['chords'], ['Ia', 'Ib', 'Ic', 'IVa', 'IVb'])
         self.assertNotContains(res, 'id="sing-section"')   # Sing it is Stage 1 for now
 
     def test_stage_two_notes_on_tabs_that_are_the_same(self):
@@ -62,12 +63,12 @@ class StageProgressTests(TestCase):
         stage1 = CL.learner_chord_rows(self.user)
         stage2 = CL.learner_chord_rows(self.user, stage=2)
         self.assertFalse(any(r['passed'] for r in stage1))
-        self.assertEqual([r['passed'] for r in stage2], [True, False, False])
-        self.assertEqual([r['open'] for r in stage2], [True, True, False])
+        self.assertEqual([r['passed'] for r in stage2], [True, False, False, False])
+        self.assertEqual([r['open'] for r in stage2], [True, True, False, False])
         s = learner_aural_summary(self.user)
         self.assertEqual((s['chords_passed'], s['chords2_passed']), (0, 1))
         self.assertEqual(s['steps_and_levels_passed'], 1)
-        self.assertIn('Chords Stage 2 1/3', aural_one_line(s))
+        self.assertIn('Chords Stage 2 1/4', aural_one_line(s))
 
     def test_reset_a_stage_leaves_the_other(self):
         for skill in ('chord.level1', 'chord.s2.level1', 'chord.s2.level2', 'cadence.level1', 'cadence.level5'):

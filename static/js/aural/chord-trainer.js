@@ -40,6 +40,7 @@
         recent: [],
         streak: 0,
         nudged: false,
+        warmup: 0,                   // practice questions left using only the level's new chords
         test: null,                  // {level, round, index, score, retest}
         playing: false,
         practised: new Set(),        // levels whose practice has been noted today (this page)
@@ -247,6 +248,7 @@
             ? "You'll hear the key chord, then a chord, then V and I. Which chord comes before V–I?"
             : "You'll hear the key chord, then another chord. Which chord is it" + (STAGE === 2 ? ', and which note is in the bass?' : '?');
         $('part-intro').textContent = testing ? what : what + " Use the hint if you're not sure.";
+        delete $('part-intro').dataset.what;
         $('practise-btn').classList.toggle('btn-active', !testing);
     }
 
@@ -256,9 +258,16 @@
         state.streak = 0;
         state.nudged = false;
         state.recent = [];
+        const r = row(state.level);
+        state.warmup = r ? CH.warmupLength(r.new_chords, r.chords) : 0;
         showPart();
         renderLevels();
         nextQuestion();
+    }
+
+    // The chords to choose from now: just the new ones during the warm-up.
+    function currentChords(r) {
+        return state.part === 'practise' && state.warmup > 0 ? r.new_chords : r.chords;
     }
 
     function startTest() {
@@ -285,16 +294,18 @@
     async function nextQuestion() {
         const previousKeyId = state.q ? state.q.key.id : null;
         const r = row(state.level);
+        const chords = currentChords(r);
         const id = state.part === 'test'
             ? state.test.round[state.test.index]
-            : CH.practiceChord(r.chords, state.recent);
+            : CH.practiceChord(chords, state.recent);
         const q = CH.makeQuestion(id, pickKey(previousKeyId), Math.random, context());
         state.q = q;
         state.answered = false;
         state.chosen = null;
 
         resetQuestionUi();
-        renderAnswerButtons(r.chords);
+        renderAnswerButtons(chords);
+        showWarmup(r);
         $('start-btn').classList.add('hidden');
         $('play-btn').classList.remove('hidden');
         $('hint-btn').classList.toggle('hidden', state.part === 'test');
@@ -309,6 +320,15 @@
         ['feedback', 'notation-section', 'compare-buttons', 'hear-chosen', 'next-btn', 'hint-text', 'test-result'].forEach(id => $(id).classList.add('hidden'));
         $('answer-buttons').classList.add('hidden');
         $('answer-buttons').innerHTML = '';
+    }
+
+    function showWarmup(r) {
+        if (state.part !== 'practise' || !CH.warmupLength(r.new_chords, r.chords)) return;
+        const what = $('part-intro').dataset.what || $('part-intro').textContent;
+        $('part-intro').dataset.what = what;
+        $('part-intro').innerHTML = figuresHtml(state.warmup > 0
+            ? '<strong>Warm-up: just ' + andList(r.new_chords) + '</strong> (' + state.warmup + ' to go). Then the chords from earlier levels join in. ' + what
+            : '<strong>Now all ' + r.chords.length + ' chords, mixed.</strong> ' + what);
     }
 
     function renderAnswerButtons(chords) {
@@ -334,7 +354,7 @@
         el.className = 'alert mb-4';
         if (STAGE === 2) {
             // Stage 2: the bass note tells you the chord and its position.
-            const options = ORDER.filter(id => row(state.level).chords.includes(id));
+            const options = ORDER.filter(id => currentChords(row(state.level)).includes(id));
             el.innerHTML = '<i class="fas fa-lightbulb"></i><span>Listen to the lowest notes: first doh, then the bass of the chord. Sing up from doh to find it: ' +
                 andList(options.map(id => CH.bassSolfa(id) + ' is ' + id)) + '.' +
                 (options.includes('Ic') ? ' Both Ic and V have soh in the bass, but in Ic the upper notes are still chord I, waiting to move.' : '') +
@@ -368,6 +388,7 @@
         state.answered = true;
         state.chosen = chosen;
         const correct = chosen === q.chord;
+        if (state.part === 'practise' && state.warmup > 0) state.warmup--;
         state.recent.push(q.chord);
 
         // Not disabled: disabled buttons lose their colour, and the right answer should show green.

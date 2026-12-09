@@ -65,12 +65,17 @@
             description: 'Chord I with doh in the bass is in root position: Ia, figured 5/3. With mi in the bass it is in first inversion: Ib, figured 6/3. Listen to the bass.',
         },
         {
-            n: 2, newChords: ['IVa', 'IVb', 'Va', 'Vb'], chords: ['Ia', 'Ib', 'IVa', 'IVb', 'Va', 'Vb'],
-            title: 'Chords IV and V, root position and first inversion',
-            description: 'Chords IV and V as well, each in root position (5/3) or first inversion (6/3). Find the bass note, then the chord.',
+            n: 2, newChords: ['Va', 'Vb'], chords: ['Ia', 'Ib', 'Va', 'Vb'],
+            title: 'Chord V: root position or first inversion',
+            description: 'Adds chord V. With soh in the bass it is Va (5/3). With ti in the bass it is Vb (6/3): ti is the leading note, and pulls up to doh. Practice starts with just Va and Vb, then mixes in chord I.',
         },
         {
-            n: 3, newChords: ['Ic'], chords: ['Ia', 'Ib', 'Ic', 'IVa', 'IVb'], context: 'cadence',
+            n: 3, newChords: ['IVa', 'IVb'], chords: ['Ia', 'Ib', 'IVa', 'IVb', 'Va', 'Vb'],
+            title: 'Chord IV: root position or first inversion',
+            description: 'Adds chord IV. With fa in the bass it is IVa (5/3). With la in the bass it is IVb (6/3). Practice starts with just IVa and IVb, then mixes in chords I and V.',
+        },
+        {
+            n: 4, newChords: ['Ic'], chords: ['Ia', 'Ib', 'Ic', 'IVa', 'IVb'], context: 'cadence',
             title: 'Before the cadence: the cadential 6/4 (Ic)',
             description: 'You hear a chord, then V and I. Which chord comes before V–I? Listen for Ic, chord I with soh in the bass (6/4), which pushes on to V.',
         },
@@ -219,6 +224,13 @@
     }
 
     // Practice: a chord from the level, not the same one three times running.
+    // Practice for a level with two or more new chords starts with only those
+    // (a warm-up), then mixes in the chords from earlier levels.
+    const WARMUP = 6;
+    function warmupLength(newChords, allChords) {
+        return newChords.length >= 2 && allChords.length > newChords.length ? WARMUP : 0;
+    }
+
     function practiceChord(levelChords, recent = [], rand = Math.random) {
         let options = levelChords;
         const last2 = recent.slice(-2);
@@ -345,7 +357,7 @@
 
     const api = {
         CHORDS, ORDER, LEVELS, VOICINGS, KEY_CHORD,
-        POSITIONS, ORDER2, LEVELS2, CADENCE_VOICINGS, minEachNew, bassSolfa,
+        POSITIONS, ORDER2, LEVELS2, CADENCE_VOICINGS, minEachNew, bassSolfa, WARMUP, warmupLength,
         chordName, chordLetters, realise, makeQuestion, keyChord, practiceChord, buildTestRound,
         levelChords, label, explain, bassHint, rootSolfa, randomKeyId, homeChordSing,
         SING_ORDER, singChord,

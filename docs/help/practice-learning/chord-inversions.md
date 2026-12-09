@@ -27,16 +27,19 @@ The same goes for other chords: **IVb** is chord IV with la (its 3rd) in the bas
 | Level | You choose between |
 |---|---|
 | 1 | Ia and Ib: is the bass doh or mi? |
-| 2 | Adds IV and V, each in root position or first inversion: Ia, Ib, IVa, IVb, Va and Vb |
-| 3 | Before the cadence: you hear a chord, then V and I. Which chord came before V–I: Ia, Ib, Ic, IVa or IVb? |
+| 2 | Adds chord V: Va (soh in the bass) and Vb (ti in the bass) |
+| 3 | Adds chord IV: IVa (fa in the bass) and IVb (la in the bass) |
+| 4 | Before the cadence: you hear a chord, then V and I. Which chord came before V–I: Ia, Ib, Ic, IVa or IVb? |
 
-Level 3 is where Ic belongs. **Ic, then V, then I** is the **cadential {6/4}**, a common way to approach a perfect cadence. Ic has soh in the bass, like V, but its upper notes are still chord I, so it sounds like a big push towards V.
+Each level adds one chord at a time. Chord V comes before IV: Vb, with ti (the leading note) in the bass, pulls up to doh and is one of the easiest inversions to hear.
+
+Level 4 is where Ic belongs. **Ic, then V, then I** is the **cadential {6/4}**, a common way to approach a perfect cadence. Ic has soh in the bass, like V, but its upper notes are still chord I, so it sounds like a big push towards V.
 
 Each level works like the Stage 1 Chords levels:
 
-1. Select **Practise**, then **Start practising**. It isn't scored.
+1. Select **Practise**, then **Start practising**. It isn't scored. On levels 2 and 3, practice starts with a warm-up of 6 questions on just the two new chords, so there are only two buttons. Then the chords from earlier levels join in.
 2. If you're not sure, select **Hint: hear the bass**. You hear doh and then the bass note of the chord. Sing up from doh to find it: the bass note tells you the chord and its position, for example mi means Ib.
-3. When you're ready, select **Take the test**: 10 questions, no hints, and 8 to pass. Each new chord comes up at least twice (three times when there are only one or two new chords).
+3. When you're ready, select **Take the test**: 10 questions, no hints, and 8 to pass. Each new chord comes up at least three times.
 4. Passing the test opens the next level. About a month later, RECORDER-ED suggests a **re-test**.
 
 **Learn the chords** plays each chord in the level in your key, so you can compare them. **Reset this level** and **Reset levels** work as in Stage 1, but only for Stage 2: your Stage 1 Chords levels aren't affected.

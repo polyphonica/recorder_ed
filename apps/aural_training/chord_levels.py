@@ -32,7 +32,8 @@ LEVEL_COUNT = len(NEW_CHORDS)
 # Stage 2: (new chords, all the level's chords), level 1 first.
 STAGE2_LEVELS = [
     (['Ia', 'Ib'], ['Ia', 'Ib']),
-    (['IVa', 'IVb', 'Va', 'Vb'], ['Ia', 'Ib', 'IVa', 'IVb', 'Va', 'Vb']),
+    (['Va', 'Vb'], ['Ia', 'Ib', 'Va', 'Vb']),
+    (['IVa', 'IVb'], ['Ia', 'Ib', 'IVa', 'IVb', 'Va', 'Vb']),
     (['Ic'], ['Ia', 'Ib', 'Ic', 'IVa', 'IVb']),
 ]
 STAGE2_COUNT = len(STAGE2_LEVELS)
