@@ -1,9 +1,9 @@
 ---
 title: Aural training
-summary: Train your ear in four parts, Sing the Scale, Intervals, Cadences and Aural Tests, with progress kept for each child.
+summary: Train your ear in five parts, Sing the Scale, Intervals, Chords, Cadences and Aural Tests, with progress kept for each child.
 order: 7
-related: [sing-the-scale, interval-training, cadence-training, audio-not-playing-or-recording]
-last_reviewed: 2026-12-08
+related: [sing-the-scale, interval-training, chord-training, cadence-training]
+last_reviewed: 2026-12-09
 ---
 
 Aural training helps you hear music more clearly, and helps you prepare for the aural tests in ABRSM and Trinity exams. Open **Private Lessons**, then **Aural Training**. Turn the sound up; headphones help. If a bar saying **The sound has stopped** appears, select **Restart sound** and carry on (see [The sound has stopped](article:audio-not-playing-or-recording#the-sound-has-stopped)).
@@ -16,12 +16,13 @@ If you've practised before, **Carry on** takes you straight back to the part you
 
 ![The aural training overview, with a card for each part](shot:pupil-aural-overview)
 
-## The four parts
+## The five parts
 
-The tabs at the top of the page take you to each part, and **Overview** brings you back:
+The tabs at the top of the page take you to each part, and **Overview** brings you back. The parts are numbered on the Overview in a good order to work through them. On a phone, swipe the tabs sideways to see them all.
 
 - **Sing the Scale**: learn to sing the major scale in a key that suits your voice, then each note to and from doh. A good place to start: intervals and cadences are easier once you know how the scale sounds. See [Find your voice](article:sing-the-scale-find-your-voice) and [Sing the Scale](article:sing-the-scale).
 - **Intervals**: name the distance between two notes, level by level, in the treble or bass clef. See [Train your ear with intervals](article:interval-training).
+- **Chords**: hear a chord in a major key and name it: tonic, subdominant, dominant and more. See [Name chords by ear](article:chord-training).
 - **Cadences**: tell perfect, plagal, imperfect and interrupted cadences apart. See [Recognise cadences](article:cadence-training).
 - **Aural Tests**: practice tests your teacher has shared (see below).
 
@@ -29,17 +30,17 @@ Nothing is locked: you can try any part at any time. Your progress is saved as y
 
 ## Practising with more than one child
 
-If you're a parent, each page has a **Who is practising?** list (**Who is singing?** on Sing the Scale). Choose your child before you start. Each child, and you, has a separate record: their own voice and key, Sing the Scale steps, Intervals level and settings, and Cadences levels. The choice stays as you move between the tabs.
+If you're a parent, each page has a **Who is practising?** list (**Who is singing?** on Sing the Scale). Choose your child before you start. Each child, and you, has a separate record: their own voice and key, Sing the Scale steps, Intervals level and settings, and Chords and Cadences levels. The choice stays as you move between the tabs.
 
 Your child's teacher sees only that child's progress.
 
 ## Starting a part again
 
-Each part has its own reset: **Start again** on Sing the Scale, **Reset All** on Intervals and **Reset levels** on Cadences. A reset clears only that part, and only for the person chosen in **Who is practising?**. It can't be undone.
+Each part has its own reset: **Start again** on Sing the Scale, **Reset All** on Intervals and **Reset levels** on Chords and Cadences. A reset clears only that part, and only for the person chosen in **Who is practising?**. It can't be undone.
 
 ## Aural Tests
 
 The **Aural Tests** tab has practice tests your teacher has shared, often exam-style recordings. Play each one and answer as you would in the exam. Some have extra versions (**Version A**, **Version B**) for more practice. If the tab is empty, your teacher hasn't shared any yet.
 
 !!! tip "What your teacher sees"
-    Your teacher can see how you're getting on in Sing the Scale, Intervals and Cadences: steps and levels passed, scores, how often and when you last practised, and which intervals you find hard. They never hear your singing: nothing is recorded.
+    Your teacher can see how you're getting on in Sing the Scale, Intervals, Chords and Cadences: steps and levels passed, scores, how often and when you last practised, and which intervals you find hard. They never hear your singing: nothing is recorded.

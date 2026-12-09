@@ -263,6 +263,17 @@ shots:
       - click: '#answer-buttons button >> nth=0'
       - wait: 800
 
+  - id: pupil-aural-chords-answer
+    role: pupil
+    url: /aural-training/chords/
+    crop: '#training-section'
+    steps:
+      - wait: 2000
+      - click: '#start-btn'
+      - wait: 3500
+      - click: '#answer-buttons .btn >> nth=1'
+      - wait: 1200
+
   - id: pupil-aural-intervals-levels
     role: pupil
     url: /aural-training/intervals/

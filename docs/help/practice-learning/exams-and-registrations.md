@@ -1,7 +1,7 @@
 ---
 title: "Exams: your programme, payment and results"
 summary: Check and approve your exam programme, pay the entry fee, and see your results.
-order: 13
+order: 14
 related: [aural-training, sight-reading, paying-by-card]
 last_reviewed: 2026-12-04
 ---

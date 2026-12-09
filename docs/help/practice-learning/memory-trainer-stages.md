@@ -1,7 +1,7 @@
 ---
 title: "Memory Trainer: stages and moving up"
 summary: How the Memory Trainer's stages work, when it suggests moving up or back, and why you might start at the end of the piece.
-order: 15
+order: 16
 related: [memory-trainer-getting-started]
 last_reviewed: 2026-12-04
 ---

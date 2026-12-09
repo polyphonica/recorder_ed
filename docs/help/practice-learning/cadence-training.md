@@ -1,8 +1,8 @@
 ---
 title: Recognise cadences
 summary: Tell perfect, plagal, imperfect and interrupted cadences apart by ear, in 8 levels across major and minor keys.
-order: 11
-related: [interval-training, aural-training, exams-and-registrations]
+order: 12
+related: [chord-training, aural-training, exams-and-registrations]
 last_reviewed: 2026-12-07
 ---
 

@@ -1,9 +1,9 @@
 ---
 title: Share aural tests and follow aural training
-summary: Upload exam-style aural tests for your pupils, and follow their progress in Sing the Scale, Intervals and Cadences from My Students, lesson pages and the Aural Training tab.
+summary: Upload exam-style aural tests for your pupils, and follow their progress in Sing the Scale, Intervals, Chords and Cadences from My Students, lesson pages and the Aural Training tab.
 order: 14
 related: [aural-training, sing-the-scale, register-pupils-for-exams]
-last_reviewed: 2026-12-08
+last_reviewed: 2026-12-09
 ---
 
 ## Upload aural tests
@@ -16,22 +16,23 @@ last_reviewed: 2026-12-08
 
 ## See your pupils' aural training
 
-Pupils work through **Sing the Scale**, **Intervals** and **Cadences** on their own (see [Aural training](article:aural-training)). You can follow their progress in three places:
+Pupils work through **Sing the Scale**, **Intervals**, **Chords** and **Cadences** on their own (see [Aural training](article:aural-training)). You can follow their progress in three places:
 
 - **My Students**: the **Aural** column shows when each pupil last practised, for example "Yesterday" or "Not started". Select it to open their aural progress.
-- **Lesson pages**: when you open or edit a lesson, a line under the lesson details sums up that pupil's aural training, for example "Practised 3 days ago (4 days in the last 2 weeks) · Intervals level 4 of 10 · finds Minor 6th hard". If a passed interval level is due a re-test, the line says so. Only you see it, not the pupil. **See aural progress** opens the full record.
+- **Lesson pages**: when you open or edit a lesson, a line under the lesson details sums up that pupil's aural training, for example "Practised 3 days ago (4 days in the last 2 weeks) · Intervals level 4 of 10 · finds Minor 6th hard". Once they've tried Chords, it shows their Chords levels too. If a passed Intervals or Chords level is due a re-test, the line says so. Only you see it, not the pupil. **See aural progress** opens the full record.
 - **The Aural Training tab**: open **My Students**, select **View Progress**, then **Aural Training**. Its badge counts the steps and levels they've passed.
 
 On the Aural Training tab, each pupil's section starts with **At a glance**:
 
 - how many days they practised in the last 2 weeks, and when they last practised;
 - intervals they find hard: below 75% right after 5 or more tries, worst first;
-- where they're stuck: a Sing the Scale step, Intervals level or Cadences level tried at least twice without passing, with their best score.
+- where they're stuck: a Sing the Scale step, or an Intervals, Chords or Cadences level, tried at least twice without passing, with their best score.
 
 Below that, for each pupil you see:
 
 - **Sing the Scale**: their voice and key (for example "Higher voice, D major (doh = D)"), and each of the steps (seven, or six in five-note mode): passed or not, best score, tries and when last practised.
 - **Intervals**: their level out of 10, intervals unlocked and mastered, overall accuracy, and how they practise (clef, starting notes, and up, down or together). A table shows each level: passed or not, best test out of 10, tests taken and when last passed. **Re-test due** means they passed it more than a month ago and haven't taken it again; **Before tests** means they passed it before levels had tests. Below that, each interval's accuracy and their recent sessions.
+- **Chords**: levels 1 to 4 (I, IV and V, then vi, ii and V7): passed or not, best test out of 10, tests taken, when last passed and when last practised, with re-tests due 30 days after a pass.
 - **Cadences**: levels 1 to 8: passed or not, best round out of 10, rounds tried and when last practised.
 
 ![A pupil's aural training progress, as their teacher sees it](shot:teacher-aural-progress)

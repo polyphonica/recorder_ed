@@ -2,8 +2,8 @@
 title: Train your ear with intervals
 summary: Name the distance between two notes, level by level with a short test for each, in the treble or bass clef, starting on any note, as in aural and theory exams.
 order: 10
-related: [cadence-training, sing-the-scale, aural-training]
-last_reviewed: 2026-12-08
+related: [chord-training, sing-the-scale, aural-training]
+last_reviewed: 2026-12-09
 ---
 
 An interval is the distance between two notes. In exams you may hear or see an interval starting on any note, written in the treble or the bass clef, so RECORDER-ED gives you a different starting note every time. Open **Aural Training**, then the **Intervals** tab. Parents: choose your child under **Who is practising?** first.
@@ -74,4 +74,4 @@ A month after you pass a level, RECORDER-ED asks you to take its test again, so 
 
 ## Starting again
 
-**Restart score** (in Practise) clears this session's score but keeps your level. **Reset All** clears your interval scores and test results and takes you back to level 1. Your settings are kept. Resets don't affect Sing the Scale or Cadences, and parents reset only the child who is chosen.
+**Restart score** (in Practise) clears this session's score but keeps your level. **Reset All** clears your interval scores and test results and takes you back to level 1. Your settings are kept. Resets don't affect Sing the Scale, Chords or Cadences, and parents reset only the child who is chosen.
