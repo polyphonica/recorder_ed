@@ -72,6 +72,17 @@ class ChordLevelTests(TestCase):
         self.assertTrue(AuralPracticeDay.objects.filter(student=self.user).exists())
         self.assertFalse(SkillProgress.objects.filter(student=self.user).exists())
 
+    def test_reset_one_level_keeps_the_others_and_later_levels_open(self):
+        for n in (1, 2, 3):
+            post(self.client, ATTEMPT_URL, {'skill': f'chord.level{n}', 'score': 9, 'max_score': 10})
+        res = post(self.client, RESET_URL, {'scope': 'chords', 'level': 2})
+        self.assertEqual(res.json(), {'reset': 'chords', 'level': 2})
+        rows = CL.learner_chord_rows(self.user)
+        self.assertEqual([r['passed'] for r in rows], [True, False, True, False])
+        self.assertEqual([r['open'] for r in rows], [True, True, True, True])
+        self.assertEqual(CL.current_level(rows), 2)
+        self.assertEqual(post(self.client, RESET_URL, {'scope': 'chords', 'level': 5}).status_code, 400)
+
     def test_reset_clears_only_chords(self):
         for skill in ['chord.level1', 'cadence.level1', 'scale.up']:
             SkillProgress.objects.create(student=self.user, skill=skill, passed=True, attempts=1)

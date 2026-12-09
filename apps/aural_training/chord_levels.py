@@ -74,10 +74,13 @@ def level_rows(skills, now=None):
             'last_practised': record.last_practised_at if record else None,
             'retest_due': bool(passed and passed_at and now - passed_at >= timedelta(days=RETEST_AFTER_DAYS)),
         })
-    # Open: passed levels and the first one not passed. Later levels are locked.
+    # Open: level 1, passed levels, any level up to the one after the highest
+    # passed (so resetting one level doesn't lock those after it), and any
+    # level already tested. Current: the first level not passed.
     current = next((r['n'] for r in rows if not r['passed']), LEVEL_COUNT)
+    highest_passed = max((r['n'] for r in rows if r['passed']), default=0)
     for r in rows:
-        r['open'] = r['passed'] or r['n'] <= current
+        r['open'] = r['passed'] or r['n'] <= max(current, highest_passed + 1) or r['attempts'] > 0
         r['current'] = r['n'] == current
     return rows
 

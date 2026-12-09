@@ -33,7 +33,9 @@ Below that, for each pupil you see:
 - **Sing the Scale**: their voice and key (for example "Higher voice, D major (doh = D)"), and each of the steps (seven, or six in five-note mode): passed or not, best score, tries and when last practised.
 - **Intervals**: their level out of 10, intervals unlocked and mastered, overall accuracy, and how they practise (clef, starting notes, and up, down or together). A table shows each level: passed or not, best test out of 10, tests taken and when last passed. **Re-test due** means they passed it more than a month ago and haven't taken it again; **Before tests** means they passed it before levels had tests. Below that, each interval's accuracy and their recent sessions.
 - **Chords**: levels 1 to 4 (I, IV and V, then vi, ii and V7): passed or not, best test out of 10, tests taken, when last passed and when last practised, with re-tests due 30 days after a pass.
-- **Cadences**: levels 1 to 8: passed or not, best round out of 10, rounds tried and when last practised. Pupils can reset a single Cadences level to do it again, which clears that level's score here too.
+- **Cadences**: levels 1 to 8: passed or not, best round out of 10, rounds tried and when last practised.
+
+Pupils can reset a single Chords or Cadences level to do it again, which clears that level's scores here too.
 
 ![A pupil's aural training progress, as their teacher sees it](shot:teacher-aural-progress)
 

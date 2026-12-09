@@ -26,7 +26,7 @@ For guardians, every page has a **"Who is singing / practising?"** selector, `?c
 Each tab has its own reset, which clears only that tab:
 - Sing the Scale: **Start again**, with an option to choose the voice and key again
 - Intervals: **Reset All**
-- Cadences: **Reset levels**, or **Reset this level** for one level (9 Dec 2026, user request: `progress/reset/` scope `cadences` with `level`; later levels stay open because a level is open if it's level 1, no higher than the highest passed + 1, or already tried)
+- Cadences: **Reset levels**, or **Reset this level** for one level (9 Dec 2026, user request: `progress/reset/` scope `cadences` with `level`; later levels stay open because a level is open if it's level 1, no higher than the highest passed + 1, or already tried). Chords got the same the same day (scope `chords` with `level`; `chord_levels.level_rows` and `recomputeOpen` in `chord-trainer.js` use the same open rule; hidden during a test)
 
 ---
 
@@ -177,7 +177,7 @@ My Students → View Progress → **Aural Training** shows one card per learner 
 |---|---|
 | `models.py` | `VoiceSettings` (voice_type, tonic_midi, five_note_mode, playback_speed; one per student/child). `SkillProgress` (generic: skill, attempts, best/last/max score, passed). `passed_at` (last pass). Skills: `scale.listen/up/down/doh_up/doh_down/top_doh/jump`, `cadence.level1`–`cadence.level8`, `interval.level1`–`interval.level10`. `suggest_voice_type()`, `DEFAULT_TONIC_MIDI`, min/max tonic. |
 | `views.py` | `learner_context()` (child selection, voice, scale_passed), `StudentTrainingView` (Intervals), `ScaleTrainingView`, `CadenceTrainingView`. Each passes a `json_script` config to its page. |
-| `api/views.py` | `get_child_profile()` (404 unless the child belongs to the user). `VoiceSettingsAPIView` (GET/PUT `voice/`; leaving `playback_speed` out keeps the stored value). `ScaleProgressAPIView` / `CadenceProgressAPIView`. `SkillAttemptAPIView` (POST `skill/attempt/`, passes at 75%). `ResetProgressAPIView` (POST `progress/reset/` with scope `intervals` / `scale` (+`include_voice`) / `cadences` (+`level` for one level) / `chords`). `LoadProgressAPIView` returns the interval level rows. |
+| `api/views.py` | `get_child_profile()` (404 unless the child belongs to the user). `VoiceSettingsAPIView` (GET/PUT `voice/`; leaving `playback_speed` out keeps the stored value). `ScaleProgressAPIView` / `CadenceProgressAPIView`. `SkillAttemptAPIView` (POST `skill/attempt/`, passes at 75%). `ResetProgressAPIView` (POST `progress/reset/` with scope `intervals` / `scale` (+`include_voice`) / `cadences` / `chords` (each + `level` for one level)). `LoadProgressAPIView` returns the interval level rows. |
 | `migrations/` | `0006` VoiceSettings + SkillProgress, `0007` playback_speed, `0008` cadence skill choices |
 | `templates/aural_training/` | `_tabs.html`, `scale_training.html`, `cadence_training.html`, and `student_training.html` (Intervals, still mostly inline JS) |
 
@@ -193,7 +193,7 @@ My Students → View Progress → **Aural Training** shows one card per learner 
 | `cadence-trainer.js` | Cadences UI: levels, rounds, feedback, learn panel, reset (all, or one level) |
 | `grand-staff.js` | `window.AuralStaff.draw`: chords on a VexFlow grand staff with Roman numerals (Cadences and Chords) |
 | `chord-core.js` | Pure logic (`window.ChordCore`): chords by function in a major key, voicings, levels, questions, test rounds, explanations |
-| `chord-trainer.js` | Chords UI: levels, practice with bass hint, tests and re-tests, notation, learn panel, reset |
+| `chord-trainer.js` | Chords UI: levels, practice with bass hint, tests and re-tests, notation, learn panel, reset (all, or one level) |
 | `chord-sing.js` | Chords: Sing it, chords I, IV, V, vi and ii (practice only): plays the chord, then listens with the mic |
 
 CDN versions: Tone.js 14.8.49 (jsdelivr), VexFlow 4.2.2 (cdnjs), pitchy 4.1.0 (jsdelivr `+esm`).

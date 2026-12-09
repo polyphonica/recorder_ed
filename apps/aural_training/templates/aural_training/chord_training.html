@@ -78,7 +78,10 @@
                 <div class="alert alert-warning mb-3 hidden" id="retest-nudge"></div>
                 <div class="level-grid mb-4" id="level-list"></div>
                 <div class="bg-info/10 border border-info/30 rounded-box p-4">
-                    <h3 class="font-bold text-xl" id="level-title">Level 1</h3>
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <h3 class="font-bold text-xl" id="level-title">Level 1</h3>
+                        <button type="button" class="btn btn-xs btn-ghost text-error hidden" id="reset-level" title="Clear this level's test scores and do it again"><i class="fas fa-rotate-left mr-1"></i>Reset this level</button>
+                    </div>
                     <p class="text-base mt-1" id="level-description"></p>
                     <p class="text-sm mt-2 opacity-80" id="level-progress-text"></p>
                     <div class="flex flex-wrap gap-2 mt-3">
@@ -226,8 +229,8 @@
 
 <dialog id="start-again-dialog" class="modal">
     <div class="modal-box">
-        <h3 class="font-bold text-lg">Reset your Chords levels?</h3>
-        <p class="py-3">Your Chords levels and test scores will be cleared and you'll start again at level 1. The other parts aren't affected.</p>
+        <h3 class="font-bold text-lg" id="start-again-title">Reset your Chords levels?</h3>
+        <p class="py-3" id="start-again-text">Your Chords levels and test scores will be cleared and you'll start again at level 1. The other parts aren't affected.</p>
         <p class="text-error text-sm hidden" id="start-again-error">Sorry, that didn't work. Please try again.</p>
         <div class="modal-action">
             <form method="dialog"><button class="btn btn-ghost">Cancel</button></form>

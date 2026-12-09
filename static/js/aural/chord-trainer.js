@@ -72,12 +72,15 @@
 
     // ------------------------------------------------------------------ Levels
 
-    // Open: passed levels and the first one not passed (as chord_levels.py does).
+    // Open: as chord_levels.py does. Level 1, passed levels, any level up to the
+    // one after the highest passed (resetting one level doesn't lock those after
+    // it), and any level already tested. Current: the first level not passed.
     function recomputeOpen() {
         const first = state.levels.find(r => !r.passed);
         const current = first ? first.n : state.levels.length;
+        const highestPassed = Math.max(0, ...state.levels.filter(r => r.passed).map(r => r.n));
         state.levels.forEach(r => {
-            r.open = r.passed || r.n <= current;
+            r.open = r.passed || r.n <= Math.max(current, highestPassed + 1) || r.attempts > 0;
             r.current = r.n === current;
         });
     }
@@ -112,6 +115,7 @@
         else status = 'Practise as much as you like, then take the test: ' + TEST_LENGTH + ' questions, no hints, ' + TEST_PASS + ' to pass.' +
             (r.max_score ? ' Your best so far: ' + r.best_score + ' out of ' + r.max_score + '.' : '');
         $('level-progress-text').textContent = status;
+        $('reset-level').classList.toggle('hidden', !r.attempts || state.part === 'test');
         $('test-btn').innerHTML = '<i class="fas fa-clipboard-check mr-2"></i>' +
             (r.retest_due ? 'Take the re-test' : r.passed ? 'Take the test again' : 'Take the test');
 
@@ -454,14 +458,34 @@
         await playChords(state.q.chords);
     });
 
-    $('start-again').addEventListener('click', () => {
+    // One dialog for both resets: all levels, or just the level chosen.
+    let resetLevel = null;
+    function openReset(n) {
+        resetLevel = n;
+        $('start-again-title').textContent = n ? 'Reset level ' + n + '?' : 'Reset your Chords levels?';
+        $('start-again-text').textContent = n
+            ? 'Your level ' + n + ' test scores will be cleared, so you can do it again from the start. Your other levels aren\'t affected.'
+            : 'Your Chords levels and test scores will be cleared and you\'ll start again at level 1. The other parts aren\'t affected.';
+        $('start-again-confirm').textContent = n ? 'Reset level ' + n : 'Reset levels';
         $('start-again-error').classList.add('hidden');
         $('start-again-dialog').showModal();
-    });
+    }
+    $('start-again').addEventListener('click', () => openReset(null));
+    $('reset-level').addEventListener('click', () => { if (!state.playing && state.part !== 'test') openReset(state.level); });
     $('start-again-confirm').addEventListener('click', async () => {
         const btn = $('start-again-confirm');
         btn.disabled = true;
         try {
+            if (resetLevel) {
+                await api('progress/reset/', { scope: 'chords', level: resetLevel });
+                Object.assign(row(resetLevel), {
+                    passed: false, best_score: null, max_score: null, attempts: 0, passed_at: null, retest_due: false, last_practised: null,
+                });
+                recomputeOpen();
+                $('start-again-dialog').close();
+                selectLevel(resetLevel);
+                return;
+            }
             await api('progress/reset/', { scope: 'chords' });
             state.levels.forEach(r => Object.assign(r, {
                 passed: false, best_score: null, max_score: null, attempts: 0, passed_at: null, retest_due: false,

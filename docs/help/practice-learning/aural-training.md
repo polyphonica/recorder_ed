@@ -36,7 +36,7 @@ Your child's teacher sees only that child's progress.
 
 ## Starting a part again
 
-Each part has its own reset: **Start again** on Sing the Scale, **Reset All** on Intervals and **Reset levels** on Chords and Cadences (Cadences can also reset a single level with **Reset this level**). A reset clears only that part, and only for the person chosen in **Who is practising?**. It can't be undone.
+Each part has its own reset: **Start again** on Sing the Scale, **Reset All** on Intervals and **Reset levels** on Chords and Cadences (both can also reset a single level with **Reset this level**). A reset clears only that part, and only for the person chosen in **Who is practising?**. It can't be undone.
 
 ## Aural Tests
 

@@ -69,4 +69,6 @@ It uses the key you chose in [Sing the Scale](article:sing-the-scale), so set up
 
 Choose the **Key**, or **Surprise me** for a different key each time. **Hear the key chord** plays chord I again, and **Learn the chords** plays each chord in the level after the key chord, so you can compare them. Chords play at the speed you chose in [Sing the Scale](article:sing-the-scale) (**Slow**, **Steady** or **Quick**).
 
-**Reset levels** clears your Chords levels and takes you back to level 1. It doesn't affect the other parts, and parents reset only the child who is chosen.
+To do one level again from the start, choose it and select **Reset this level** next to its name. Only that level's test scores are cleared: your other levels keep theirs, and the levels after it stay open.
+
+**Reset levels** clears all your Chords levels and takes you back to level 1. It doesn't affect the other parts, and parents reset only the child who is chosen.
