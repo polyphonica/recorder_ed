@@ -1,6 +1,6 @@
 ---
 title: Chord inversions and figured bass
-summary: Stage 2 of Chords. Hear whether a chord is in root position or an inversion, and name it the figured-bass way: Ia, Ib and Ic.
+summary: Stage 2 of Chords. Hear whether a chord is in root position or an inversion, and name it the figured-bass way, as Ia, Ib or Ic.
 order: 12
 related: [chord-training, cadence-training, aural-training]
 last_reviewed: 2026-12-09
