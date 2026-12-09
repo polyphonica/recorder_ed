@@ -3,6 +3,14 @@
     .aural-tabs { display: flex; flex-wrap: nowrap; overflow-x: auto; -webkit-overflow-scrolling: touch; scrollbar-width: thin; }
     .aural-tabs .tab { flex: 0 0 auto; white-space: nowrap; }
 </style>
+<!-- Stage 1: major keys, chords in root position. Stage 2: minor keys and inversions. -->
+<div class="flex flex-wrap items-center gap-3 mb-3" id="stage-switch">
+    <div class="join" role="group" aria-label="Stage">
+        <a href="{{ request.path }}{{ stage1_query }}" class="btn btn-sm join-item {% if stage == 2 %}btn-outline{% else %}btn-primary{% endif %}"{% if stage != 2 %} aria-current="true"{% endif %}>Stage 1</a>
+        <a href="{{ request.path }}{{ stage2_query }}" class="btn btn-sm join-item {% if stage == 2 %}btn-primary{% else %}btn-outline{% endif %}"{% if stage == 2 %} aria-current="true"{% endif %}>Stage 2</a>
+    </div>
+    <span class="text-sm text-base-content/70">{% if stage == 2 %}Minor keys and inversions, with figured bass. Best after Stage 1.{% else %}Major keys, with chords in root position.{% endif %}</span>
+</div>
 <nav class="tabs tabs-boxed aural-tabs mb-6" aria-label="Parts of Aural Training">
     <a href="{% url 'aural_training:overview' %}{{ child_query }}" class="tab{% if active_tab == 'overview' %} tab-active{% endif %}">
         <i class="fas fa-th-large mr-2"></i>Overview
@@ -23,6 +31,13 @@
         <i class="fas fa-headphones mr-2"></i>Aural Tests
     </a>
 </nav>
+{% if stage == 2 and active_tab == 'scale' %}
+<div class="alert mb-6" data-stage-note><i class="fas fa-circle-info"></i><span>Singing the minor scale is coming to Stage 2. Until then, Sing the Scale is the same in both stages.</span></div>
+{% elif stage == 2 and active_tab == 'intervals' %}
+<div class="alert mb-6" data-stage-note><i class="fas fa-circle-info"></i><span>Intervals is the same in both stages: your levels carry on here.</span></div>
+{% elif stage == 2 and active_tab == 'tests' %}
+<div class="alert mb-6" data-stage-note><i class="fas fa-circle-info"></i><span>Aural Tests are the same in both stages.</span></div>
+{% endif %}
 <script>
     // Phones: scroll the tab bar so the open tab is in view.
     (function () {

@@ -44,7 +44,7 @@ class OverviewTests(TestCase):
         self.assertContains(res, 'Carry on with Cadences')
         self.assertContains(res, f'/aural-training/cadences/?child={self.child.id}')
         self.assertContains(res, '1 of 7 steps passed')
-        self.assertContains(res, '1 of 8 levels passed')
+        self.assertContains(res, '1 of 4 levels passed')   # Stage 1 Cadences: levels 1-4
         self.assertNotContains(res, 'Start here</span>')
 
         # The parent's own record is separate.

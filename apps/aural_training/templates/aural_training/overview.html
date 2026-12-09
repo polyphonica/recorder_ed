@@ -37,6 +37,9 @@
     </div>
     {% endif %}
 
+    {% if stage == 2 %}
+    {% include 'aural_training/_overview_stage2.html' %}
+    {% else %}
     <!-- Carry on, or where to start -->
     <div class="alert alert-info mb-6" id="carry-on">
         {% if carry_on %}
@@ -113,10 +116,10 @@
         <a href="{% url 'aural_training:cadence_training' %}{{ child_query }}" class="card card-section shadow-xl hover:shadow-2xl transition-shadow" data-part="cadences">
             <div class="card-body">
                 <h2 class="card-title"><i class="fas fa-flag-checkered text-primary"></i><span class="opacity-50">4.</span> Cadences</h2>
-                <p class="text-base-content/70">Hear the last two chords of a phrase and name the cadence: perfect, plagal, imperfect or interrupted.</p>
+                <p class="text-base-content/70">Hear the last two chords of a phrase and name the cadence: perfect, plagal, imperfect or interrupted, in major keys.</p>
                 <div class="mt-auto pt-2">
-                    <p class="font-semibold">{{ summary.cadences_passed }} of {{ cadences_total }} levels passed</p>
-                    <progress class="progress progress-primary w-full" value="{{ summary.cadences_passed }}" max="{{ cadences_total }}"></progress>
+                    <p class="font-semibold">{{ summary.cadences_passed_stage1 }} of {{ cadences_total }} levels passed</p>
+                    <progress class="progress progress-primary w-full" value="{{ summary.cadences_passed_stage1 }}" max="{{ cadences_total }}"></progress>
                 </div>
             </div>
         </a>
@@ -136,6 +139,7 @@
             </div>
         </a>
     </div>
+    {% endif %}
 </div>
 </div>
 

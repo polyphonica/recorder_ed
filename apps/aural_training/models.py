@@ -400,10 +400,11 @@ SKILL_CHOICES = [
     ('cadence.level2', 'Cadences: level 2 (adds plagal)'),
     ('cadence.level3', 'Cadences: level 3 (adds interrupted)'),
     ('cadence.level4', 'Cadences: level 4 (end of a phrase)'),
-    ('cadence.level5', 'Cadences: level 5 (minor: perfect, imperfect)'),
-    ('cadence.level6', 'Cadences: level 6 (minor: adds plagal)'),
-    ('cadence.level7', 'Cadences: level 7 (minor: adds interrupted)'),
-    ('cadence.level8', 'Cadences: level 8 (minor: end of a phrase)'),
+    # Minor keys: Stage 2 (moved there 9 Dec 2026; the skill names stay).
+    ('cadence.level5', 'Cadences: stage 2, level 1 (minor: perfect, imperfect)'),
+    ('cadence.level6', 'Cadences: stage 2, level 2 (minor: adds plagal)'),
+    ('cadence.level7', 'Cadences: stage 2, level 3 (minor: adds interrupted)'),
+    ('cadence.level8', 'Cadences: stage 2, level 4 (minor: end of a phrase)'),
     ('interval.level1', 'Intervals: level 1 (perfect 5th, octave)'),
     ('interval.level2', 'Intervals: level 2 (adds perfect 4th)'),
     ('interval.level3', 'Intervals: level 3 (adds major 3rd)'),
@@ -418,6 +419,10 @@ SKILL_CHOICES = [
     ('chord.level2', 'Chords: level 2 (adds VI)'),
     ('chord.level3', 'Chords: level 3 (adds II)'),
     ('chord.level4', 'Chords: level 4 (adds V7)'),
+    # Stage 2: inversions in a major key, with figured bass.
+    ('chord.s2.level1', 'Chords: stage 2, level 1 (Ia, Ib)'),
+    ('chord.s2.level2', 'Chords: stage 2, level 2 (adds IV and V, a and b)'),
+    ('chord.s2.level3', 'Chords: stage 2, level 3 (adds Ic before V-I)'),
 ]
 
 

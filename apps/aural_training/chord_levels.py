@@ -8,6 +8,11 @@ level asks for a re-test once RETEST_AFTER_DAYS have gone by: a prompt, not a lo
 
 Level results are SkillProgress rows 'chord.level1' ... 'chord.level4'.
 The chord keys match static/js/aural/chord-core.js.
+
+Stage 2 (agreed 9 Dec 2026): inversions in a major key with figured bass
+(Ia 5/3, Ib 6/3, Ic 6/4), in rows 'chord.s2.level1' ... Its levels list all
+their chords (level 3 is a different kind of question: which chord comes
+before V-I, where Ic lives), so they aren't simply cumulative.
 """
 from datetime import timedelta
 
@@ -24,6 +29,14 @@ NEW_CHORDS = [
 ]
 LEVEL_COUNT = len(NEW_CHORDS)
 
+# Stage 2: (new chords, all the level's chords), level 1 first.
+STAGE2_LEVELS = [
+    (['Ia', 'Ib'], ['Ia', 'Ib']),
+    (['IVa', 'IVb', 'Va', 'Vb'], ['Ia', 'Ib', 'IVa', 'IVb', 'Va', 'Vb']),
+    (['Ic'], ['Ia', 'Ib', 'Ic', 'IVa', 'IVb']),
+]
+STAGE2_COUNT = len(STAGE2_LEVELS)
+
 # Roman numeral and the chord's name, for teachers and labels.
 CHORD_NAMES = {
     'I': 'I (tonic)',
@@ -32,40 +45,59 @@ CHORD_NAMES = {
     'V': 'V (dominant)',
     'V7': 'V7 (dominant 7th)',
     'VI': 'VI (submediant)',
+    'Ia': 'Ia (5/3)',
+    'Ib': 'Ib (6/3)',
+    'Ic': 'Ic (cadential 6/4, before V-I)',
+    'IVa': 'IVa (5/3)',
+    'IVb': 'IVb (6/3)',
+    'Va': 'Va (5/3)',
+    'Vb': 'Vb (6/3)',
 }
 
 
-def skill_name(n):
-    return f'chord.level{n}'
+def level_count(stage=1):
+    return STAGE2_COUNT if stage == 2 else LEVEL_COUNT
 
 
-def level_chords(n):
-    """All the chords in level n (1-based): everything up to and including its new ones."""
+def skill_name(n, stage=1):
+    return f'chord.s2.level{n}' if stage == 2 else f'chord.level{n}'
+
+
+def new_chords(n, stage=1):
+    return STAGE2_LEVELS[n - 1][0] if stage == 2 else NEW_CHORDS[n - 1]
+
+
+def level_chords(n, stage=1):
+    """All the chords in level n (1-based): Stage 1 has everything up to and including its new ones."""
+    if stage == 2:
+        return STAGE2_LEVELS[n - 1][1]
     return [c for new in NEW_CHORDS[:n] for c in new]
 
 
-def level_label(n):
-    names = ', '.join(CHORD_NAMES[c] for c in NEW_CHORDS[n - 1])
+def level_label(n, stage=1):
+    names = ', '.join(CHORD_NAMES[c] for c in new_chords(n, stage))
     return names if n == 1 else f'adds {names}'
 
 
-def level_rows(skills, now=None):
+def level_rows(skills, now=None, stage=1):
     """
-    One dict per level for a learner.
+    One dict per level for a learner, for Stage 1 or Stage 2.
       skills: {skill name: SkillProgress} for the learner's 'chord.' skills.
     """
     now = now or timezone.now()
     rows = []
-    for n in range(1, LEVEL_COUNT + 1):
-        record = skills.get(skill_name(n))
+    count = level_count(stage)
+    for n in range(1, count + 1):
+        record = skills.get(skill_name(n, stage))
         passed = bool(record and record.passed)
         passed_at = record.passed_at if passed else None
         rows.append({
             'n': n,
-            'skill': skill_name(n),
-            'new_chords': NEW_CHORDS[n - 1],
-            'chords': level_chords(n),
-            'label': level_label(n),
+            'skill': skill_name(n, stage),
+            'stage': stage,
+            'new_chords': new_chords(n, stage),
+            'chords': level_chords(n, stage),
+            'label': level_label(n, stage),
             'passed': passed,
             'best_score': record.best_score if record and record.max_score else None,
             'max_score': record.max_score if record and record.max_score else None,
@@ -77,7 +109,7 @@ def level_rows(skills, now=None):
     # Open: level 1, passed levels, any level up to the one after the highest
     # passed (so resetting one level doesn't lock those after it), and any
     # level already tested. Current: the first level not passed.
-    current = next((r['n'] for r in rows if not r['passed']), LEVEL_COUNT)
+    current = next((r['n'] for r in rows if not r['passed']), count)
     highest_passed = max((r['n'] for r in rows if r['passed']), default=0)
     for r in rows:
         r['open'] = r['passed'] or r['n'] <= max(current, highest_passed + 1) or r['attempts'] > 0
@@ -85,13 +117,13 @@ def level_rows(skills, now=None):
     return rows
 
 
-def learner_chord_rows(student, child_profile=None, now=None):
+def learner_chord_rows(student, child_profile=None, now=None, stage=1):
     from .models import SkillProgress
 
     skills = {s.skill: s for s in SkillProgress.objects.filter(
         student=student, child_profile=child_profile, skill__startswith='chord.',
     )}
-    return level_rows(skills, now)
+    return level_rows(skills, now, stage)
 
 
 def current_level(rows):

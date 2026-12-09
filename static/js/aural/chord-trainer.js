@@ -22,6 +22,13 @@
     const SPEED_SECONDS = { slow: 1.6, steady: 1.2, quick: 0.9 };   // per chord
     const RANDOM = 'random';
     const KEY_STORE = 'chord-key';
+    // Stage 1: chords by function. Stage 2: inversions, with figured bass.
+    const STAGE = cfg.stage === 2 ? 2 : 1;
+    const LV = STAGE === 2 ? CH.LEVELS2 : CH.LEVELS;
+    const ORDER = STAGE === 2 ? CH.ORDER2 : CH.ORDER;
+    const SKILL = STAGE === 2 ? 'chord.s2.level' : 'chord.level';
+    // The kind of question for the level: plain, or 'cadence' (the chord, then V and I).
+    const context = () => (LV[state.level - 1] && LV[state.level - 1].context) || null;
 
     const state = {
         levels: cfg.levels || [],
@@ -106,9 +113,10 @@
 
         const r = row(state.level);
         if (!r) return;
-        $('level-title').textContent = 'Level ' + r.n + ': ' + andList(r.new_chords.map(CH.label));
-        $('level-description').textContent = CH.LEVELS[r.n - 1].description +
-            (r.n > 1 ? ' With the chords you know, that makes ' + r.chords.length + ' to choose from.' : '');
+        const lv = LV[r.n - 1];
+        $('level-title').textContent = 'Level ' + r.n + ': ' + (lv.title || andList(r.new_chords.map(CH.label)));
+        $('level-description').textContent = lv.description +
+            (r.n > 1 ? (STAGE === 2 ? ' That makes ' : ' With the chords you know, that makes ') + r.chords.length + ' to choose from.' : '');
         let status;
         if (r.retest_due) status = "Passed, but it's been a while: take the test again to keep it fresh.";
         else if (r.passed) status = 'Passed. Your best score: ' + r.best_score + ' out of ' + r.max_score + '.';
@@ -197,17 +205,20 @@
         const list = $('learn-list');
         list.innerHTML = '';
         const r = row(state.level);
-        CH.ORDER.filter(id => r.chords.includes(id)).forEach(id => {
+        ORDER.filter(id => r.chords.includes(id)).forEach(id => {
             const btn = document.createElement('button');
             btn.type = 'button';
             btn.className = 'btn btn-outline h-auto py-2 justify-start text-left';
             const c = CH.CHORDS[id];
-            const built = id === 'V7' ? 'Chord V with fa added on top' : 'Built on ' + CH.rootSolfa(id) + (c.minor ? ', a minor chord' : '');
+            const built = c.base
+                ? 'Chord ' + c.base + ' with ' + CH.bassSolfa(id) + ' in the bass: ' + CH.POSITIONS[c.inversion].name + ' (' + c.figure + ')' +
+                  (context() === 'cadence' ? ', then V and I' : '')
+                : id === 'V7' ? 'Chord V with fa added on top' : 'Built on ' + CH.rootSolfa(id) + (c.minor ? ', a minor chord' : '');
             btn.innerHTML = '<span><i class="fas fa-play mr-2"></i><strong>' + CH.label(id) + '</strong><br>' +
                 '<span class="text-xs font-normal opacity-80">' + built + '</span></span>';
             btn.addEventListener('click', () => {
                 if (state.playing) return;
-                playChords(CH.makeQuestion(id, pickKey()).chords);
+                playChords(CH.makeQuestion(id, pickKey(), Math.random, context()).chords);
             });
             list.appendChild(btn);
         });
@@ -222,9 +233,10 @@
         $('test-result').classList.add('hidden');
         $('test-nudge').classList.add('hidden');
         $('practice-score').classList.add('hidden');
-        $('part-intro').textContent = testing
-            ? "You'll hear the key chord, then another chord. Which chord is it?"
-            : "You'll hear the key chord, then another chord. Which chord is it? Use the hint if you're not sure.";
+        const what = context() === 'cadence'
+            ? "You'll hear the key chord, then a chord, then V and I. Which chord comes before V–I?"
+            : "You'll hear the key chord, then another chord. Which chord is it" + (STAGE === 2 ? ', and which note is in the bass?' : '?');
+        $('part-intro').textContent = testing ? what : what + " Use the hint if you're not sure.";
         $('practise-btn').classList.toggle('btn-active', !testing);
     }
 
@@ -246,7 +258,7 @@
         state.part = 'test';
         state.test = {
             level: r.n,
-            round: CH.buildTestRound(r.new_chords, r.chords, Math.random, TEST_LENGTH, MIN_EACH_NEW),
+            round: CH.buildTestRound(r.new_chords, r.chords, Math.random, TEST_LENGTH, CH.minEachNew(r.new_chords, TEST_LENGTH, MIN_EACH_NEW)),
             index: 0,
             score: 0,
             retest: r.passed,
@@ -266,7 +278,7 @@
         const id = state.part === 'test'
             ? state.test.round[state.test.index]
             : CH.practiceChord(r.chords, state.recent);
-        const q = CH.makeQuestion(id, pickKey(previousKeyId));
+        const q = CH.makeQuestion(id, pickKey(previousKeyId), Math.random, context());
         state.q = q;
         state.answered = false;
         state.chosen = null;
@@ -293,7 +305,7 @@
         const box = $('answer-buttons');
         box.innerHTML = '';
         box.classList.remove('answered');
-        CH.ORDER.filter(id => chords.includes(id)).forEach(id => {
+        ORDER.filter(id => chords.includes(id)).forEach(id => {
             const btn = document.createElement('button');
             btn.type = 'button';
             btn.className = 'btn btn-outline btn-lg';
@@ -308,10 +320,25 @@
     function showHint() {
         const q = state.q;
         if (!q || state.part === 'test') return;
-        const chords = CH.ORDER.filter(id => row(state.level).chords.includes(id) && id !== 'V7');
-        const roots = chords.map(CH.rootSolfa);
         const el = $('hint-text');
         el.className = 'alert mb-4';
+        if (STAGE === 2) {
+            // Stage 2: the bass note tells you the chord and its position.
+            const options = ORDER.filter(id => row(state.level).chords.includes(id));
+            el.innerHTML = '<i class="fas fa-lightbulb"></i><span>Listen to the lowest notes: first doh, then the bass of the chord. Sing up from doh to find it: ' +
+                andList(options.map(id => CH.bassSolfa(id) + ' is ' + id)) + '.' +
+                (options.includes('Ic') ? ' Both Ic and V have soh in the bass, but in Ic the upper notes are still chord I, waiting to move.' : '') +
+                '</span>';
+            state.playing = true;
+            setPlayButtons(true);
+            Audio.playSequence(CH.bassHint(q), gap()).finally(() => {
+                state.playing = false;
+                setPlayButtons(false);
+            });
+            return;
+        }
+        const chords = CH.ORDER.filter(id => row(state.level).chords.includes(id) && id !== 'V7');
+        const roots = chords.map(CH.rootSolfa);
         el.innerHTML = '<i class="fas fa-lightbulb"></i><span>Listen to the lowest notes: first doh, then the bass of the chord. ' +
             'Is the bass ' + andList(roots).replace(/ and ([^ ]+)$/, ' or $1') + '? Sing up from doh to find it. ' +
             'The chord is named after its bass note: ' + andList(chords.map(id => CH.rootSolfa(id) + ' is ' + id)) + '.' +
@@ -351,7 +378,8 @@
               ' You chose ' + CH.label(chosen) + '.</div>';
 
         $('notation-section').classList.remove('hidden');
-        $('notation-caption').textContent = 'The key chord (I), then ' + q.chords[1].roman + ' (' + q.chords[1].name + ')';
+        $('notation-caption').textContent = 'The key chord (I), then ' + q.chords[1].roman + ' (' + q.chords[1].name + ')' +
+            (q.chords[1].figure ? ', figured ' + q.chords[1].figure : '') + (q.context === 'cadence' ? ', then V and I' : '');
         window.AuralStaff.draw($('notation-output'), q.key, q.chords, 1);
         $('compare-buttons').classList.remove('hidden');
         $('hear-chosen').classList.toggle('hidden', correct);
@@ -387,7 +415,7 @@
     function notePractised() {
         if (state.practised.has(state.level)) return;
         state.practised.add(state.level);
-        api('skill/practised/', { skill: 'chord.level' + state.level }).catch(e => console.error(e));
+        api('skill/practised/', { skill: SKILL + state.level }).catch(e => console.error(e));
     }
 
     async function finishTest() {
@@ -395,7 +423,7 @@
         const passed = t.score >= TEST_PASS;
         let saved = false;
         try {
-            const p = await api('skill/attempt/', { skill: 'chord.level' + t.level, score: t.score, max_score: TEST_LENGTH });
+            const p = await api('skill/attempt/', { skill: SKILL + t.level, score: t.score, max_score: TEST_LENGTH });
             saved = !!(p && p.skill);
             const r = row(t.level);
             r.passed = p.passed;
@@ -442,7 +470,7 @@
     $('hear-answer').addEventListener('click', () => { if (!state.playing && state.q) playChords(state.q.chords); });
     $('hear-chosen').addEventListener('click', () => {
         if (state.playing || !state.q || !state.chosen) return;
-        playChords(CH.makeQuestion(state.chosen, state.q.key).chords);
+        playChords(CH.makeQuestion(state.chosen, state.q.key, Math.random, state.q.context).chords);
     });
     $('key-chord-btn').addEventListener('click', () => {
         if (state.playing) return;
@@ -454,7 +482,7 @@
         store($('key-select').value);
         const q = state.q;
         if (state.playing || !q || state.answered) return;
-        state.q = CH.makeQuestion(q.chord, pickKey(q.key.id));
+        state.q = CH.makeQuestion(q.chord, pickKey(q.key.id), Math.random, q.context);
         await playChords(state.q.chords);
     });
 
@@ -462,10 +490,11 @@
     let resetLevel = null;
     function openReset(n) {
         resetLevel = n;
-        $('start-again-title').textContent = n ? 'Reset level ' + n + '?' : 'Reset your Chords levels?';
+        $('start-again-title').textContent = n ? 'Reset level ' + n + '?' : 'Reset your Stage ' + STAGE + ' Chords levels?';
         $('start-again-text').textContent = n
             ? 'Your level ' + n + ' test scores will be cleared, so you can do it again from the start. Your other levels aren\'t affected.'
-            : 'Your Chords levels and test scores will be cleared and you\'ll start again at level 1. The other parts aren\'t affected.';
+            : 'Your Stage ' + STAGE + ' Chords levels and test scores will be cleared and you\'ll start again at its level 1. Stage ' + (3 - STAGE) +
+              ' Chords and the other parts aren\'t affected.';
         $('start-again-confirm').textContent = n ? 'Reset level ' + n : 'Reset levels';
         $('start-again-error').classList.add('hidden');
         $('start-again-dialog').showModal();
@@ -477,7 +506,7 @@
         btn.disabled = true;
         try {
             if (resetLevel) {
-                await api('progress/reset/', { scope: 'chords', level: resetLevel });
+                await api('progress/reset/', { scope: 'chords', level: resetLevel, stage: STAGE });
                 Object.assign(row(resetLevel), {
                     passed: false, best_score: null, max_score: null, attempts: 0, passed_at: null, retest_due: false, last_practised: null,
                 });
@@ -486,7 +515,7 @@
                 selectLevel(resetLevel);
                 return;
             }
-            await api('progress/reset/', { scope: 'chords' });
+            await api('progress/reset/', { scope: 'chords', stage: STAGE });
             state.levels.forEach(r => Object.assign(r, {
                 passed: false, best_score: null, max_score: null, attempts: 0, passed_at: null, retest_due: false,
             }));

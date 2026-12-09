@@ -355,7 +355,8 @@ class ResetProgressAPIView(APIView):
       scope 'intervals': clear interval scores, unlocked intervals and level results (back to level 1).
       scope 'scale': clear Sing the Scale scores; with include_voice, also the
       voice and key so the student chooses them again.
-      scope 'cadences': clear cadence levels (back to level 1); with level N,
+      scope 'cadences': clear cadence levels (back to level 1); with stage 1 or 2,
+      only that stage's levels (1-4 or 5-8); with level N,
       clear only that level's score (the other levels and what's open stay).
       scope 'chords': clear Chords levels (back to level 1); with level N, as for cadences.
     Session history is kept.
@@ -377,7 +378,9 @@ class ResetProgressAPIView(APIView):
             if request.data.get('include_voice'):
                 VoiceSettings.objects.filter(student=request.user, child_profile=child).delete()
         elif scope in ('cadences', 'chords'):
-            prefix = 'cadence.' if scope == 'cadences' else 'chord.'
+            stage = request.data.get('stage')
+            chord_stage2 = scope == 'chords' and stage in (2, '2')
+            prefix = 'cadence.' if scope == 'cadences' else ('chord.s2.' if chord_stage2 else 'chord.')
             records = SkillProgress.objects.filter(student=request.user, child_profile=child)
             level = request.data.get('level')
             if level is not None:
@@ -386,6 +389,18 @@ class ResetProgressAPIView(APIView):
                     return Response({'error': 'unknown level'}, status=status.HTTP_400_BAD_REQUEST)
                 records.filter(skill=skill).delete()
                 return Response({'reset': scope, 'level': int(level)})
+            if scope == 'chords' and stage in (1, '1'):
+                # Stage 1 Chords only (Stage 2 rows are chord.s2.*).
+                records.filter(skill__startswith='chord.level').delete()
+                return Response({'reset': scope, 'stage': 1})
+            if chord_stage2:
+                records.filter(skill__startswith=prefix).delete()
+                return Response({'reset': scope, 'stage': 2})
+            if scope == 'cadences' and stage in (1, 2, '1', '2'):
+                # One stage's cadence levels: 1-4 (major) or 5-8 (minor).
+                first = 1 if int(stage) == 1 else 5
+                records.filter(skill__in=[f'cadence.level{n}' for n in range(first, first + 4)]).delete()
+                return Response({'reset': scope, 'stage': int(stage)})
             records.filter(skill__startswith=prefix).delete()
         else:
             return Response(

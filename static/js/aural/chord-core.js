@@ -31,6 +31,51 @@
     // The order the answer buttons are shown in.
     const ORDER = ['I', 'II', 'IV', 'V', 'V7', 'VI'];
 
+    /*
+     * Stage 2 (agreed 9 Dec 2026): inversions in a major key, named the UK way,
+     * with figured bass: a = root position (5/3), b = first inversion (6/3),
+     * c = second inversion (6/4). `inversion` is which chord note is in the
+     * bass (0 root, 1 3rd, 2 5th).
+     */
+    const POSITIONS = [
+        { figure: '5/3', name: 'root position' },
+        { figure: '6/3', name: 'first inversion' },
+        { figure: '6/4', name: 'second inversion' },
+    ];
+    function inverted(base, letter, inversion) {
+        const c = CHORDS[base];
+        return Object.assign({}, c, {
+            roman: c.roman + letter, base, inversion, figure: POSITIONS[inversion].figure,
+            term: c.term + ' · ' + POSITIONS[inversion].figure,
+        });
+    }
+    Object.assign(CHORDS, {
+        Ia: inverted('I', 'a', 0), Ib: inverted('I', 'b', 1), Ic: inverted('I', 'c', 2),
+        IVa: inverted('IV', 'a', 0), IVb: inverted('IV', 'b', 1),
+        Va: inverted('V', 'a', 0), Vb: inverted('V', 'b', 1),
+    });
+    const ORDER2 = ['Ia', 'Ib', 'Ic', 'IVa', 'IVb', 'Va', 'Vb'];
+
+    // Stage 2 levels (must match apps/aural_training/chord_levels.py). Level 3
+    // asks which chord comes before V–I, the place where Ic (the cadential 6/4) lives.
+    const LEVELS2 = [
+        {
+            n: 1, newChords: ['Ia', 'Ib'], chords: ['Ia', 'Ib'],
+            title: 'Chord I: root position or first inversion',
+            description: 'Chord I with doh in the bass is in root position: Ia, figured 5/3. With mi in the bass it is in first inversion: Ib, figured 6/3. Listen to the bass.',
+        },
+        {
+            n: 2, newChords: ['IVa', 'IVb', 'Va', 'Vb'], chords: ['Ia', 'Ib', 'IVa', 'IVb', 'Va', 'Vb'],
+            title: 'Chords IV and V, root position and first inversion',
+            description: 'Chords IV and V as well, each in root position (5/3) or first inversion (6/3). Find the bass note, then the chord.',
+        },
+        {
+            n: 3, newChords: ['Ic'], chords: ['Ia', 'Ib', 'Ic', 'IVa', 'IVb'], context: 'cadence',
+            title: 'Before the cadence: the cadential 6/4 (Ic)',
+            description: 'You hear a chord, then V and I. Which chord comes before V–I? Listen for Ic, chord I with soh in the bass (6/4), which pushes on to V.',
+        },
+    ];
+
     const LEVELS = [
         { n: 1, newChords: ['I', 'IV', 'V'], description: 'The three main chords of a major key: the tonic, subdominant and dominant.' },
         { n: 2, newChords: ['VI'], description: 'Adds chord VI, the submediant: a minor chord, built on la.' },
@@ -71,6 +116,40 @@
             [[1, 2], [6, 1], [3, 1], [6, -1]],
         ],
     };
+    // Stage 2: the same root-position voicings, and voicings with the 3rd or 5th in the bass.
+    Object.assign(VOICINGS, {
+        Ia: VOICINGS.I,
+        Ib: [
+            [[1, 2], [5, 1], [1, 1], [3, 0]],
+            [[5, 2], [1, 2], [5, 1], [3, 0]],
+        ],
+        Ic: [
+            [[3, 2], [1, 2], [5, 1], [5, 0]],
+            [[1, 2], [5, 1], [3, 1], [5, 0]],
+        ],
+        IVa: VOICINGS.IV,
+        IVb: [
+            [[1, 2], [4, 1], [1, 1], [6, 0]],
+            [[4, 2], [1, 2], [4, 1], [6, 0]],
+        ],
+        Va: VOICINGS.V,
+        Vb: [
+            [[2, 2], [5, 1], [2, 1], [7, -1]],
+            [[5, 1], [2, 1], [5, 0], [7, -1]],
+        ],
+    });
+    // Before the cadence (Stage 2, level 3): the chord, then V and I. The upper
+    // voices start on the same notes each time, so only the bass gives it away.
+    const CADENCE_VOICINGS = {
+        Ia: [[1, 2], [5, 1], [3, 1], [1, 0]],
+        Ib: [[1, 2], [5, 1], [1, 1], [3, 0]],
+        Ic: [[1, 2], [5, 1], [3, 1], [5, 0]],
+        IVa: [[1, 2], [6, 1], [4, 1], [4, 0]],
+        IVb: [[1, 2], [4, 1], [1, 1], [6, 0]],
+    };
+    const CADENCE_V = [[7, 1], [5, 1], [2, 1], [5, 0]];
+    const CADENCE_I = [[1, 2], [5, 1], [3, 1], [1, 0]];
+
     // The key chord that comes before every question.
     const KEY_CHORD = VOICINGS.I[0];
 
@@ -112,6 +191,7 @@
         return items.map(([id, voicing]) => ({
             id,
             roman: CHORDS[id].roman,
+            figure: CHORDS[id].figure || null,
             name: chordName(key, id),
             notes: voicing.map(([deg, oct]) => CC.spellNote(key, deg, oct, 0, shift)),
         }));
@@ -122,12 +202,15 @@
     }
 
     /*
-     * A question: the key chord, then the chord to name.
-     * Returns {chord, key, chords: [key chord, the chord]}.
+     * A question: the key chord, then the chord to name (chords[1]).
+     * With context 'cadence' (Stage 2, level 3), V and I follow it.
+     * Returns {chord, key, context, chords}.
      */
-    function makeQuestion(id, key, rand = Math.random) {
-        const chords = realise(key, [['I', KEY_CHORD], [id, pick(VOICINGS[id], rand)]]);
-        return { chord: id, key, chords };
+    function makeQuestion(id, key, rand = Math.random, context = null) {
+        const items = context === 'cadence'
+            ? [['I', KEY_CHORD], [id, CADENCE_VOICINGS[id]], ['Va', CADENCE_V], ['Ia', CADENCE_I]]
+            : [['I', KEY_CHORD], [id, pick(VOICINGS[id], rand)]];
+        return { chord: id, key, context, chords: realise(key, items) };
     }
 
     // The key chord on its own ("Hear the key chord").
@@ -159,6 +242,12 @@
         return LEVELS.slice(0, n).flatMap(l => l.newChords);
     }
 
+    // How many of each new chord a test must have: 3, or fewer when there are
+    // so many new chords that 3 each wouldn't fit.
+    function minEachNew(newChords, length = 10, wanted = 3) {
+        return Math.max(1, Math.min(wanted, Math.floor(length / newChords.length)));
+    }
+
     // The answer button text, e.g. "V – Dominant".
     function label(id) {
         return CHORDS[id].roman + ' – ' + CHORDS[id].term;
@@ -171,6 +260,7 @@
     function explain(question) {
         const { key, chord: id } = question;
         const c = CHORDS[id];
+        if (c.base) return explainInversion(question);
         const solfa = SOLFA[c.root - 1];
         const what = chordName(key, id) + ' (' + chordLetters(key, id) + ') in ' + CC.keyLabel(key) + '.';
         if (c.seventh) {
@@ -181,6 +271,27 @@
             c.roman + ', the ' + c.term.toLowerCase() + '.';
         if (c.minor) text += ' It\'s a minor chord.';
         return text;
+    }
+
+    // Stage 2: which note of the chord is in the bass, and what that makes it.
+    function explainInversion(question) {
+        const { key, chord: id } = question;
+        const c = CHORDS[id];
+        const bassDegree = c.degrees[c.inversion];
+        const bassLetter = noteLetters(CC.spellNote(key, bassDegree, 0, 0));
+        const parts = [chordName(key, id) + ' (' + chordLetters(key, id) + ') in ' + CC.keyLabel(key) +
+            ', chord ' + c.base + ', with ' + bassLetter + ' (' + SOLFA[bassDegree - 1] + ') in the bass.'];
+        if (c.inversion === 0) parts.push('The root is in the bass, so it\'s in root position: ' + c.roman + ', figured 5/3 (the other notes are a 5th and a 3rd above the bass).');
+        if (c.inversion === 1) parts.push('The 3rd of the chord is in the bass, so it\'s in first inversion: ' + c.roman + ', figured 6/3 (the other notes are a 6th and a 3rd above the bass).');
+        if (c.inversion === 2) parts.push('The 5th of the chord is in the bass, so it\'s in second inversion: ' + c.roman + ', figured 6/4 (the other notes are a 6th and a 4th above the bass).');
+        if (id === 'Ic' && question.context === 'cadence') parts.push('Ic, then V, then I is the cadential 6/4: it sounds like a big push towards V.');
+        return parts.join(' ');
+    }
+
+    // The solfa of a chord's bass note (Stage 2), e.g. Ib: mi.
+    function bassSolfa(id) {
+        const c = CHORDS[id];
+        return SOLFA[c.degrees[c.inversion || 0] - 1];
     }
 
     // The bass notes for the hint: doh, then the chord's root (bass register, low to high).
@@ -234,6 +345,7 @@
 
     const api = {
         CHORDS, ORDER, LEVELS, VOICINGS, KEY_CHORD,
+        POSITIONS, ORDER2, LEVELS2, CADENCE_VOICINGS, minEachNew, bassSolfa,
         chordName, chordLetters, realise, makeQuestion, keyChord, practiceChord, buildTestRound,
         levelChords, label, explain, bassHint, rootSolfa, randomKeyId, homeChordSing,
         SING_ORDER, singChord,

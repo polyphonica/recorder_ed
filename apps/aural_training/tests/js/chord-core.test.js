@@ -145,3 +145,67 @@ test('Sing it: V7 starts on the soh below doh', () => {
     assert.deepStrictEqual(C.singChord('V7', 'updown', false).semitones, [-5, -1, 2, 5, 2, -1, -5]);
     assert.strictEqual(C.singChord('V7', 'up', true), null);
 });
+
+// ---------------------------------------------------------------- Stage 2: inversions
+
+const PCS2 = { Ia: [0, 4, 7], Ib: [0, 4, 7], Ic: [0, 4, 7], IVa: [5, 9, 0], IVb: [5, 9, 0], Va: [7, 11, 2], Vb: [7, 11, 2] };
+const BASS2 = { Ia: 0, Ib: 4, Ic: 7, IVa: 5, IVb: 9, Va: 7, Vb: 11 };
+
+function stage2Examples() {
+    const out = [];
+    for (const k of CC.KEYS.major) {
+        const key = CC.keyFor(k.id, 'major');
+        for (const id of C.ORDER2) {
+            for (const v of C.VOICINGS[id]) out.push({ key, id, chord: C.realise(key, [['I', C.KEY_CHORD], [id, v]])[1] });
+            if (C.CADENCE_VOICINGS[id]) {
+                C.makeQuestion(id, key, Math.random, 'cadence').chords.forEach(ch => out.push({ key, id: ch.id === 'I' ? 'Ia' : ch.id, chord: ch }));
+            }
+        }
+    }
+    return out;
+}
+
+test('Stage 2: every voicing has its chord tones, the right note in the bass, and sensible spacing', () => {
+    for (const { key, id, chord } of stage2Examples()) {
+        const label = CC.keyLabel(key) + ' ' + id;
+        const m = chord.notes.map(n => n.midi);
+        const rel = m.map(x => ((x - key.pc) % 12 + 12) % 12);
+        assert.deepStrictEqual([...new Set(rel)].sort((a, b) => a - b), [...PCS2[id]].sort((a, b) => a - b), label);
+        assert.strictEqual(rel[3], BASS2[id], label + ': bass note');
+        for (let v = 0; v < 3; v++) assert.ok(m[v] > m[v + 1], label + ': voices cross or touch');
+        assert.ok(m[0] - m[1] <= 12 && m[1] - m[2] <= 12, label + ': upper voices too far apart');
+        assert.ok(m[0] <= 81 && m[0] >= 62, label + ': soprano ' + m[0]);
+        assert.ok(m[3] >= 33 && m[3] <= 62, label + ': bass ' + m[3]);   // inversions put the bass up to D4
+    }
+});
+
+test('Stage 2: names, figures and levels', () => {
+    assert.deepStrictEqual(C.ORDER2.map(id => C.CHORDS[id].figure), ['5/3', '6/3', '6/4', '5/3', '6/3', '5/3', '6/3']);
+    assert.strictEqual(C.label('Ib'), 'Ib – Tonic · 6/3');
+    assert.deepStrictEqual(C.LEVELS2.map(l => l.newChords), [['Ia', 'Ib'], ['IVa', 'IVb', 'Va', 'Vb'], ['Ic']]);
+    assert.strictEqual(C.LEVELS2[2].context, 'cadence');
+    assert.strictEqual(C.bassSolfa('Ib'), 'mi');
+    assert.strictEqual(C.bassSolfa('Ic'), 'soh');
+    assert.strictEqual(C.bassSolfa('Vb'), 'ti');
+    const c = CC.keyFor('C', 'major');
+    assert.match(C.explain({ key: c, chord: 'Ib' }), /E \(mi\) in the bass.*first inversion: Ib, figured 6\/3/);
+    assert.match(C.explain({ key: c, chord: 'Ic', context: 'cadence' }), /cadential 6\/4/);
+});
+
+test('Stage 2: cadence questions are the key chord, the chord, then V and I', () => {
+    const q = C.makeQuestion('Ic', CC.keyFor('G', 'major'), Math.random, 'cadence');
+    assert.deepStrictEqual(q.chords.map(c => c.roman), ['I', 'Ic', 'Va', 'Ia']);
+    assert.strictEqual(q.chords[1].figure, '6/4');
+    assert.strictEqual(q.chords[0].figure, null);
+});
+
+test('test rounds fit when there are many new chords', () => {
+    assert.strictEqual(C.minEachNew(['Ia', 'Ib']), 3);
+    assert.strictEqual(C.minEachNew(['IVa', 'IVb', 'Va', 'Vb']), 2);
+    for (let i = 0; i < 100; i++) {
+        const lv = C.LEVELS2[1];
+        const round = C.buildTestRound(lv.newChords, lv.chords, Math.random, 10, C.minEachNew(lv.newChords));
+        assert.strictEqual(round.length, 10);
+        lv.newChords.forEach(c => assert.ok(round.filter(x => x === c).length >= 2, c));
+    }
+});

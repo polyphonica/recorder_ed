@@ -69,7 +69,11 @@ def learner_aural_summary(student, child_profile=None):
         skill_row(skill, label=label) for skill, label in SCALE_STEPS
         if not (five_note and skill in FIVE_NOTE_SKIPS)
     ]
-    cadence_levels = [skill_row(skill, n=n, label=label) for skill, n, label in CADENCE_LEVELS]
+    # Cadences levels 1-4 are Stage 1 (major), 5-8 Stage 2 (minor, shown as its levels 1-4).
+    cadence_levels = [
+        skill_row(skill, n=n, label=label, stage=1 if n <= 4 else 2, stage_n=n if n <= 4 else n - 4)
+        for skill, n, label in CADENCE_LEVELS
+    ]
 
     voice_summary = None
     if voice:
@@ -113,11 +117,17 @@ def learner_aural_summary(student, child_profile=None):
     )
 
     # Chords levels: a 10-question test each, like Intervals (see chord_levels.py).
-    chord_rows = chord_levels.level_rows({k: v for k, v in skills.items() if k.startswith('chord.')})
+    chord_skills = {k: v for k, v in skills.items() if k.startswith('chord.')}
+    chord_rows = chord_levels.level_rows(chord_skills)
     chords_passed = sum(1 for row in chord_rows if row['passed'])
     chord_retests_due = [row['n'] for row in chord_rows if row['retest_due']]
+    # Stage 2 Chords: inversions with figured bass.
+    chord2_rows = chord_levels.level_rows(chord_skills, stage=2)
+    chords2_passed = sum(1 for row in chord2_rows if row['passed'])
+    chord2_retests_due = [row['n'] for row in chord2_rows if row['retest_due']]
+    chords2_tried = any(row['attempts'] or row['last_practised'] for row in chord2_rows)
 
-    dates = [row['last_practised'] for row in scale_steps + cadence_levels + interval_levels + chord_rows
+    dates = [row['last_practised'] for row in scale_steps + cadence_levels + interval_levels + chord_rows + chord2_rows
              if row['last_practised']]
     if sessions:
         dates.append(sessions[0].started_at)
@@ -125,6 +135,7 @@ def learner_aural_summary(student, child_profile=None):
 
     scale_passed = sum(1 for row in scale_steps if row['passed'])
     cadences_passed = sum(1 for row in cadence_levels if row['passed'])
+    cadences_passed_stage = {s: sum(1 for row in cadence_levels if row['passed'] and row['stage'] == s) for s in (1, 2)}
 
     # At a glance: how often, what's hard, where they're stuck.
     since = timezone.localdate() - timedelta(days=13)
@@ -153,18 +164,21 @@ def learner_aural_summary(student, child_profile=None):
                 stuck.append({'short': f"Intervals level {row['n']}",
                               'text': f"Intervals level {row['n']} ({row['label']}): {row['attempts']} tests, best {row['best_score']}/{row['max_score']}"})
             break
-    for row in chord_rows:
-        if not row['passed']:
-            if row['attempts'] >= STUCK_MIN_ATTEMPTS:
-                stuck.append({'short': f"Chords level {row['n']}",
-                              'text': f"Chords level {row['n']} ({row['label']}): {row['attempts']} tests, best {row['best_score']}/{row['max_score']}"})
-            break
-    for row in cadence_levels:
-        if not row['passed']:
-            if row['attempts'] >= STUCK_MIN_ATTEMPTS:
-                stuck.append({'short': f"Cadences level {row['n']}",
-                              'text': f"Cadences level {row['n']} ({row['label']}): tried {row['attempts']} times, best {row['best']}/{row['max']}"})
-            break
+    for rows, name in ((chord_rows, 'Chords level'), (chord2_rows, 'Chords Stage 2 level')):
+        for row in rows:
+            if not row['passed']:
+                if row['attempts'] >= STUCK_MIN_ATTEMPTS:
+                    stuck.append({'short': f"{name} {row['n']}",
+                                  'text': f"{name} {row['n']} ({row['label']}): {row['attempts']} tests, best {row['best_score']}/{row['max_score']}"})
+                break
+    for stage in (1, 2):
+        for row in (r for r in cadence_levels if r['stage'] == stage):
+            if not row['passed']:
+                if row['attempts'] >= STUCK_MIN_ATTEMPTS:
+                    name = f"Cadences level {row['stage_n']}" if stage == 1 else f"Cadences Stage 2 level {row['stage_n']}"
+                    stuck.append({'short': name,
+                                  'text': f"{name} ({row['label']}): tried {row['attempts']} times, best {row['best']}/{row['max']}"})
+                break
 
     return {
         'name': child_profile.full_name if child_profile else student.get_full_name(),
@@ -190,10 +204,18 @@ def learner_aural_summary(student, child_profile=None):
         'chord_level': chord_levels.current_level(chord_rows),
         'chord_levels_total': chord_levels.LEVEL_COUNT,
         'chord_retests_due': chord_retests_due,
+        'chord2_levels': chord2_rows,
+        'chords2_passed': chords2_passed,
+        'chord2_level': chord_levels.current_level(chord2_rows),
+        'chord2_levels_total': chord_levels.STAGE2_COUNT,
+        'chord2_retests_due': chord2_retests_due,
+        'chords2_tried': chords2_tried,
         'cadence_levels': cadence_levels,
         'cadences_passed': cadences_passed,
-        # Sing the Scale steps and Intervals, Chords and Cadences levels passed.
-        'steps_and_levels_passed': scale_passed + intervals_passed + chords_passed + cadences_passed,
+        'cadences_passed_stage1': cadences_passed_stage[1],
+        'cadences_passed_stage2': cadences_passed_stage[2],
+        # Sing the Scale steps and Intervals, Chords and Cadences levels passed (both stages).
+        'steps_and_levels_passed': scale_passed + intervals_passed + chords_passed + chords2_passed + cadences_passed,
         'last_practised': max(dates) if dates else None,
         'started': bool(skills or attempts or sessions),
         'days_practised_14': days_practised_14,
@@ -235,6 +257,12 @@ def aural_one_line(summary):
             due = summary['chord_retests_due']
             chords += f" (re-test due on level{'s' if len(due) > 1 else ''} {', '.join(map(str, due))})"
         parts.append(chords)
+    if summary['chords2_tried'] or summary['chords2_passed']:
+        chords2 = f"Chords Stage 2 {summary['chords2_passed']}/{summary['chord2_levels_total']}"
+        if summary['chord2_retests_due']:
+            due = summary['chord2_retests_due']
+            chords2 += f" (re-test due on level{'s' if len(due) > 1 else ''} {', '.join(map(str, due))})"
+        parts.append(chords2)
     parts.append(f"Cadences {summary['cadences_passed']}/{len(summary['cadence_levels'])}")
     if summary['hard_intervals']:
         parts.append('finds ' + ', '.join(h['name'] for h in summary['hard_intervals']) + ' hard')

@@ -29,11 +29,24 @@ def learner_context(request):
         student=user, child_profile=selected_child, skill='scale.up', passed=True,
     ).exists()
 
+    # Stage 1 (major keys, root position) or Stage 2 (minor keys and
+    # inversions), chosen with ?stage=2 and kept when moving between tabs.
+    stage = 2 if request.GET.get('stage') == '2' else 1
+    child_part = f'child={selected_child.id}' if selected_child else ''
+
+    def query(*parts):
+        parts = [p for p in parts if p]
+        return '?' + '&'.join(parts) if parts else ''
+
     return {
         'api_base_url': '/aural-training/api/',
         'child_profiles': child_profiles,
         'selected_child': selected_child,
-        'child_query': f'?child={selected_child.id}' if selected_child else '',
+        # Links between tabs keep the child and the stage.
+        'child_query': query(child_part, 'stage=2' if stage == 2 else ''),
+        'stage': stage,
+        'stage1_query': query(child_part),
+        'stage2_query': query(child_part, 'stage=2'),
         'voice_settings': voice,
         'scale_passed': scale_passed,
     }
@@ -73,19 +86,27 @@ class OverviewView(LoginRequiredMixin, TemplateView):
             dates = [d for d in dates if d]
             return max(dates) if dates else None
 
-        last = {
-            'scale': latest(r['last_practised'] for r in summary['scale_steps']),
-            'cadences': latest(r['last_practised'] for r in summary['cadence_levels']),
-            'chords': latest(r['last_practised'] for r in summary['chord_levels']),
-            'intervals': latest(
-                [s.started_at for s in summary['recent_sessions']]
-                + [p.updated_at for p in summary['interval_progress'] if p.attempts]
-                + [r['last_practised'] for r in summary['interval_levels']]
-            ),
-        }
+        stage = context['stage']
+        if stage == 2:
+            # Stage 2 so far: Chords (inversions) and Cadences (minor keys).
+            last = {
+                'cadences': latest(r['last_practised'] for r in summary['cadence_levels'] if r['stage'] == 2),
+                'chords': latest(r['last_practised'] for r in summary['chord2_levels']),
+            }
+        else:
+            last = {
+                'scale': latest(r['last_practised'] for r in summary['scale_steps']),
+                'cadences': latest(r['last_practised'] for r in summary['cadence_levels'] if r['stage'] == 1),
+                'chords': latest(r['last_practised'] for r in summary['chord_levels']),
+                'intervals': latest(
+                    [s.started_at for s in summary['recent_sessions']]
+                    + [p.updated_at for p in summary['interval_progress'] if p.attempts]
+                    + [r['last_practised'] for r in summary['interval_levels']]
+                ),
+            }
         practised = {part: when for part, when in last.items() if when}
         context['carry_on'] = max(practised, key=practised.get) if practised else None
-        context['cadences_total'] = len(summary['cadence_levels'])
+        context['cadences_total'] = len([r for r in summary['cadence_levels'] if r['stage'] == stage])
         context['test_sets'] = visible_test_sets(user).filter(tests__isnull=False).distinct().count()
         return context
 
@@ -198,6 +219,8 @@ class CadenceTrainingView(LoginRequiredMixin, TemplateView):
                 p.skill: {'passed': p.passed, 'best': p.best_score, 'max': p.max_score, 'attempts': p.attempts}
                 for p in skills
             },
+            # Stage 1: levels 1-4 (major); Stage 2: levels 5-8 (minor), shown as its levels 1-4.
+            'stage': context['stage'],
         }
         return context
 
@@ -219,8 +242,11 @@ class ChordTrainingView(LoginRequiredMixin, TemplateView):
         from .api.views import voice_settings_payload
         child = context['selected_child']
         voice = context['voice_settings']
-        rows = chord_levels.learner_chord_rows(self.request.user, child)
+        stage = context['stage']
+        rows = chord_levels.learner_chord_rows(self.request.user, child, stage=stage)
         context['trainer_config'] = {
+            # Stage 1: chords by function; Stage 2: inversions with figured bass.
+            'stage': stage,
             'apiBase': context['api_base_url'],
             'csrfToken': get_token(self.request),
             'childProfile': str(child.id) if child else None,

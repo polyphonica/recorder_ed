@@ -72,7 +72,7 @@
         <div class="card card-section shadow-xl mb-6">
             <div class="card-body">
                 <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
-                    <h2 class="card-title text-2xl">Chords</h2>
+                    <h2 class="card-title text-2xl">{% if stage == 2 %}Chords: inversions{% else %}Chords{% endif %}</h2>
                     <button type="button" class="btn btn-sm btn-outline btn-error" id="start-again" title="Clear your Chords levels and start again at level 1"><i class="fas fa-rotate-left mr-1"></i>Reset levels</button>
                 </div>
                 <div class="alert alert-warning mb-3 hidden" id="retest-nudge"></div>
@@ -171,6 +171,7 @@
             </div>
         </div>
 
+        {% if stage == 1 %}
         <!-- Sing it: chords I, IV, V, VI, II and V7 (practice only) -->
         <div class="card card-section shadow-xl mb-6" id="sing-section">
             <div class="card-body">
@@ -220,6 +221,8 @@
             </div>
         </div>
 
+        {% endif %}
+
         <div class="alert">
             <i class="fas fa-gauge"></i>
             <span>Chords play at your speed from <a class="link link-primary" href="{% url 'aural_training:scale_training' %}{{ child_query }}">Sing the Scale</a> (Slow, Steady or Quick). When you know these chords, try <a class="link link-primary" href="{% url 'aural_training:cadence_training' %}{{ child_query }}">Cadences</a>: each cadence is two of them in a row.</span>
@@ -248,6 +251,8 @@
 <script src="{% static 'js/aural/chord-core.js' %}"></script>
 <script src="{% static 'js/aural/grand-staff.js' %}"></script>
 <script src="{% static 'js/aural/chord-trainer.js' %}"></script>
+{% if stage == 1 %}
 <script src="{% static 'js/aural/pitch-tracker.js' %}"></script>
 <script src="{% static 'js/aural/chord-sing.js' %}"></script>
+{% endif %}
 {% endblock %}

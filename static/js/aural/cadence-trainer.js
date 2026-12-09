@@ -14,10 +14,16 @@
     const PASS_SCORE = 8;
     const SPEED_SECONDS = { slow: 1.6, steady: 1.2, quick: 0.9 };   // per chord
     const RANDOM = 'random';
+    // Stage 1: levels 1-4 (major keys); Stage 2: levels 5-8 (minor keys),
+    // shown as Stage 2's levels 1-4. The skill names (cadence.levelN) don't change.
+    const STAGE = cfg.stage === 2 ? 2 : 1;
+    const STAGE_LEVELS = CC.LEVELS.filter(l => (STAGE === 1 ? l.n <= 4 : l.n >= 5));
+    const FIRST = STAGE_LEVELS[0].n;
+    const shown = (n) => n - FIRST + 1;
 
     const state = {
         skills: cfg.skills || {},
-        level: 1,
+        level: FIRST,
         round: null,      // {q, score, recent, question, answered, chosen}
         playing: false,
     };
@@ -65,21 +71,25 @@
 
     // Open: level 1, the level after any passed level (or before it: resetting
     // one level doesn't lock the ones after it), and any level already tried.
+    // Open, within the stage: its first level, the level after any passed
+    // level (or before it: resetting one level doesn't lock the ones after it),
+    // and any level already tried.
     function levelUnlocked(n) {
-        const passed = CC.LEVELS.filter(l => levelPassed(l.n)).map(l => l.n);
+        if (!STAGE_LEVELS.some(l => l.n === n)) return false;
+        const passed = STAGE_LEVELS.filter(l => levelPassed(l.n)).map(l => l.n);
         const s = skillFor(n);
-        return n === 1 || n <= Math.max(0, ...passed) + 1 || !!(s && s.attempts);
+        return n === FIRST || n <= Math.max(FIRST - 1, ...passed) + 1 || !!(s && s.attempts);
     }
 
     function firstUnpassedLevel() {
-        const lv = CC.LEVELS.find(l => !levelPassed(l.n));
-        return lv ? lv.n : CC.LEVELS.length;
+        const lv = STAGE_LEVELS.find(l => !levelPassed(l.n));
+        return lv ? lv.n : STAGE_LEVELS[STAGE_LEVELS.length - 1].n;
     }
 
     function renderLevels() {
         const list = $('level-list');
         list.innerHTML = '';
-        CC.LEVELS.forEach(lv => {
+        STAGE_LEVELS.forEach(lv => {
             const btn = document.createElement('button');
             btn.type = 'button';
             const unlocked = levelUnlocked(lv.n);
@@ -90,7 +100,7 @@
             if (!unlocked) badge = '<i class="fas fa-lock ml-1"></i>';
             else if (s && s.passed) badge = '<span class="badge badge-success badge-sm ml-1"><i class="fas fa-check mr-1"></i>' + s.best + '/' + s.max + '</span>';
             else if (s && s.attempts) badge = '<span class="badge badge-ghost badge-sm ml-1">Best ' + s.best + '/' + s.max + '</span>';
-            btn.innerHTML = '<span class="font-bold">Level ' + lv.n + badge + '</span><span class="text-xs font-normal opacity-80">' + lv.title + '</span>';
+            btn.innerHTML = '<span class="font-bold">Level ' + shown(lv.n) + badge + '</span><span class="text-xs font-normal opacity-80">' + lv.title + '</span>';
             btn.addEventListener('click', () => selectLevel(lv.n));
             list.appendChild(btn);
         });
@@ -104,7 +114,7 @@
         renderLevels();
         renderKeySelect();
         renderLearnList();
-        $('round-title').textContent = 'Level ' + n + ': ' + level().title;
+        $('round-title').textContent = 'Level ' + shown(n) + ': ' + level().title;
         $('round-intro').textContent = level().phrase
             ? 'You will hear a short phrase. Listen to the last two chords and choose the cadence.'
             : 'You will hear two chords. Choose the cadence they make.';
@@ -314,11 +324,11 @@
         renderLevels();
         renderResetLevel();
         const passed = r.score >= PASS_SCORE;
-        const next = CC.LEVELS[lv];   // next level, if any
+        const next = STAGE_LEVELS.find(l => l.n === lv + 1);   // next level in this stage, if any
         const res = $('round-result');
         res.className = 'alert mb-2 ' + (passed ? 'alert-success' : 'alert-info');
         res.innerHTML = passed
-            ? '<i class="fas fa-star"></i><span><strong>' + r.score + ' out of ' + ROUND_LENGTH + ' - well done!</strong>' + (next ? ' Level ' + next.n + ' is unlocked.' : ' You have finished all the cadence levels.') + '</span>'
+            ? '<i class="fas fa-star"></i><span><strong>' + r.score + ' out of ' + ROUND_LENGTH + ' - well done!</strong>' + (next ? ' Level ' + shown(next.n) + ' is unlocked.' : ' You have finished all the Stage ' + STAGE + ' cadence levels.') + '</span>'
             : '<i class="fas fa-music"></i><span><strong>' + r.score + ' out of ' + ROUND_LENGTH + '.</strong> You need ' + PASS_SCORE + ' to unlock the next level. Try "Learn the cadences", then have another go.</span>';
         $('start-round-btn').innerHTML = '<i class="fas fa-rotate-right mr-2"></i>Play another round';
         $('start-round-btn').classList.remove('hidden');
@@ -376,11 +386,12 @@
     let resetLevel = null;
     function openReset(n) {
         resetLevel = n;
-        $('start-again-title').textContent = n ? 'Reset level ' + n + '?' : 'Reset your cadence levels?';
+        $('start-again-title').textContent = n ? 'Reset level ' + shown(n) + '?' : 'Reset your Stage ' + STAGE + ' cadence levels?';
         $('start-again-text').textContent = n
-            ? 'Your level ' + n + ' score will be cleared, so you can do it again from the start. Your other levels aren\'t affected.'
-            : 'Your cadence levels will be cleared and you\'ll start again at level 1. Sing the Scale and Intervals aren\'t affected.';
-        $('start-again-confirm').textContent = n ? 'Reset level ' + n : 'Reset levels';
+            ? 'Your level ' + shown(n) + ' score will be cleared, so you can do it again from the start. Your other levels aren\'t affected.'
+            : 'Your Stage ' + STAGE + ' cadence levels will be cleared and you\'ll start again at its level 1. Stage ' + (3 - STAGE) +
+              ' cadences and the other parts aren\'t affected.';
+        $('start-again-confirm').textContent = n ? 'Reset level ' + shown(n) : 'Reset levels';
         $('start-again-error').classList.add('hidden');
         $('start-again-dialog').showModal();
     }
@@ -397,10 +408,10 @@
                 selectLevel(resetLevel);
                 return;
             }
-            await api('progress/reset/', { scope: 'cadences' });
-            state.skills = {};
+            await api('progress/reset/', { scope: 'cadences', stage: STAGE });
+            STAGE_LEVELS.forEach(l => { delete state.skills['cadence.level' + l.n]; });
             $('start-again-dialog').close();
-            selectLevel(1);
+            selectLevel(FIRST);
         } catch (e) {
             console.error(e);
             $('start-again-error').classList.remove('hidden');

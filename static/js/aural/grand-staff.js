@@ -3,7 +3,9 @@
  * Shared by Cadences and Chords. Needs cadence-core.js and VexFlow loaded first.
  *
  *   AuralStaff.draw(outElement, key, chords, highlightFrom)
- * chords: [{roman, notes: [S, A, T, B]}] as made by CadenceCore.realise or ChordCore.realise.
+ * chords: [{roman, figure, notes: [S, A, T, B]}] as made by CadenceCore.realise or ChordCore.realise.
+ * A figure ('6/3', '6/4', '5/3': Stage 2 only) is written stacked under the bass, figured-bass
+ * style, with the Roman numeral below it.
  * Chords from index highlightFrom on are drawn in colour.
  */
 (function () {
@@ -41,8 +43,11 @@
         const firstExtra = 70 + 11 * sigCount;
         const n = chords.length;
         const width = 20 + firstExtra + n * measureW;
-        const height = 300;
-        const numeralY = 285;
+        // With figures, they sit under the bass stave and the numerals move down.
+        const hasFigures = chords.some(c => c.figure);
+        const height = hasFigures ? 320 : 300;
+        const numeralY = hasFigures ? 305 : 285;
+        const figureY = 250;
 
         const div = document.createElement('div');
         out.appendChild(div);
@@ -98,6 +103,15 @@
             ctx.setFillStyle(highlight ? '#4338ca' : '#000000');
             ctx.fillText(chord.roman, noteX - chord.roman.length * 4.5, numeralY);
             ctx.restore();
+            if (chord.figure) {
+                const [top, bottom] = chord.figure.split('/');
+                ctx.save();
+                ctx.setFont('Arial', 15, '');
+                ctx.setFillStyle(highlight ? '#4338ca' : '#000000');
+                ctx.fillText(top, noteX - 4, figureY);
+                ctx.fillText(bottom, noteX - 4, figureY + 17);
+                ctx.restore();
+            }
             x += w;
         });
     }
