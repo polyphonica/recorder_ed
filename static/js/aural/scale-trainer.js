@@ -249,6 +249,13 @@
         const stages = activeStages();
         document.querySelectorAll('.stage-btn').forEach(btn => {
             const stage = btn.dataset.stage;
+            if (stage === 'free') {
+                // Free sing: always open, never scored.
+                btn.disabled = !!state.run;
+                btn.classList.toggle('btn-primary', state.selected === stage);
+                btn.classList.toggle('btn-outline', state.selected !== stage);
+                return;
+            }
             btn.classList.toggle('hidden', !stages.includes(stage));
             btn.querySelector('.stage-num').textContent = (stages.indexOf(stage) + 1) + '.';
             const s = state.skills[STAGE_SKILL[stage]];
@@ -284,6 +291,8 @@
         up: ['Sing it going up', "You'll hear doh. Then sing up the scale: doh re mi fa soh la ti doh. Hold each note until it turns green. Press \"Listen first\" to hear it."],
         down: ['Sing it going down', "You'll hear the top doh. Then sing down the scale: doh ti la soh fa mi re doh. Hold each note until it turns green. Press \"Listen first\" to hear it."],
         jump: ['Jump to a note', "You'll hear doh, then be asked to sing another note. Tip: sing quietly up the scale in your head (or out loud) until you reach it, then sing it clearly."],
+        free: () => ['Free sing', "You'll hear doh. Then sing any notes you like - a tune, a jump, the notes of a chord - and the ladder shows which note you're on. Nothing is marked. Press \"Hear doh again\" whenever you lose your place." +
+            (state.voice.five_note_mode ? ' La and ti are named, but the ladder only goes up to soh.' : '')],
     };
 
     function selectStage(stage, scroll = true) {
@@ -298,6 +307,7 @@
             : text;
         setTuning(null);
         $('stage-result').classList.add('hidden');
+        $('free-history').classList.add('hidden');
         showButtons(startButtons(stage));
         clearLadderMarks();
         renderStages();
@@ -308,7 +318,7 @@
     // "Listen first" on the steps that sing a set run of notes (not step 1,
     // which is listening already, nor Jump to a note).
     function startButtons(stage) {
-        return stage === 'listen' || stage === 'jump' ? ['stage-start'] : ['stage-start', 'stage-listen-first'];
+        return ['listen', 'jump', 'free'].includes(stage) ? ['stage-start'] : ['stage-start', 'stage-listen-first'];
     }
 
     function showButtons(ids) {
@@ -520,6 +530,8 @@
         if (f.midi !== null && target !== null) {
             inTune = Math.abs(Core.foldedOffset(f.midi, target)) <= 0.5;
         }
+        // Free sing: a note between two scale notes is never shown as in tune.
+        if (run && run.onScaleNote && !run.onScaleNote()) inTune = false;
         showPitch(f.midi, target, inTune);
         if (run && run.onFrame && listening) run.onFrame(f);
     }
@@ -550,7 +562,7 @@
     function replayLabel(stage) {
         const notes = scaleNotes();
         const labels = scaleLabels();
-        const first = stage === 'jump' ? [notes[0]] : promptNotes(stage, stagePattern(stage).rungs.map(i => notes[i]));
+        const first = stage === 'jump' || stage === 'free' ? [notes[0]] : promptNotes(stage, stagePattern(stage).rungs.map(i => notes[i]));
         const names = first.map(m => {
             const i = notes.indexOf(m);
             return i === 7 ? 'top doh' : labels[i];
@@ -596,6 +608,7 @@
         clearLadderMarks();
         $('stage-result').classList.add('hidden');
         if (stage === 'listen') return runListen();
+        if (stage === 'free') return runFree();
         if (state.mic !== 'unavailable') {
             // If the mic has stopped and won't restart, the bar says so: don't start a step that can't hear.
             if (!(await ensureMic()) && state.mic === 'on') return;
@@ -847,6 +860,105 @@
         stopRun();
         await recordAttempt('jump', score, JUMP_QUESTIONS);
         reportScore(score, JUMP_QUESTIONS, 'jump');
+    }
+
+    // Free sing: play doh, then show which note is being sung until Stop.
+    // Nothing is scored or saved; it needs the mic.
+    const FREE_HISTORY = 16;          // notes kept in "Notes you've sung"
+    const FREE_QUIET_MS = 600;        // silence this long: "Sing any note"
+
+    async function runFree() {
+        if (state.mic !== 'unavailable') await ensureMic();
+        if (state.mic !== 'on') {
+            showResult('alert-warning', '<i class="fas fa-microphone-slash"></i><span>Free sing needs the microphone, so the app can hear which note you sing. ' +
+                'The other steps work without it.</span>');
+            return;
+        }
+        const notes = scaleNotes();
+        const tonic = state.voice.tonic_midi;
+        const five = state.voice.five_note_mode;
+        const tracker = new Core.FreeSingTracker();
+        const sung = [];
+        let drawMidi = null;
+        let onScaleNote = false;
+        let litRung = null;
+        let lastVoice = performance.now();
+
+        const showHistory = () => {
+            $('free-history-notes').textContent = sung.length ? sung.join(' ') : '-';
+            $('free-history').classList.remove('hidden');
+        };
+        const light = (rung, held) => {
+            if (litRung !== null) { markRung(litRung, 'playing', false); markRung(litRung, 'hit', false); }
+            litRung = rung;
+            if (rung !== null) markRung(rung, held ? 'hit' : 'playing', true);
+        };
+
+        const finish = () => {
+            if (!state.run) return;
+            light(null);
+            stopRun();
+            showButtons(startButtons('free'));
+            $('stage-start').innerHTML = '<i class="fas fa-rotate-right mr-2"></i>Sing again';
+        };
+
+        startRun({
+            currentTarget: () => drawMidi,
+            onScaleNote: () => onScaleNote,
+            onFrame: (f) => {
+                const place = f.midi === null ? null : Core.placeSungNote(f.midi, tonic, five);
+                const counted = tracker.update(place, f.time);
+                if (counted) {
+                    sung.push(counted.name);
+                    if (sung.length > FREE_HISTORY) sung.shift();
+                    showHistory();
+                }
+                if (!place) {
+                    drawMidi = null;
+                    if (f.time - lastVoice > FREE_QUIET_MS) {
+                        light(null);
+                        setTuning({ dir: 0, text: 'Sing any note!' });
+                    }
+                    return;
+                }
+                lastVoice = f.time;
+                drawMidi = place.drawMidi;
+                onScaleNote = place.name !== null;
+                if (!place.name) {
+                    light(null);
+                    setTuning({ dir: 0, text: 'Between ' + place.between[0] + ' and ' + place.between[1] });
+                    return;
+                }
+                light(place.rung, tracker.holding);
+                const where = place.rung === null ? ' (above the ladder)' : '';
+                const cents = place.offset * 100;
+                if (Math.abs(cents) <= 50) setTuning({ dir: 0, text: 'In tune: ' + place.name + where });
+                else setTuning({ dir: cents < 0 ? 1 : -1, text: place.name + where + ' - a little ' + (cents < 0 ? 'higher' : 'lower') });
+            },
+            cleanup: () => {
+                light(null);
+                $('stage-stop').innerHTML = '<i class="fas fa-stop mr-2"></i>I\'ve finished';
+            },
+        });
+
+        setReplayLabel('free');
+        $('stage-stop').innerHTML = '<i class="fas fa-stop mr-2"></i>Stop';
+        showButtons(['stage-replay', 'stage-stop']);
+        showHistory();
+        setTuning({ dir: 0, text: 'Listen to doh...' });
+        markRung(0, 'playing', true);
+        await playPrompt(notes[0]);
+        markRung(0, 'playing', false);
+        if (!state.run) return;
+        lastVoice = performance.now();
+        setTuning({ dir: 0, text: 'Sing any note!' });
+        $('stage-replay').onclick = async () => {
+            ensureMic();
+            markRung(0, 'playing', true);
+            await playPrompt(notes[0]);
+            markRung(0, 'playing', false);
+        };
+        $('stage-stop').onclick = finish;
     }
 
     // Wait until the student holds the target note (true) or time runs out (false).

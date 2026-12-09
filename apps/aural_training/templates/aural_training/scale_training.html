@@ -212,6 +212,11 @@
                                 <span><strong><span class="stage-num">7.</span> Jump to a note</strong><br><span class="text-xs font-normal opacity-70">Find a note by singing up the scale</span></span>
                                 <span class="stage-status"></span>
                             </button>
+                            <div class="divider text-xs opacity-70 my-1">Any time</div>
+                            <button type="button" class="btn btn-outline stage-btn free-btn" data-stage="free">
+                                <span><strong><i class="fas fa-wand-magic-sparkles mr-1"></i>Free sing</strong><br><span class="text-xs font-normal opacity-70">Hear doh, then sing any notes - the ladder shows which one</span></span>
+                                <span class="stage-status"><span class="badge badge-ghost">No score</span></span>
+                            </button>
                         </div>
 
                         <div class="bg-base-200 rounded-box p-4">
@@ -221,6 +226,11 @@
                             <div class="flex items-center gap-3 mb-3 min-h-[2.5rem]">
                                 <span class="tuning-arrow" id="tuning-arrow" aria-hidden="true"></span>
                                 <span class="text-lg font-semibold" id="tuning-text" aria-live="polite"></span>
+                            </div>
+
+                            <div id="free-history" class="mb-3 hidden">
+                                <span class="text-sm opacity-70">Notes you've sung:</span>
+                                <span class="font-semibold" id="free-history-notes"></span>
                             </div>
 
                             <div id="stage-result" class="alert mb-3 hidden" aria-live="polite"></div>

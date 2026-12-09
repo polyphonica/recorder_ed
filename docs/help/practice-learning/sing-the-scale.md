@@ -3,10 +3,10 @@ title: Sing the Scale
 summary: Learn to sing the major scale step by step, with the microphone showing when each note is in tune, or by marking yourself.
 order: 9
 related: [sing-the-scale-find-your-voice, interval-training, aural-training]
-last_reviewed: 2026-12-08
+last_reviewed: 2026-12-09
 ---
 
-Being able to sing up and down the major scale (doh, re, mi, fa, soh, la, ti, doh) makes the rest of aural training much easier. Sing the Scale teaches it in seven short steps, in your own key. If you haven't chosen a key yet, see [Find your voice](article:sing-the-scale-find-your-voice) first.
+Being able to sing up and down the major scale (doh, re, mi, fa, soh, la, ti, doh) makes the rest of aural training much easier. Sing the Scale teaches it in seven short steps, in your own key, and **Free sing** lets you try any notes you like. If you haven't chosen a key yet, see [Find your voice](article:sing-the-scale-find-your-voice) first.
 
 ## The steps
 
@@ -40,6 +40,20 @@ These steps teach you how each note sounds next to doh. Every pair is an interva
 
 !!! note "Already reached Jump to a note?"
     If you were working on **Jump to a note** before the Doh and back steps were added, all the steps stay open to you. You can try the new ones whenever you like.
+
+## Free sing
+
+**Free sing** is below the steps. It's open any time, and nothing is scored. You hear doh, then sing any notes you like, such as a tune you know, a jump from doh, or the notes of a chord (doh mi soh). The ladder shows which note you're on.
+
+- When you're in tune, the note lights up and the words say so, for example **In tune: soh**. If you're a little out, you'll see **soh - a little higher** (or **lower**).
+- A note that isn't in the scale shows as between two notes, for example **Between fa and soh**.
+- **Notes you've sung** lists each note you held in tune, so you can check a pattern afterwards. To sing the same note twice, take a short breath between them.
+- Select **Hear doh again** whenever you lose your place, and **Stop** when you've finished.
+
+Free sing needs the microphone. With **Only the first five notes** chosen, la and ti are still named, but the ladder only goes up to soh.
+
+!!! tip "Ideas for Free sing"
+    Sing doh, then try to jump straight to a note without singing the ones in between, and see if the ladder agrees. Or sing the first few notes of a tune you know and see which notes they are.
 
 ## Singing with the microphone
 

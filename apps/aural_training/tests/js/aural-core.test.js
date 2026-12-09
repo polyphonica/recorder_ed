@@ -190,3 +190,69 @@ test('doh and back: holding each doh a long time does not skip the next note', (
         assert.ok(m.results.every(r => r === 'hit'), kind + ': ' + m.results.join(' '));
     }
 });
+
+test('free sing: places a sung pitch in the scale', () => {
+    // D major, doh = D4 (62)
+    let p = C.placeSungNote(69.2, 62, false);
+    assert.strictEqual(p.name, 'soh');
+    assert.strictEqual(p.rung, 4);
+    assert.ok(Math.abs(p.offset - 0.2) < 1e-9);
+    assert.strictEqual(p.drawMidi, 69);
+    // Top doh, and a low voice an octave down still on the bottom rung
+    assert.strictEqual(C.placeSungNote(74, 62, false).name, "doh'");
+    assert.strictEqual(C.placeSungNote(74, 62, false).rung, 7);
+    assert.strictEqual(C.placeSungNote(50, 62, false).rung, 0);
+    assert.strictEqual(C.placeSungNote(86, 62, false).rung, 7);
+    // An octave up, a scale note other than doh: same rung
+    assert.strictEqual(C.placeSungNote(81, 62, false).rung, 4);
+    // Between fa and soh (G#)
+    p = C.placeSungNote(68, 62, false);
+    assert.strictEqual(p.name, null);
+    assert.deepStrictEqual(p.between, ['fa', 'soh']);
+    assert.strictEqual(p.rung, null);
+    assert.deepStrictEqual(C.placeSungNote(63, 62, false).between, ['doh', 're']);
+    assert.deepStrictEqual(C.placeSungNote(72, 62, false).between, ['la', 'ti']);
+    // Five-note mode: no top doh, la not on the ladder
+    assert.strictEqual(C.placeSungNote(74, 62, true).rung, 0);
+    assert.strictEqual(C.placeSungNote(74, 62, true).name, 'doh');
+    p = C.placeSungNote(71, 62, true);
+    assert.strictEqual(p.name, 'la');
+    assert.strictEqual(p.rung, null);
+});
+
+test('free sing: counts each held note once, until let go', () => {
+    const tr = new C.FreeSingTracker();
+    const counted = [];
+    let t = 0;
+    const hold = (midi, ms) => {
+        for (let e = 0; e < ms; e += 16) {
+            const r = tr.update(midi === null ? null : C.placeSungNote(midi, 60, false), t);
+            if (r) counted.push(r.name);
+            t += 16;
+        }
+    };
+    hold(60, 1000);          // doh, held long: counts once
+    hold(null, 200);
+    hold(64, 500);           // mi
+    hold(67, 500);           // soh, no break (legato)
+    hold(67.8, 500);         // 80 cents sharp: nearer G#, between soh and la: not counted
+    hold(72, 500);           // doh'
+    hold(72, 100);
+    hold(60, 200);           // too short: not counted
+    hold(null, 200);
+    hold(64.6, 500);         // 60 cents sharp of mi -> nearer fa (65), 40 cents flat: fa
+    assert.deepStrictEqual(counted, ['doh', 'mi', 'soh', "doh'", 'fa']);
+});
+
+test('free sing: the same note counts again after a breath', () => {
+    const tr = new C.FreeSingTracker();
+    let n = 0;
+    let t = 0;
+    for (const midi of [62, null, 62]) {
+        for (let e = 0; e < 400; e += 16) {
+            if (tr.update(midi === null ? null : C.placeSungNote(midi, 62, false), t)) n++;
+            t += 16;
+        }
+    }
+    assert.strictEqual(n, 2);
+});

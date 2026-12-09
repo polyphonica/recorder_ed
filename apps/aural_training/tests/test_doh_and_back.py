@@ -76,3 +76,10 @@ class DohAndBackPageTests(TestCase):
         self.assertContains(res, 'Doh and back, going up')
         self.assertContains(res, 'id="stage-listen-first"')
         self.assertContains(res, 'all the steps will be cleared')
+
+    def test_page_has_free_sing(self):
+        user = make_user('free_singer')
+        self.client.force_login(user)
+        res = self.client.get('/aural-training/scale/')
+        self.assertContains(res, 'data-stage="free"')
+        self.assertContains(res, 'id="free-history"')

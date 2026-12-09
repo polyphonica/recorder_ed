@@ -237,6 +237,99 @@
         return Math.max(min, Math.min(max, Math.round(midiFloat) - 4));
     }
 
+    /*
+     * Free sing: where a sung pitch sits in the scale of this doh.
+     * Returns:
+     *   semitone  nearest semitone above doh, octave included (doh' = 12, a low doh = -12)
+     *   offset    distance from that semitone, in semitones [-0.5, 0.5]
+     *   name      solfa name ('soh', "doh'"), or null between scale notes
+     *   between   [lower, upper] solfa names when between scale notes (fa/soh), else null
+     *   rung      ladder rung to light (index into scaleMidis), or null if not on the ladder
+     *   drawMidi  where to draw the pitch on the ladder (a scale or in-between note)
+     * A doh above the bottom doh is the top doh (doh'), so a low voice singing an
+     * octave down still lands on the bottom rung. In five-note mode only doh to soh
+     * are rungs; la and ti are named but not on the ladder.
+     */
+    function placeSungNote(midiFloat, tonicMidi, fiveNote) {
+        const rel = midiFloat - tonicMidi;
+        const semitone = Math.round(rel);
+        const offset = rel - semitone;
+        const cls = ((semitone % 12) + 12) % 12;
+        const degree = MAJOR_STEPS.indexOf(cls);
+        const top = degree === 0 && semitone > 0 && !fiveNote;
+        if (degree >= 0) {
+            const rung = top ? 7 : (fiveNote && degree > 4 ? null : degree);
+            return {
+                semitone, offset, name: top ? SOLFEGE[7] : SOLFEGE[degree], between: null,
+                rung, drawMidi: tonicMidi + (top ? 12 : cls),
+            };
+        }
+        // Not a scale note: every gap in the major scale is one semitone wide.
+        const lower = MAJOR_STEPS.indexOf(cls - 1);
+        return {
+            semitone, offset, name: null, between: [SOLFEGE[lower], SOLFEGE[lower + 1]],
+            rung: null, drawMidi: tonicMidi + cls,
+        };
+    }
+
+    /*
+     * Free sing: notices each scale note held in tune, for the "Notes you've sung" list.
+     * A note counts once held within toleranceCents for holdMs; the same note
+     * (same octave) counts again only after a break (breakMs of silence) or
+     * another note. In-between notes never count.
+     */
+    class FreeSingTracker {
+        constructor(options = {}) {
+            this.toleranceCents = options.toleranceCents || 50;
+            this.holdMs = options.holdMs || 300;
+            this.graceMs = options.graceMs || 150;
+            this.breakMs = options.breakMs || 120;
+            this._semitone = null;   // the note being held
+            this._held = 0;
+            this._lastTune = -Infinity;
+            this._lastTime = null;
+            this._silentMs = 0;
+            this._counted = null;    // the note last counted, until let go
+        }
+
+        // place: the result of placeSungNote, or null for silence.
+        // Returns the place when a note has just counted, else null.
+        update(place, timeMs) {
+            const dt = this._lastTime === null ? 0 : Math.min(timeMs - this._lastTime, 100);
+            this._lastTime = timeMs;
+            if (!place) {
+                this._silentMs += dt;
+                if (this._silentMs >= this.breakMs) this._counted = null;
+                if (timeMs - this._lastTune > this.graceMs) this._held = 0;
+                return null;
+            }
+            this._silentMs = 0;
+            if (this._counted !== null && place.semitone !== this._counted) this._counted = null;
+            const inTune = place.name !== null && Math.abs(place.offset) * 100 <= this.toleranceCents;
+            if (place.semitone !== this._semitone) {
+                this._semitone = place.semitone;
+                this._held = 0;
+            }
+            if (inTune) {
+                this._held += dt;
+                this._lastTune = timeMs;
+            } else if (timeMs - this._lastTune > this.graceMs) {
+                this._held = 0;
+            }
+            if (this._held >= this.holdMs && this._counted === null) {
+                this._counted = place.semitone;
+                this._held = 0;
+                return place;
+            }
+            return null;
+        }
+
+        // True while the note last counted is still being held.
+        get holding() {
+            return this._counted !== null;
+        }
+    }
+
     function median(values) {
         if (!values.length) return null;
         const s = values.slice().sort((a, b) => a - b);
@@ -249,6 +342,7 @@
         degreeSemitones, degreeName, scaleMidis, scaleLabels, keyName, anchorPattern,
         midiToNoteName, frequencyToMidi, foldedOffset, nearestOctave,
         SequenceMatcher, tuningHint, tonicFromComfortableNote, median,
+        placeSungNote, FreeSingTracker,
     };
     if (typeof module !== 'undefined' && module.exports) module.exports = api;
     else root.AuralCore = api;
