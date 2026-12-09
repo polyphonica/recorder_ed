@@ -1,6 +1,6 @@
 ---
 title: Name chords by ear
-summary: Hear a chord in a major key and name it, tonic, subdominant, dominant and more, level by level, with a test to pass at each level. Then sing chords I, IV and V.
+summary: Hear a chord in a major key and name it, tonic, subdominant, dominant and more, level by level, with a test to pass at each level. Then sing chords I, IV, V, vi and ii.
 order: 11
 related: [interval-training, cadence-training, aural-training]
 last_reviewed: 2026-12-09
@@ -54,12 +54,14 @@ Below the questions, **Sing it** lets you sing the notes of a chord one at a tim
 | I - Tonic | doh, mi, soh, top doh |
 | IV - Subdominant | fa, la, top doh |
 | V - Dominant | soh, ti, re' (one step above top doh) |
+| vi - Submediant | low la (the la below doh), doh, mi |
+| ii - Supertonic | re, fa, la |
 
 1. Choose a **Chord**, and **Up**, **Down** or **Up and down**.
-2. Select **Start singing**. You'll hear the home chord (then chord IV or V, if you chose one), then the first note on its own.
+2. Select **Start singing**. You'll hear the home chord (then the chord you chose, if it isn't I), then the first note on its own.
 3. Sing each note and hold it until its box turns green. The words under the boxes tell you if you're a little high or low.
 
-It uses the key you chose in [Sing the Scale](article:sing-the-scale), so set up your voice there first. With **Only the first five notes** chosen in Sing the Scale, you sing chord I only (doh, mi and soh), because IV and V go higher. The microphone listens only after the piano has stopped, so it hears you and not the piano. If the microphone isn't on, sing, then select **I've finished** to hear the notes and check yourself.
+It uses the key you chose in [Sing the Scale](article:sing-the-scale), so set up your voice there first. With **Only the first five notes** chosen in Sing the Scale, you sing chord I only (doh, mi and soh), because the other chords use notes outside doh to soh. The microphone listens only after the piano has stopped, so it hears you and not the piano. If the microphone isn't on, sing, then select **I've finished** to hear the notes and check yourself.
 
 ## Keys and speed
 

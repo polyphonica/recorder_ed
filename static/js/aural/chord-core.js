@@ -196,16 +196,20 @@
     }
 
     // Sing it: a chord's notes to sing, in semitones above doh, in the
-    // singer's octave (doh to doh', with V going one step higher, to re').
+    // singer's octave (doh to doh'; V goes one step higher, to re', and vi
+    // starts on the la below doh, as la doh' mi' would be too high).
     // `play` is what the piano plays: the chord with its root an octave below.
     // Five-note mode stops at soh, so only chord I, without doh'.
     const SING_CHORDS = {
         I: { notes: [0, 4, 7, 12], play: [-12, 0, 4, 7, 12] },
         IV: { notes: [5, 9, 12], play: [-7, 5, 9, 12] },
         V: { notes: [7, 11, 14], play: [-5, 7, 11, 14] },
+        vi: { notes: [-3, 0, 4], play: [-15, -3, 0, 4] },
+        ii: { notes: [2, 5, 9], play: [-10, 2, 5, 9] },
     };
-    const SING_ORDER = ['I', 'IV', 'V'];
-    const SING_NAMES = { 0: 'doh', 4: 'mi', 5: 'fa', 7: 'soh', 9: 'la', 11: 'ti', 12: "doh'", 14: "re'" };
+    // The order of the chord buttons: as the Hear it levels add them.
+    const SING_ORDER = ['I', 'IV', 'V', 'vi', 'ii'];
+    const SING_NAMES = { '-3': 'low la', 0: 'doh', 2: 're', 4: 'mi', 5: 'fa', 7: 'soh', 9: 'la', 11: 'ti', 12: "doh'", 14: "re'" };
 
     function singChord(id, direction, fiveNote) {
         const c = SING_CHORDS[id];

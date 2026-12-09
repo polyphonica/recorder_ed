@@ -1,9 +1,9 @@
 /*
- * Chords: Sing it - chords I, IV and V (practice only, nothing is scored).
- * The app plays the home chord (then chord IV or V), stops it, then plays the
- * first note; the pupil sings the chord's notes (up, down, or up and down)
+ * Chords: Sing it - chords I, IV, V, vi and ii (practice only, nothing is scored).
+ * The app plays the home chord (then the chosen chord), stops it, then plays
+ * the first note; the pupil sings the chord's notes (up, down, or up and down)
  * in the key chosen in Sing the Scale: I doh mi soh doh', IV fa la doh',
- * V soh ti re'. The mic listens only once the piano has stopped, so it
+ * V soh ti re', vi low la doh mi, ii re fa la. The mic listens only once the piano has stopped, so it
  * hears the voice and not the chord.
  * Needs aural-core.js, audio-engine.js, chord-core.js and pitch-tracker.js.
  */

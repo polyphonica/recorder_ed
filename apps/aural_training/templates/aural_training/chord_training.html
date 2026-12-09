@@ -168,7 +168,7 @@
             </div>
         </div>
 
-        <!-- Sing it: chords I, IV and V (practice only) -->
+        <!-- Sing it: chords I, IV, V, vi and ii (practice only) -->
         <div class="card card-section shadow-xl mb-6" id="sing-section">
             <div class="card-body">
                 <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
@@ -188,9 +188,11 @@
                         <button type="button" class="btn btn-sm btn-outline" data-chord="I">I - Tonic</button>
                         <button type="button" class="btn btn-sm btn-outline" data-chord="IV">IV - Subdominant</button>
                         <button type="button" class="btn btn-sm btn-outline" data-chord="V">V - Dominant</button>
+                        <button type="button" class="btn btn-sm btn-outline" data-chord="vi">vi - Submediant</button>
+                        <button type="button" class="btn btn-sm btn-outline" data-chord="ii">ii - Supertonic</button>
                     </div>
                 </div>
-                <p class="text-sm opacity-80 mb-3 hidden" id="sing-five-note">IV and V go above soh, and you've chosen <b>Only the first five notes</b> in Sing the Scale, so you can sing chord I here. To sing IV and V, turn it off in <a class="link link-primary" href="{% url 'aural_training:scale_training' %}{{ child_query }}">Sing the Scale</a>.</p>
+                <p class="text-sm opacity-80 mb-3 hidden" id="sing-five-note">The other chords use notes outside doh to soh, and you've chosen <b>Only the first five notes</b> in Sing the Scale, so you can sing chord I here. To sing the others, turn it off in <a class="link link-primary" href="{% url 'aural_training:scale_training' %}{{ child_query }}">Sing the Scale</a>.</p>
                 <div class="flex flex-wrap items-center gap-3 mb-4">
                     <span class="font-semibold">Sing</span>
                     <div class="join" id="sing-direction" role="group" aria-label="Which way to sing">
