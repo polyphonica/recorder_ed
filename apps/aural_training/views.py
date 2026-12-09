@@ -216,6 +216,7 @@ class ChordTrainingView(LoginRequiredMixin, TemplateView):
 
         from django.middleware.csrf import get_token
         from . import chord_levels
+        from .api.views import voice_settings_payload
         child = context['selected_child']
         voice = context['voice_settings']
         rows = chord_levels.learner_chord_rows(self.request.user, child)
@@ -228,6 +229,8 @@ class ChordTrainingView(LoginRequiredMixin, TemplateView):
             'testLength': chord_levels.TEST_LENGTH,
             'testPass': chord_levels.TEST_PASS_SCORE,
             'minEachNew': chord_levels.TEST_MIN_EACH_NEW,
+            # Sing it: sung in the key chosen in Sing the Scale.
+            'voice': voice_settings_payload(voice, child),
         }
         return context
 

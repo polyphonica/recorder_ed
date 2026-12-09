@@ -18,6 +18,16 @@
     .answer-grid.answered .btn { pointer-events: none; }
     .notation-box { background: #fff; color: #000; border-radius: 1rem; padding: 8px; overflow-x: auto; }
     .notation-box svg { display: block; margin: 0 auto; }
+    /* Sing it: one box per note to sing */
+    .sing-notes { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+    .sing-note { min-width: 4.25rem; padding: .6rem .5rem; border-radius: .75rem; text-align: center; font-weight: 700; font-size: 1.15rem;
+                 border: 2px solid color-mix(in oklab, var(--color-base-content) 30%, transparent); background: var(--color-base-100);
+                 transition: background-color .15s, border-color .15s; }
+    .sing-note.playing { border-color: var(--color-primary); background: color-mix(in oklab, var(--color-primary) 35%, transparent); }
+    .sing-note.target { border-color: var(--color-warning); border-width: 4px; background: color-mix(in oklab, var(--color-warning) 60%, transparent); }
+    .sing-note.hit { border-color: var(--color-success); background: color-mix(in oklab, var(--color-success) 45%, transparent); }
+    .sing-note.missed { border-color: color-mix(in oklab, var(--color-error) 60%, transparent); background: color-mix(in oklab, var(--color-error) 20%, transparent); }
+    .sing-tuning { min-height: 1.75rem; }
 </style>
 {% endblock %}
 
@@ -158,6 +168,40 @@
             </div>
         </div>
 
+        <!-- Sing it: the home chord (practice only) -->
+        <div class="card card-section shadow-xl mb-6" id="sing-section">
+            <div class="card-body">
+                <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+                    <h2 class="card-title text-2xl"><i class="fas fa-microphone mr-1"></i>Sing it: the home chord</h2>
+                    <span class="badge badge-outline">Practice - no score</span>
+                </div>
+                <p class="text-base-content/70 mb-2" id="sing-intro">You'll hear the home chord, then its first note. Sing the chord's notes one at a time, and hold each one until it turns green.</p>
+                <p class="text-sm mb-3"><span id="sing-key"></span> <a class="link link-primary" href="{% url 'aural_training:scale_training' %}{{ child_query }}">Change it in Sing the Scale</a></p>
+                <div class="alert alert-info mb-3 hidden" id="sing-no-voice">
+                    <i class="fas fa-circle-info"></i>
+                    <span>You haven't chosen your voice in <a class="link" href="{% url 'aural_training:scale_training' %}{{ child_query }}">Sing the Scale</a> yet, so this uses a key that suits most voices. Choose your voice there for a key that suits yours.</span>
+                </div>
+
+                <div class="join mb-4" id="sing-direction" role="group" aria-label="Which way to sing">
+                    <button type="button" class="btn btn-sm join-item" data-direction="up">Up</button>
+                    <button type="button" class="btn btn-sm join-item" data-direction="down">Down</button>
+                    <button type="button" class="btn btn-sm join-item" data-direction="updown">Up and down</button>
+                </div>
+
+                <div class="sing-notes mb-3" id="sing-notes"></div>
+                <p class="sing-tuning text-center text-lg font-semibold mb-3" id="sing-tuning" aria-live="polite"></p>
+
+                <div class="flex flex-wrap justify-center gap-3 p-4 bg-primary/10 rounded-box">
+                    <button type="button" class="btn btn-primary btn-lg" id="sing-start"><i class="fas fa-play mr-2"></i>Start singing</button>
+                    <button type="button" class="btn btn-outline btn-lg hidden" id="sing-replay"><i class="fas fa-volume-high mr-2"></i>Hear the chord again</button>
+                    <button type="button" class="btn btn-outline btn-lg hidden" id="sing-stop"><i class="fas fa-stop mr-2"></i>Stop</button>
+                    <button type="button" class="btn btn-outline btn-lg hidden" id="sing-hear"><i class="fas fa-volume-high mr-2"></i>Hear the notes</button>
+                </div>
+
+                <div class="alert mt-3 hidden" id="sing-result" aria-live="polite"></div>
+            </div>
+        </div>
+
         <div class="alert">
             <i class="fas fa-gauge"></i>
             <span>Chords play at your speed from <a class="link link-primary" href="{% url 'aural_training:scale_training' %}{{ child_query }}">Sing the Scale</a> (Slow, Steady or Quick). When you know these chords, try <a class="link link-primary" href="{% url 'aural_training:cadence_training' %}{{ child_query }}">Cadences</a>: each cadence is two of them in a row.</span>
@@ -186,4 +230,6 @@
 <script src="{% static 'js/aural/chord-core.js' %}"></script>
 <script src="{% static 'js/aural/grand-staff.js' %}"></script>
 <script src="{% static 'js/aural/chord-trainer.js' %}"></script>
+<script src="{% static 'js/aural/pitch-tracker.js' %}"></script>
+<script src="{% static 'js/aural/chord-sing.js' %}"></script>
 {% endblock %}

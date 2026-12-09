@@ -98,3 +98,15 @@ test('explanations name the chord, the key and the root', () => {
     assert.match(C.explain({ key: c, chord: 'vi' }), /minor chord/);
     assert.match(C.explain({ key: c, chord: 'V7' }), /G7 \(G B D F\).*dominant 7th/);
 });
+
+test('Sing it: the home chord up, down and up-and-down', () => {
+    assert.deepStrictEqual(C.homeChordSing('up', false), { semitones: [0, 4, 7, 12], names: ['doh', 'mi', 'soh', "doh'"] });
+    assert.deepStrictEqual(C.homeChordSing('down', false).names, ["doh'", 'soh', 'mi', 'doh']);
+    assert.deepStrictEqual(C.homeChordSing('updown', false).semitones, [0, 4, 7, 12, 7, 4, 0]);
+});
+
+test('Sing it: five-note mode has no top doh', () => {
+    assert.deepStrictEqual(C.homeChordSing('up', true).names, ['doh', 'mi', 'soh']);
+    assert.deepStrictEqual(C.homeChordSing('down', true).names, ['soh', 'mi', 'doh']);
+    assert.deepStrictEqual(C.homeChordSing('updown', true).names, ['doh', 'mi', 'soh', 'mi', 'doh']);
+});

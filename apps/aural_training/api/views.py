@@ -318,9 +318,14 @@ class SkillAttemptAPIView(APIView):
         return Response(SkillProgressSerializer(progress).data)
 
 
+# Practice that has no levels or scores, so no SkillProgress row.
+PRACTICE_ONLY = {'chord.sing_home'}
+
+
 class SkillPractisedAPIView(APIView):
     """
-    POST {skill}: practice (unscored) on a level, e.g. Chords practice.
+    POST {skill}: practice (unscored) on a level, e.g. Chords practice,
+    or practice-only work such as Chords: Sing it (practice day only).
     Updates when it was last practised and the practice day, but not the
     attempts or scores, which are for tests only.
     """
@@ -329,6 +334,10 @@ class SkillPractisedAPIView(APIView):
     def post(self, request):
         child = get_child_profile(request, request.data.get('child_profile'))
         skill = request.data.get('skill')
+        if skill in PRACTICE_ONLY:
+            # Practice with no levels (Chords: Sing it): just the practice day.
+            AuralPracticeDay.mark(request.user, child)
+            return Response({'skill': skill})
         if skill not in dict(SKILL_CHOICES) or not skill.startswith('chord.'):
             return Response({'error': 'unknown skill'}, status=status.HTTP_400_BAD_REQUEST)
         progress, _ = SkillProgress.objects.get_or_create(

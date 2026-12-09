@@ -195,10 +195,28 @@
         return pick(CC.KEYS.major.map(k => k.id).filter(k => k !== exclude), rand);
     }
 
+    // Sing it: the home chord (doh mi soh doh') as notes to sing, in semitones
+    // above doh. Five-note mode stops at soh, so there is no doh'.
+    const SING_HOME = {
+        up: [0, 4, 7, 12],
+        down: [12, 7, 4, 0],
+        updown: [0, 4, 7, 12, 7, 4, 0],
+    };
+    const SING_NAMES = { 0: 'doh', 4: 'mi', 7: 'soh', 12: "doh'" };
+
+    function homeChordSing(direction, fiveNote) {
+        let semis = (SING_HOME[direction] || SING_HOME.up).slice();
+        if (fiveNote) {
+            semis = semis.filter(s => s !== 12);
+            if (direction === 'updown') semis = [0, 4, 7, 4, 0];
+        }
+        return { semitones: semis, names: semis.map(s => SING_NAMES[s]) };
+    }
+
     const api = {
         CHORDS, ORDER, LEVELS, VOICINGS, KEY_CHORD,
         chordName, chordLetters, realise, makeQuestion, keyChord, practiceChord, buildTestRound,
-        levelChords, label, explain, bassHint, rootSolfa, randomKeyId,
+        levelChords, label, explain, bassHint, rootSolfa, randomKeyId, homeChordSing,
     };
     if (typeof module !== 'undefined' && module.exports) module.exports = api;
     else root.ChordCore = api;

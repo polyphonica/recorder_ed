@@ -156,7 +156,8 @@ User decisions: chords by **function in a major key**, not chord type; levels I 
 - `static/js/aural/chord-trainer.js`: the page. Answer buttons are not `disabled` after answering (disabled buttons lose the green/red), they get `.answered` (pointer-events off).
 - `static/js/aural/grand-staff.js` (`window.AuralStaff.draw`): the grand-staff drawing, moved out of `cadence-trainer.js` so Cadences and Chords share it.
 - Summary: `chord_levels`, `chords_passed`, `chord_level`, `chord_retests_due`; Chords counts in steps-and-levels, Stuck and the lesson one-line (left out of the one-line until tried); teacher progress card has a Chords table.
-- Not built yet: **Sing it** (home chord first; see §8 item 8), minor keys, inversions.
+- **Sing it: the home chord** (practice only, 9 Dec 2026): a card below the questions. Sung in the Sing the Scale key (`voice` in the page config; a suggested key, with a note, if no voice is saved). Up (doh mi soh doh'), Down, or Up and down (localStorage `chord-sing-direction`); five-note mode stops at soh. The piano plays the home chord, **stops it**, then plays the first note, and the mic is ignored until 400 ms after that, so it hears the voice and not the chord. Uses `SequenceMatcher` (hold 400–700 ms by speed, skip a note by holding the next one 1 s, give up after 10 s silence). No mic: sing, then "I've finished" plays the notes to compare. Nothing is scored; once a visit it POSTs `skill/practised/` with `chord.sing_home` (in `PRACTICE_ONLY`), which marks the practice day only, no `SkillProgress` row. Code: `chord-sing.js`, `ChordCore.homeChordSing`.
+- Not built yet: Sing it for the other chords (IV, V ...; V goes above doh'), minor keys, inversions.
 
 ## 4. Teacher view
 
@@ -193,6 +194,7 @@ My Students → View Progress → **Aural Training** shows one card per learner 
 | `grand-staff.js` | `window.AuralStaff.draw`: chords on a VexFlow grand staff with Roman numerals (Cadences and Chords) |
 | `chord-core.js` | Pure logic (`window.ChordCore`): chords by function in a major key, voicings, levels, questions, test rounds, explanations |
 | `chord-trainer.js` | Chords UI: levels, practice with bass hint, tests and re-tests, notation, learn panel, reset |
+| `chord-sing.js` | Chords: Sing it, the home chord (practice only): plays the chord, then listens with the mic |
 
 CDN versions: Tone.js 14.8.49 (jsdelivr), VexFlow 4.2.2 (cdnjs), pitchy 4.1.0 (jsdelivr `+esm`).
 
@@ -287,7 +289,7 @@ Claude Code's project memory is stored per machine, so it won't come across. Thi
 
    Wording must always be "prepares for ABRSM/Trinity", never official or endorsed. Generate exercises rather than copying exam material.
 7. **Cadence extras (not wanted yet):** ii–V and Ic–V imperfect cadences, V–IV interrupted.
-8. **Chords section (agreed 9 Dec 2026; Hear it BUILT 9 Dec, see §3a; Sing it not built).** A new part between Intervals and Cadences, so the order is: 1 Sing the Scale (with Free sing), 2 Intervals, 3 **Chords**, 4 Cadences, 5 Aural Tests. Called "Chords", not "Triads", because it includes V7. Two halves with separate level ladders (singing needs a mic and a voice key, hearing doesn't, so neither blocks the other):
+8. **Chords section (agreed 9 Dec 2026; Hear it BUILT 9 Dec, see §3a; Sing it: home chord BUILT 9 Dec as practice only, other chords not built).** A new part between Intervals and Cadences, so the order is: 1 Sing the Scale (with Free sing), 2 Intervals, 3 **Chords**, 4 Cadences, 5 Aural Tests. Called "Chords", not "Triads", because it includes V7. Two halves with separate level ladders (singing needs a mic and a voice key, hearing doesn't, so neither blocks the other):
    - **Hear it** (build first): chords *in a key*, by function, not chord type. The key chord plays, then one chord; the pupil answers I / IV / V … Grand staff after the answer, Hear the answer / Hear what you chose, keys and "Surprise me" as in Cadences (not the Intervals clef settings). Levels: I IV V → add the minor chords *within the major key* (user's meaning of "add minor": vi, ii, iii) → add V7 → and so on (minor keys, inversions later). Reuse `cadence-core.js` voicings; V7, ii, iii need new voicings with the same Node checks.
    - **Sing it** (build last): uses the Sing the Scale voice and ladder. The home chord (doh mi soh doh') is its first level (moved here from the idea of a Sing the Scale step 8). Watch out for the mic hearing the piano chord while it dies away; chord V goes above doh' (range).
    - Still to decide: order of vi/ii/iii, Intervals-style levels (practise + test + re-test) or Cadences-style rounds, button wording (Roman numerals, friendly names?), six tabs on a phone.

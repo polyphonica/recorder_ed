@@ -1,6 +1,6 @@
 ---
 title: Name chords by ear
-summary: Hear a chord in a major key and name it, tonic, subdominant, dominant and more, level by level, with a test to pass at each level.
+summary: Hear a chord in a major key and name it, tonic, subdominant, dominant and more, level by level, with a test to pass at each level. Then sing the home chord.
 order: 11
 related: [interval-training, cadence-training, aural-training]
 last_reviewed: 2026-12-09
@@ -44,6 +44,16 @@ A test you leave halfway through isn't saved. About a month after you pass a lev
 
 !!! tip "Listening tips"
     Chord I sounds settled, like home. Chord V sounds as if it wants to go back home. V7 wants to even more. Minor chords (ii and vi) sound darker than the others.
+
+## Sing it: the home chord
+
+Below the questions, **Sing it: the home chord** lets you sing the notes of chord I (doh, mi, soh and top doh) one at a time. It's practice only, so there's no score.
+
+1. Choose **Up**, **Down** or **Up and down**.
+2. Select **Start singing**. You'll hear the home chord, then the first note on its own.
+3. Sing each note and hold it until its box turns green. The words under the boxes tell you if you're a little high or low.
+
+It uses the key you chose in [Sing the Scale](article:sing-the-scale), so set up your voice there first. With **Only the first five notes** chosen in Sing the Scale, you sing doh, mi and soh, with no top doh. The microphone listens only after the piano has stopped, so it hears you and not the piano. If the microphone isn't on, sing, then select **I've finished** to hear the notes and check yourself.
 
 ## Keys and speed
 

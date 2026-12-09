@@ -9,7 +9,7 @@ from django.test import TestCase
 from django.utils import timezone
 
 from apps.aural_training import chord_levels as CL
-from apps.aural_training.models import AuralPracticeDay, SkillProgress
+from apps.aural_training.models import AuralPracticeDay, SkillProgress, VoiceSettings
 from apps.aural_training.summary import aural_one_line, learner_aural_summary
 
 from .test_children_and_teacher_view import STATIC
@@ -66,6 +66,12 @@ class ChordLevelTests(TestCase):
         self.assertEqual(post(self.client, PRACTISED_URL, {'skill': 'scale.up'}).status_code, 400)
         self.assertEqual(post(self.client, PRACTISED_URL, {'skill': 'chord.level9'}).status_code, 400)
 
+    def test_singing_the_home_chord_marks_the_day_but_saves_no_level(self):
+        res = post(self.client, PRACTISED_URL, {'skill': 'chord.sing_home'})
+        self.assertEqual(res.status_code, 200)
+        self.assertTrue(AuralPracticeDay.objects.filter(student=self.user).exists())
+        self.assertFalse(SkillProgress.objects.filter(student=self.user).exists())
+
     def test_reset_clears_only_chords(self):
         for skill in ['chord.level1', 'cadence.level1', 'scale.up']:
             SkillProgress.objects.create(student=self.user, skill=skill, passed=True, attempts=1)
@@ -119,6 +125,15 @@ class ChordPageTests(TestCase):
         config = res.context['trainer_config']
         self.assertEqual([r['new_chords'] for r in config['levels']], CL.NEW_CHORDS)
         self.assertEqual((config['testLength'], config['testPass'], config['minEachNew']), (10, 8, 3))
+
+    def test_sing_it_uses_the_key_from_sing_the_scale(self):
+        res = self.client.get('/aural-training/chords/')
+        self.assertContains(res, 'js/aural/chord-sing.js')
+        self.assertContains(res, 'id="sing-section"')
+        self.assertFalse(res.context['trainer_config']['voice']['saved'])
+        VoiceSettings.objects.create(student=self.user, voice_type='lower', tonic_midi=48)
+        voice = self.client.get('/aural-training/chords/').context['trainer_config']['voice']
+        self.assertEqual((voice['saved'], voice['tonic_midi']), (True, 48))
 
     def test_tabs_list_chords_between_intervals_and_cadences(self):
         html = self.client.get('/aural-training/').content.decode()
