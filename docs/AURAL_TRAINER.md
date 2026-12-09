@@ -8,13 +8,14 @@ This is the hand-over record for carrying on with the Aural Trainer from another
 
 ## 1. What students see
 
-`/aural-training/` has four tabs. They come from the shared include `apps/aural_training/templates/aural_training/_tabs.html`:
+`/aural-training/` has six tabs (Overview and five parts, numbered 1–5 on the Overview cards). On a phone the tab bar scrolls sideways and starts scrolled to the open tab (9 Dec 2026). They come from the shared include `apps/aural_training/templates/aural_training/_tabs.html`:
 
 | Tab | URL | Purpose |
 |---|---|---|
 | **Sing the Scale** | `/aural-training/scale/` | Learn to sing the major scale in a key that suits the student's voice |
 | **Overview** | `/aural-training/` | Front page (`OverviewView`, `overview.html`): a card per part with the learner's progress (from `learner_aural_summary`), a **Carry on** button to the part practised last, "Start here" on Sing the Scale until a step is passed, and a count of test sets with tests (`visible_test_sets`). Added 7 Dec 2026 |
 | **Intervals** | `/aural-training/intervals/` | Name intervals by ear. Not tied to the singing voice: random starting notes in the clef, starting notes and directions the learner chooses (Dec 2026 rework) |
+| **Chords** | `/aural-training/chords/` | Name a chord by what it does in a major key: I, IV, V, then vi, ii, V7 (added 9 Dec 2026, see §3a) |
 | **Cadences** | `/aural-training/cadences/` | Recognise perfect, plagal, imperfect and interrupted cadences |
 | **Aural Tests** | `/aural-training/tests/` | Teacher-uploaded audio tests (unchanged) |
 
@@ -145,6 +146,18 @@ Plan and decisions: `docs/INTERVAL_LEVELS_PLAN.md`. Replaced "5 right in a row m
 
 ---
 
+## 3a. Chords (Hear it, 9 Dec 2026)
+
+User decisions: chords by **function in a major key**, not chord type; levels I IV V → + vi → + ii → + V7 (iii left out); **Intervals-style** levels (unscored practice with a bass hint, then a 10-question test, 8 to pass, at least 3 of each new chord, re-test due 30 days after a pass); answer buttons show the Roman numeral **and** the term (V – Dominant); the tab is called **Chords** because V7 isn't a triad.
+
+- Levels: `apps/aural_training/chord_levels.py` (`NEW_CHORDS`, `level_rows`, `learner_chord_rows`), skills `chord.level1`–`chord.level4` (migration `0015`). Levels open in order (no legacy rules, unlike Intervals). The page gets the rows in its `json_script` config; after a test the page updates the row from the skill-attempt reply.
+- Practice isn't scored, but the first practice answer on a level each visit POSTs `skill/practised/` (chord skills only): it sets `last_practised_at` and the practice day without touching attempts, so Carry on, "last practised" and the teacher table see it.
+- `static/js/aural/chord-core.js` (`window.ChordCore`, Node-tested, uses `CadenceCore` for keys and spelling): `CHORDS`, `ORDER`, `LEVELS`, `VOICINGS` (2–3 four-part voicings per chord, root in the bass), `makeQuestion` (key chord I, then the chord), `buildTestRound`, `practiceChord` (never three the same in a row), `explain`, `bassHint`. Keys are the Cadences major keys, plus Surprise me (localStorage `chord-key`).
+- `static/js/aural/chord-trainer.js`: the page. Answer buttons are not `disabled` after answering (disabled buttons lose the green/red), they get `.answered` (pointer-events off).
+- `static/js/aural/grand-staff.js` (`window.AuralStaff.draw`): the grand-staff drawing, moved out of `cadence-trainer.js` so Cadences and Chords share it.
+- Summary: `chord_levels`, `chords_passed`, `chord_level`, `chord_retests_due`; Chords counts in steps-and-levels, Stuck and the lesson one-line (left out of the one-line until tried); teacher progress card has a Chords table.
+- Not built yet: **Sing it** (home chord first; see §8 item 8), minor keys, inversions.
+
 ## 4. Teacher view
 
 My Students → View Progress → **Aural Training** shows one card per learner the teacher teaches (each child separately; the account holder too if they have their own lessons): voice and key, the Sing the Scale steps (seven, or six in five-note mode), Intervals levels 1–10 (result, best test, tests, last passed, re-test due) / unlocked / mastered / recent sessions, and Cadences levels 1–8. Built by `apps/aural_training/summary.py` (`learner_aural_summary`). The tab badge is "steps and levels passed": Sing the Scale steps + Intervals levels passed + Cadences levels.
@@ -176,7 +189,10 @@ My Students → View Progress → **Aural Training** shows one card per learner 
 | `pitch-tracker.js` | `window.AuralPitch`: mic with echo cancellation, noise suppression and AGC off, then pitchy 4.1.0 (`+esm` from jsdelivr); clarity ≥ 0.9, 70–1100 Hz; `wake()` checks the mic from a tap and restarts it if the browser has paused it (sound context not running, track ended or muted, or its audio clock standing still for 1.5 s; silence alone never counts); `onStopped()` reports a mic that stops on its own |
 | `scale-trainer.js` | Sing the Scale UI: voice setup, ladder SVG, stages, mic and self-marking, speed, reset |
 | `cadence-core.js` | Pure logic (`window.CadenceCore`): keys, note spelling, SATB templates, phrases, levels, questions |
-| `cadence-trainer.js` | Cadences UI: levels, rounds, feedback, VexFlow notation, learn panel, reset |
+| `cadence-trainer.js` | Cadences UI: levels, rounds, feedback, learn panel, reset |
+| `grand-staff.js` | `window.AuralStaff.draw`: chords on a VexFlow grand staff with Roman numerals (Cadences and Chords) |
+| `chord-core.js` | Pure logic (`window.ChordCore`): chords by function in a major key, voicings, levels, questions, test rounds, explanations |
+| `chord-trainer.js` | Chords UI: levels, practice with bass hint, tests and re-tests, notation, learn panel, reset |
 
 CDN versions: Tone.js 14.8.49 (jsdelivr), VexFlow 4.2.2 (cdnjs), pitchy 4.1.0 (jsdelivr `+esm`).
 
@@ -219,11 +235,13 @@ PYTHONPATH=/tmp/nomig python manage.py test \
   apps.aural_training.tests.test_teacher_glance \
   apps.aural_training.tests.test_doh_and_back \
   apps.aural_training.tests.test_interval_scored_levels \
-  --settings=nomig_settings          # 78 tests
+  apps.aural_training.tests.test_chords \
+  --settings=nomig_settings
 
 node --test apps/aural_training/tests/js/aural-core.test.js     # 15 tests
 node --test apps/aural_training/tests/js/interval-core.test.js  # 9 tests
 node --test apps/aural_training/tests/js/cadence-core.test.js   # 8 tests
+node --test apps/aural_training/tests/js/chord-core.test.js     # 7 tests
 ```
 
 Pass module paths, not `apps.aural_training.tests`, because discovery on the package crashes.
@@ -269,7 +287,7 @@ Claude Code's project memory is stored per machine, so it won't come across. Thi
 
    Wording must always be "prepares for ABRSM/Trinity", never official or endorsed. Generate exercises rather than copying exam material.
 7. **Cadence extras (not wanted yet):** ii–V and Ic–V imperfect cadences, V–IV interrupted.
-8. **Chords section (agreed 9 Dec 2026, not built).** A new part between Intervals and Cadences, so the order is: 1 Sing the Scale (with Free sing), 2 Intervals, 3 **Chords**, 4 Cadences, 5 Aural Tests. Called "Chords", not "Triads", because it includes V7. Two halves with separate level ladders (singing needs a mic and a voice key, hearing doesn't, so neither blocks the other):
+8. **Chords section (agreed 9 Dec 2026; Hear it BUILT 9 Dec, see §3a; Sing it not built).** A new part between Intervals and Cadences, so the order is: 1 Sing the Scale (with Free sing), 2 Intervals, 3 **Chords**, 4 Cadences, 5 Aural Tests. Called "Chords", not "Triads", because it includes V7. Two halves with separate level ladders (singing needs a mic and a voice key, hearing doesn't, so neither blocks the other):
    - **Hear it** (build first): chords *in a key*, by function, not chord type. The key chord plays, then one chord; the pupil answers I / IV / V … Grand staff after the answer, Hear the answer / Hear what you chose, keys and "Surprise me" as in Cadences (not the Intervals clef settings). Levels: I IV V → add the minor chords *within the major key* (user's meaning of "add minor": vi, ii, iii) → add V7 → and so on (minor keys, inversions later). Reuse `cadence-core.js` voicings; V7, ii, iii need new voicings with the same Node checks.
    - **Sing it** (build last): uses the Sing the Scale voice and ladder. The home chord (doh mi soh doh') is its first level (moved here from the idea of a Sing the Scale step 8). Watch out for the mic hearing the piano chord while it dies away; chord V goes above doh' (range).
    - Still to decide: order of vi/ii/iii, Intervals-style levels (practise + test + re-test) or Cadences-style rounds, button wording (Roman numerals, friendly names?), six tabs on a phone.

@@ -121,6 +121,9 @@ class TeacherPagesTests(TestCase):
         self.assertContains(res, 'data-aural-glance')
         self.assertContains(res, '<strong>Minor 6th</strong> (30% right)', html=False)
         self.assertContains(res, 'Practised on <strong>1 day</strong> in the last 2 weeks, most recently 2 days ago.')
+        # Chords levels have their own table
+        self.assertContains(res, 'data-chord-levels')
+        self.assertContains(res, 'I (tonic), IV (subdominant), V (dominant)')
 
     def test_lesson_pages_show_one_line_to_the_teacher_only(self):
         for name in ('lessons:lesson_update', 'lessons:lesson_detail'):

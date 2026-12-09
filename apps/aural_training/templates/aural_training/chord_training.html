@@ -1,0 +1,189 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Aural Training - Chords{% endblock %}
+
+{% block extra_head %}
+<script src="https://cdn.jsdelivr.net/npm/tone@14.8.49/build/Tone.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/vexflow/4.2.2/vexflow-min.js"></script>
+<style>
+    .aural-training-container { max-width: 960px; margin: 0 auto; }
+    .hidden { display: none !important; }
+    .level-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 8px; }
+    .level-btn { height: auto; min-height: 3.5rem; flex-direction: column; align-items: flex-start; text-align: left; padding-top: .5rem; padding-bottom: .5rem; }
+    .answer-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 10px; }
+    .answer-grid .btn { height: auto; min-height: 3.5rem; flex-direction: column; gap: 0; }
+    .answer-grid .btn .numeral { font-size: 1.35rem; font-weight: 800; line-height: 1.2; }
+    .answer-grid .btn .term { font-size: .85rem; font-weight: 500; }
+    .answer-grid.answered .btn { pointer-events: none; }
+    .notation-box { background: #fff; color: #000; border-radius: 1rem; padding: 8px; overflow-x: auto; }
+    .notation-box svg { display: block; margin: 0 auto; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="section-private-teaching">
+<div class="container mx-auto px-4 py-8">
+    <div class="mb-6">
+        <div class="flex flex-wrap items-center justify-between gap-4">
+            <div>
+                <h1 class="text-4xl font-bold mb-2">Aural Training</h1>
+                <p class="text-base-content/70">Hear a chord and name it: tonic, subdominant, dominant and more. The next step after intervals, and the way into cadences</p>
+            </div>
+            {% if user.profile.is_teacher %}
+            <a href="{% url 'private_teaching:teacher_dashboard' %}" class="btn btn-outline">
+                <i class="fas fa-arrow-left mr-2"></i>Back to Dashboard
+            </a>
+            {% else %}
+            <a href="{% url 'private_teaching:student_dashboard' %}" class="btn btn-outline">
+                <i class="fas fa-arrow-left mr-2"></i>Back to Dashboard
+            </a>
+            {% endif %}
+        </div>
+    </div>
+
+    {% include 'aural_training/_tabs.html' %}
+
+    <div class="aural-training-container">
+
+        {% if child_profiles %}
+        <div class="flex flex-wrap items-center gap-3 mb-4">
+            <label for="learner-select" class="font-semibold">Who is practising?</label>
+            <select id="learner-select" class="select select-bordered select-sm">
+                <option value="">Me</option>
+                {% for child in child_profiles %}
+                <option value="{{ child.id }}" {% if selected_child and selected_child.id == child.id %}selected{% endif %}>{{ child.first_name }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        {% endif %}
+
+        <!-- Levels: practise, then pass a 10-question test -->
+        <div class="card card-section shadow-xl mb-6">
+            <div class="card-body">
+                <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+                    <h2 class="card-title text-2xl">Chords</h2>
+                    <button type="button" class="btn btn-sm btn-outline btn-error" id="start-again" title="Clear your Chords levels and start again at level 1"><i class="fas fa-rotate-left mr-1"></i>Reset levels</button>
+                </div>
+                <div class="alert alert-warning mb-3 hidden" id="retest-nudge"></div>
+                <div class="level-grid mb-4" id="level-list"></div>
+                <div class="bg-info/10 border border-info/30 rounded-box p-4">
+                    <h3 class="font-bold text-xl" id="level-title">Level 1</h3>
+                    <p class="text-base mt-1" id="level-description"></p>
+                    <p class="text-sm mt-2 opacity-80" id="level-progress-text"></p>
+                    <div class="flex flex-wrap gap-2 mt-3">
+                        <button type="button" class="btn btn-primary" id="practise-btn"><i class="fas fa-music mr-2"></i>Practise</button>
+                        <button type="button" class="btn btn-secondary" id="test-btn"><i class="fas fa-clipboard-check mr-2"></i>Take the test</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Key and learning -->
+        <div class="card card-section shadow-xl mb-6">
+            <div class="card-body">
+                <div class="flex flex-wrap items-end gap-3 mb-3">
+                    <label class="form-control">
+                        <span class="label-text font-semibold mb-1">Key</span>
+                        <select id="key-select" class="select select-bordered"></select>
+                    </label>
+                    <button type="button" class="btn btn-outline" id="key-chord-btn"><i class="fas fa-volume-high mr-2"></i>Hear the key chord</button>
+                </div>
+
+                <details class="collapse collapse-arrow bg-base-200" id="learn-panel">
+                    <summary class="collapse-title font-semibold"><i class="fas fa-graduation-cap mr-2"></i>Learn the chords</summary>
+                    <div class="collapse-content">
+                        <p class="text-sm opacity-70 mb-3">Press a chord to hear the key chord and then that chord, in your key.</p>
+                        <div class="grid gap-2" id="learn-list"></div>
+                    </div>
+                </details>
+            </div>
+        </div>
+
+        <!-- Questions -->
+        <div class="card card-section shadow-xl mb-6" id="training-section">
+            <div class="card-body">
+                <!-- Test progress (during a test only) -->
+                <div class="bg-secondary/10 rounded-box p-4 mb-4 hidden" id="test-progress">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <h3 class="font-bold text-lg" id="test-title">Level 1 test</h3>
+                        <span class="font-bold" id="test-count">Question 1 of 10</span>
+                    </div>
+                    <progress class="progress progress-primary w-full mt-2" id="test-bar" value="0" max="10"></progress>
+                    <p class="text-sm opacity-80 mt-1" id="test-rules">No hints in the test. Answer all 10; you need 8 to pass.</p>
+                </div>
+
+                <div class="flex flex-wrap items-center justify-between gap-2 mb-2" id="practice-head">
+                    <h3 class="card-title text-xl" id="part-title">Practise</h3>
+                    <span class="badge badge-lg badge-primary hidden" id="practice-score">0 right in a row</span>
+                </div>
+                <p class="text-base-content/70 mb-4" id="part-intro">You'll hear the key chord, then another chord. Which chord is it?</p>
+
+                <div class="flex flex-wrap justify-center gap-3 mb-4 p-4 bg-primary/10 rounded-box">
+                    <button type="button" class="btn btn-primary btn-lg" id="start-btn"><i class="fas fa-play mr-2"></i>Start practising</button>
+                    <button type="button" class="btn btn-primary btn-lg hidden" id="play-btn"><i class="fas fa-rotate-right mr-2"></i>Hear it again</button>
+                    <button type="button" class="btn btn-outline btn-lg hidden" id="hint-btn"><i class="fas fa-lightbulb mr-2"></i>Hint: hear the bass</button>
+                </div>
+
+                <div id="hint-text" class="alert mb-4 hidden"></div>
+
+                <div class="answer-grid mb-4 hidden" id="answer-buttons"></div>
+
+                <div id="feedback" class="alert mb-4 hidden" aria-live="polite"></div>
+
+                <div id="notation-section" class="mb-4 hidden">
+                    <div class="notation-box" id="notation-output"></div>
+                    <p class="text-sm opacity-70 mt-2 text-center" id="notation-caption"></p>
+                </div>
+
+                <div class="flex flex-wrap gap-2 mb-2 hidden" id="compare-buttons">
+                    <button type="button" class="btn btn-outline btn-sm" id="hear-answer"><i class="fas fa-volume-high mr-1"></i>Hear the answer</button>
+                    <button type="button" class="btn btn-outline btn-sm hidden" id="hear-chosen"><i class="fas fa-volume-high mr-1"></i>Hear what you chose</button>
+                </div>
+
+                <div id="test-nudge" class="alert alert-success mb-2 hidden"></div>
+
+                <div id="test-result" class="mb-2 hidden">
+                    <div class="alert mb-3" id="test-result-text" aria-live="polite"></div>
+                    <div class="flex flex-wrap gap-2">
+                        <button type="button" class="btn btn-outline" id="test-again-btn"><i class="fas fa-rotate-right mr-2"></i>Try the test again</button>
+                        <button type="button" class="btn btn-outline" id="test-practise-btn"><i class="fas fa-music mr-2"></i>Practise</button>
+                        <button type="button" class="btn btn-primary hidden" id="test-next-level-btn">Go to the next level <i class="fas fa-arrow-right ml-2"></i></button>
+                    </div>
+                </div>
+
+                <div class="flex flex-wrap gap-2">
+                    <button type="button" class="btn btn-primary hidden" id="next-btn">Next question <i class="fas fa-arrow-right ml-2"></i></button>
+                </div>
+            </div>
+        </div>
+
+        <div class="alert">
+            <i class="fas fa-gauge"></i>
+            <span>Chords play at your speed from <a class="link link-primary" href="{% url 'aural_training:scale_training' %}{{ child_query }}">Sing the Scale</a> (Slow, Steady or Quick). When you know these chords, try <a class="link link-primary" href="{% url 'aural_training:cadence_training' %}{{ child_query }}">Cadences</a>: each cadence is two of them in a row.</span>
+        </div>
+    </div>
+</div>
+</div>
+
+<dialog id="start-again-dialog" class="modal">
+    <div class="modal-box">
+        <h3 class="font-bold text-lg">Reset your Chords levels?</h3>
+        <p class="py-3">Your Chords levels and test scores will be cleared and you'll start again at level 1. The other parts aren't affected.</p>
+        <p class="text-error text-sm hidden" id="start-again-error">Sorry, that didn't work. Please try again.</p>
+        <div class="modal-action">
+            <form method="dialog"><button class="btn btn-ghost">Cancel</button></form>
+            <button type="button" class="btn btn-error" id="start-again-confirm">Reset levels</button>
+        </div>
+    </div>
+    <form method="dialog" class="modal-backdrop"><button>close</button></form>
+</dialog>
+
+{{ trainer_config|json_script:"chord-config" }}
+<script src="{% static 'js/aural/aural-core.js' %}"></script>
+<script src="{% static 'js/aural/audio-engine.js' %}"></script>
+<script src="{% static 'js/aural/cadence-core.js' %}"></script>
+<script src="{% static 'js/aural/chord-core.js' %}"></script>
+<script src="{% static 'js/aural/grand-staff.js' %}"></script>
+<script src="{% static 'js/aural/chord-trainer.js' %}"></script>
+{% endblock %}

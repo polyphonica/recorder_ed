@@ -76,6 +76,7 @@ class OverviewView(LoginRequiredMixin, TemplateView):
         last = {
             'scale': latest(r['last_practised'] for r in summary['scale_steps']),
             'cadences': latest(r['last_practised'] for r in summary['cadence_levels']),
+            'chords': latest(r['last_practised'] for r in summary['chord_levels']),
             'intervals': latest(
                 [s.started_at for s in summary['recent_sessions']]
                 + [p.updated_at for p in summary['interval_progress'] if p.attempts]
@@ -197,6 +198,36 @@ class CadenceTrainingView(LoginRequiredMixin, TemplateView):
                 p.skill: {'passed': p.passed, 'best': p.best_score, 'max': p.max_score, 'attempts': p.attempts}
                 for p in skills
             },
+        }
+        return context
+
+
+class ChordTrainingView(LoginRequiredMixin, TemplateView):
+    """
+    Chords (Hear it): name a chord by what it does in a major key (I, IV, V,
+    then vi, ii and V7). Practise, then pass a test, as in Intervals.
+    """
+    template_name = 'aural_training/chord_training.html'
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        context.update(learner_context(self.request))
+        context['active_tab'] = 'chords'
+
+        from django.middleware.csrf import get_token
+        from . import chord_levels
+        child = context['selected_child']
+        voice = context['voice_settings']
+        rows = chord_levels.learner_chord_rows(self.request.user, child)
+        context['trainer_config'] = {
+            'apiBase': context['api_base_url'],
+            'csrfToken': get_token(self.request),
+            'childProfile': str(child.id) if child else None,
+            'playbackSpeed': voice.playback_speed if voice else 'steady',
+            'levels': chord_levels.rows_for_page(rows),
+            'testLength': chord_levels.TEST_LENGTH,
+            'testPass': chord_levels.TEST_PASS_SCORE,
+            'minEachNew': chord_levels.TEST_MIN_EACH_NEW,
         }
         return context
 

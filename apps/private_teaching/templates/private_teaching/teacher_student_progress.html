@@ -565,7 +565,7 @@
                 <div class="text-center py-12 text-base-content/70">
                     <i class="fas fa-headphones text-5xl mb-4 opacity-30"></i>
                     <p class="text-xl mb-2">No aural training activity yet</p>
-                    <p class="text-base">{% if learner.is_child %}{{ learner.name }} hasn't{% else %}This student hasn't{% endif %} started Sing the Scale, Intervals or Cadences.</p>
+                    <p class="text-base">{% if learner.is_child %}{{ learner.name }} hasn't{% else %}This student hasn't{% endif %} started Sing the Scale, Intervals, Chords or Cadences.</p>
                 </div>
             {% else %}
                 <!-- At a glance: how often, what's hard, where they're stuck -->
@@ -592,7 +592,7 @@
                 </div>
 
                 <!-- Overall Stats -->
-                <div class="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">
+                <div class="grid grid-cols-2 md:grid-cols-5 gap-4 mb-6">
                     <div class="bg-base-200 rounded-lg p-4 text-center">
                         <div class="text-3xl font-bold text-purple-500">{{ learner.steps_and_levels_passed }}</div>
                         <div class="text-base text-base-content/70">Steps &amp; levels passed</div>
@@ -604,6 +604,10 @@
                     <div class="bg-base-200 rounded-lg p-4 text-center">
                         <div class="text-3xl font-bold text-info">{{ learner.intervals_passed }}/{{ learner.interval_levels_total }}</div>
                         <div class="text-base text-base-content/70">Intervals levels</div>
+                    </div>
+                    <div class="bg-base-200 rounded-lg p-4 text-center">
+                        <div class="text-3xl font-bold text-secondary">{{ learner.chords_passed }}/{{ learner.chord_levels_total }}</div>
+                        <div class="text-base text-base-content/70">Chords levels</div>
                     </div>
                     <div class="bg-base-200 rounded-lg p-4 text-center">
                         <div class="text-3xl font-bold text-warning">{{ learner.cadences_passed }}/8</div>
@@ -711,6 +715,34 @@
                     </table>
                 </div>
                 {% endif %}
+
+                <!-- Chords: a 10-question test per level, 8 to pass; a re-test is due 30 days after passing -->
+                <h3 class="font-bold text-lg mb-1"><i class="fas fa-layer-group mr-2"></i>Chords</h3>
+                <p class="text-base-content/70 mb-3">
+                    Naming chords in a major key by ear &middot; {% if learner.chords_passed == learner.chord_levels_total %}All {{ learner.chord_levels_total }} levels passed{% else %}Level {{ learner.chord_level }} of {{ learner.chord_levels_total }}{% endif %}
+                </p>
+                <div class="overflow-x-auto mb-6" data-chord-levels>
+                    <table class="table table-zebra w-full text-base">
+                        <thead><tr><th>Level</th><th>Result</th><th>Best test</th><th>Tests</th><th>Last passed</th><th>Last practised</th></tr></thead>
+                        <tbody>
+                            {% for row in learner.chord_levels %}
+                            <tr>
+                                <td>{{ row.n }}. {{ row.label|capfirst }}</td>
+                                <td>
+                                    {% if row.passed %}<span class="badge badge-success">Passed</span>{% if row.retest_due %} <span class="badge badge-warning">Re-test due</span>{% endif %}
+                                    {% elif row.attempts or row.last_practised %}<span class="badge badge-warning">Working on it</span>
+                                    {% elif row.current %}<span class="badge badge-ghost">Not tried</span>
+                                    {% else %}<span class="badge badge-ghost">Locked</span>{% endif %}
+                                </td>
+                                <td>{% if row.max_score %}{{ row.best_score }}/{{ row.max_score }}{% else %}—{% endif %}</td>
+                                <td>{{ row.attempts|default:"—" }}</td>
+                                <td>{{ row.passed_at|date:"j M Y"|default:"—" }}</td>
+                                <td>{{ row.last_practised|date:"j M Y"|default:"—" }}</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
 
                 <!-- Cadences -->
                 <h3 class="font-bold text-lg mb-3"><i class="fas fa-flag-checkered mr-2"></i>Cadences</h3>

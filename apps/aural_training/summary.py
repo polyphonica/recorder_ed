@@ -1,6 +1,6 @@
 """
 A learner's progress across the whole aural trainer (Sing the Scale,
-Intervals and Cadences), for the teacher's student progress page.
+Intervals, Chords and Cadences), for the teacher's student progress page.
 
 A learner is a student, or one of a guardian's children: each child's
 progress is kept separately.
@@ -10,6 +10,7 @@ from datetime import timedelta
 from django.utils import timezone
 from django.utils.timesince import timesince
 
+from . import chord_levels
 from .interval_levels import LEVEL_COUNT as INTERVAL_LEVEL_COUNT, current_level, learner_level_rows
 from .models import (
     AuralPracticeDay, AuralTrainingSession, IntervalSettings, SkillProgress, StudentIntervalProgress, VoiceSettings,
@@ -111,7 +112,13 @@ def learner_aural_summary(student, child_profile=None):
         ).order_by('-started_at')[:5]
     )
 
-    dates = [row['last_practised'] for row in scale_steps + cadence_levels + interval_levels if row['last_practised']]
+    # Chords levels: a 10-question test each, like Intervals (see chord_levels.py).
+    chord_rows = chord_levels.level_rows({k: v for k, v in skills.items() if k.startswith('chord.')})
+    chords_passed = sum(1 for row in chord_rows if row['passed'])
+    chord_retests_due = [row['n'] for row in chord_rows if row['retest_due']]
+
+    dates = [row['last_practised'] for row in scale_steps + cadence_levels + interval_levels + chord_rows
+             if row['last_practised']]
     if sessions:
         dates.append(sessions[0].started_at)
     dates += [p.updated_at for p in intervals if p.attempts]
@@ -146,6 +153,12 @@ def learner_aural_summary(student, child_profile=None):
                 stuck.append({'short': f"Intervals level {row['n']}",
                               'text': f"Intervals level {row['n']} ({row['label']}): {row['attempts']} tests, best {row['best_score']}/{row['max_score']}"})
             break
+    for row in chord_rows:
+        if not row['passed']:
+            if row['attempts'] >= STUCK_MIN_ATTEMPTS:
+                stuck.append({'short': f"Chords level {row['n']}",
+                              'text': f"Chords level {row['n']} ({row['label']}): {row['attempts']} tests, best {row['best_score']}/{row['max_score']}"})
+            break
     for row in cadence_levels:
         if not row['passed']:
             if row['attempts'] >= STUCK_MIN_ATTEMPTS:
@@ -172,10 +185,15 @@ def learner_aural_summary(student, child_profile=None):
         'interval_settings': interval_settings_text,
         'interval_levels_total': INTERVAL_LEVEL_COUNT,
         'recent_sessions': sessions,
+        'chord_levels': chord_rows,
+        'chords_passed': chords_passed,
+        'chord_level': chord_levels.current_level(chord_rows),
+        'chord_levels_total': chord_levels.LEVEL_COUNT,
+        'chord_retests_due': chord_retests_due,
         'cadence_levels': cadence_levels,
         'cadences_passed': cadences_passed,
-        # Sing the Scale steps, Intervals levels and Cadences levels passed.
-        'steps_and_levels_passed': scale_passed + intervals_passed + cadences_passed,
+        # Sing the Scale steps and Intervals, Chords and Cadences levels passed.
+        'steps_and_levels_passed': scale_passed + intervals_passed + chords_passed + cadences_passed,
         'last_practised': max(dates) if dates else None,
         'started': bool(skills or attempts or sessions),
         'days_practised_14': days_practised_14,
@@ -192,7 +210,8 @@ def learner_aural_summary(student, child_profile=None):
 def aural_one_line(summary):
     """
     One line for the lesson page, e.g. "Practised 3 days ago (4 days in the last
-    2 weeks) · Intervals level 4 of 10 · Cadences 2/8 · finds Minor 6th, Major 7th hard".
+    2 weeks) · Intervals level 4 of 10 · Chords 1/4 · Cadences 2/8 · finds Minor 6th, Major 7th hard".
+    Chords is left out until the learner has tried it.
     """
     if not summary['started']:
         return 'No aural training yet'
@@ -210,6 +229,12 @@ def aural_one_line(summary):
         due = summary['interval_retests_due']
         intervals += f" (re-test due on level{'s' if len(due) > 1 else ''} {', '.join(map(str, due))})"
     parts.append(intervals)
+    if summary['chords_passed'] or any(row['attempts'] or row['last_practised'] for row in summary['chord_levels']):
+        chords = f"Chords {summary['chords_passed']}/{summary['chord_levels_total']}"
+        if summary['chord_retests_due']:
+            due = summary['chord_retests_due']
+            chords += f" (re-test due on level{'s' if len(due) > 1 else ''} {', '.join(map(str, due))})"
+        parts.append(chords)
     parts.append(f"Cadences {summary['cadences_passed']}/{len(summary['cadence_levels'])}")
     if summary['hard_intervals']:
         parts.append('finds ' + ', '.join(h['name'] for h in summary['hard_intervals']) + ' hard')

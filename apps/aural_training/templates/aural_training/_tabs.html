@@ -1,4 +1,9 @@
-<div class="tabs tabs-boxed mb-6">
+<style>
+    /* Six tabs don't fit on a phone: they stay on one line and scroll sideways. */
+    .aural-tabs { display: flex; flex-wrap: nowrap; overflow-x: auto; -webkit-overflow-scrolling: touch; scrollbar-width: thin; }
+    .aural-tabs .tab { flex: 0 0 auto; white-space: nowrap; }
+</style>
+<nav class="tabs tabs-boxed aural-tabs mb-6" aria-label="Parts of Aural Training">
     <a href="{% url 'aural_training:overview' %}{{ child_query }}" class="tab{% if active_tab == 'overview' %} tab-active{% endif %}">
         <i class="fas fa-th-large mr-2"></i>Overview
     </a>
@@ -8,10 +13,22 @@
     <a href="{% url 'aural_training:student_training' %}{{ child_query }}" class="tab{% if active_tab == 'intervals' %} tab-active{% endif %}">
         <i class="fas fa-music mr-2"></i>Intervals
     </a>
+    <a href="{% url 'aural_training:chord_training' %}{{ child_query }}" class="tab{% if active_tab == 'chords' %} tab-active{% endif %}">
+        <i class="fas fa-layer-group mr-2"></i>Chords
+    </a>
     <a href="{% url 'aural_training:cadence_training' %}{{ child_query }}" class="tab{% if active_tab == 'cadences' %} tab-active{% endif %}">
         <i class="fas fa-flag-checkered mr-2"></i>Cadences
     </a>
     <a href="{% url 'aural_training:aural_tests' %}{{ child_query }}" class="tab{% if active_tab == 'tests' %} tab-active{% endif %}">
         <i class="fas fa-headphones mr-2"></i>Aural Tests
     </a>
-</div>
+</nav>
+<script>
+    // Phones: scroll the tab bar so the open tab is in view.
+    (function () {
+        const active = document.querySelector('.aural-tabs .tab-active');
+        if (active && active.parentElement.scrollWidth > active.parentElement.clientWidth) {
+            active.parentElement.scrollLeft = active.offsetLeft - 16;
+        }
+    })();
+</script>

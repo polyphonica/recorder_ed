@@ -12,6 +12,7 @@ urlpatterns = [
     # Interval training
     path('intervals/', views.StudentTrainingView.as_view(), name='student_training'),
     path('scale/', views.ScaleTrainingView.as_view(), name='scale_training'),
+    path('chords/', views.ChordTrainingView.as_view(), name='chord_training'),
     path('cadences/', views.CadenceTrainingView.as_view(), name='cadence_training'),
     path('my-progress/', views.StudentProgressView.as_view(), name='student_progress'),
 

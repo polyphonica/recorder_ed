@@ -10,7 +10,7 @@ from apps.aural_training.interval_levels import current_level as interval_test_l
 from apps.aural_training.models import (
     AuralPracticeDay,
     StudentIntervalProgress, AuralTrainingSession, VoiceSettings, SkillProgress, IntervalSettings,
-    DEFAULT_TONIC_MIDI, suggest_voice_type,
+    DEFAULT_TONIC_MIDI, SKILL_CHOICES, suggest_voice_type,
 )
 from .serializers import (
     IntervalProgressSerializer, SessionSerializer,
@@ -318,6 +318,28 @@ class SkillAttemptAPIView(APIView):
         return Response(SkillProgressSerializer(progress).data)
 
 
+class SkillPractisedAPIView(APIView):
+    """
+    POST {skill}: practice (unscored) on a level, e.g. Chords practice.
+    Updates when it was last practised and the practice day, but not the
+    attempts or scores, which are for tests only.
+    """
+    permission_classes = [IsAuthenticated]
+
+    def post(self, request):
+        child = get_child_profile(request, request.data.get('child_profile'))
+        skill = request.data.get('skill')
+        if skill not in dict(SKILL_CHOICES) or not skill.startswith('chord.'):
+            return Response({'error': 'unknown skill'}, status=status.HTTP_400_BAD_REQUEST)
+        progress, _ = SkillProgress.objects.get_or_create(
+            student=request.user, child_profile=child, skill=skill,
+        )
+        progress.last_practised_at = timezone.now()
+        progress.save(update_fields=['last_practised_at'])
+        AuralPracticeDay.mark(request.user, child)
+        return Response({'skill': skill})
+
+
 class ResetProgressAPIView(APIView):
     """
     POST: start again.
@@ -325,6 +347,7 @@ class ResetProgressAPIView(APIView):
       scope 'scale': clear Sing the Scale scores; with include_voice, also the
       voice and key so the student chooses them again.
       scope 'cadences': clear cadence levels (back to level 1).
+      scope 'chords': clear Chords levels (back to level 1).
     Session history is kept.
     """
     permission_classes = [IsAuthenticated]
@@ -347,8 +370,12 @@ class ResetProgressAPIView(APIView):
             SkillProgress.objects.filter(
                 student=request.user, child_profile=child, skill__startswith='cadence.',
             ).delete()
+        elif scope == 'chords':
+            SkillProgress.objects.filter(
+                student=request.user, child_profile=child, skill__startswith='chord.',
+            ).delete()
         else:
             return Response(
-                {'error': "scope must be 'intervals', 'scale' or 'cadences'"}, status=status.HTTP_400_BAD_REQUEST,
+                {'error': "scope must be 'intervals', 'scale', 'cadences' or 'chords'"}, status=status.HTTP_400_BAD_REQUEST,
             )
         return Response({'reset': scope})
