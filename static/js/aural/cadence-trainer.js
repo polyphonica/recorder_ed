@@ -241,6 +241,7 @@
     function renderAnswerButtons(enabled) {
         const box = $('answer-buttons');
         box.innerHTML = '';
+        box.classList.remove('answered');
         level().cadences.forEach(c => {
             const btn = document.createElement('button');
             btn.type = 'button';
@@ -265,10 +266,13 @@
         r.recent.push(q.cadence);
         renderScore();
 
+        // Not disabled: disabled buttons lose their colour, and the right answer should show green.
+        $('answer-buttons').classList.add('answered');
         document.querySelectorAll('#answer-buttons .btn').forEach(b => {
-            b.disabled = true;
+            b.setAttribute('aria-disabled', 'true');
             if (b.dataset.cadence === q.cadence) b.classList.add('btn-success');
             else if (b.dataset.cadence === chosen) b.classList.add('btn-error');
+            else b.classList.add('opacity-50');
         });
 
         const info = CC.CADENCES[q.cadence];
