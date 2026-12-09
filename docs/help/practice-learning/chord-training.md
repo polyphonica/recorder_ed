@@ -61,6 +61,8 @@ Below the questions, **Sing it** lets you sing the notes of a chord one at a tim
 2. Select **Start singing**. You'll hear the home chord (then the chord you chose, if it isn't I), then the first note on its own.
 3. Sing each note and hold it until its box turns green. The words under the boxes tell you if you're a little high or low.
 
+**Hear the notes** plays the chord's notes one at a time, in the order you'll sing them. Use it as often as you like, before you start, while you're singing or afterwards. It's a good way to begin if singing chords is new to you.
+
 It uses the key you chose in [Sing the Scale](article:sing-the-scale), so set up your voice there first. With **Only the first five notes** chosen in Sing the Scale, you sing chord I only (doh, mi and soh), because the other chords use notes outside doh to soh. The microphone listens only after the piano has stopped, so it hears you and not the piano. If the microphone isn't on, sing, then select **I've finished** to hear the notes and check yourself.
 
 ## Keys and speed

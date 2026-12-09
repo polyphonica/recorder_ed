@@ -173,6 +173,15 @@
     // its own; then listen.
     async function playPrompt(first, firstIndex) {
         state.ignoreUntil = Infinity;
+        $('sing-hear').disabled = true;   // one sound at a time
+        try {
+            await playPromptSounds(first, firstIndex);
+        } finally {
+            $('sing-hear').disabled = false;
+        }
+    }
+
+    async function playPromptSounds(first, firstIndex) {
         const boxes = $('sing-notes').children.length;
         const chords = state.chord === 'I' ? [homeChord()] : [homeChord(), pattern().play];
         for (let c = 0; c < chords.length; c++) {
@@ -297,10 +306,11 @@
                 else setTuning(Core.tuningHint(offset).text);
             },
             cleanup: () => clearInterval(timer),
+            afterHear: () => { lastProgress = performance.now(); },
         };
         state.run = run;
         renderDirection();
-        showButtons(['sing-replay', 'sing-stop']);
+        showButtons(['sing-replay', 'sing-hear', 'sing-stop']);
         setTuning('Listen...');
         await playPrompt(targets[0], 0);
         if (state.run !== run) return;
@@ -325,7 +335,7 @@
         state.run = run;
         renderDirection();
         showResult('alert-warning', '<i class="fas fa-microphone-slash"></i><span>' + micMissingText() + '</span>');
-        showButtons(['sing-replay', 'sing-stop']);
+        showButtons(['sing-replay', 'sing-hear', 'sing-stop']);
         setTuning('Listen...');
         await playPrompt(targets[0], 0);
         if (state.run !== run) return;
@@ -362,16 +372,24 @@
         renderNotes();
     }));
     $('sing-start').addEventListener('click', start);
+    // Hear the notes: any time, before, during or after singing. While
+    // singing, the mic ignores the piano, and the wait for the next note
+    // starts again afterwards.
     $('sing-hear').addEventListener('click', async () => {
-        if (state.run) return;
-        clearMarks();
-        $('sing-hear').disabled = true;
+        const run = state.run;
+        if (!run) clearMarks();
+        ['sing-hear', 'sing-replay', 'sing-start'].forEach(id => { $(id).disabled = true; });
+        if (run) state.ignoreUntil = Infinity;
         await hearNotes();
-        $('sing-hear').disabled = false;
+        if (run && state.run === run) {
+            state.ignoreUntil = performance.now() + PROMPT_IGNORE_MS;
+            if (run.afterHear) run.afterHear();
+        }
+        ['sing-hear', 'sing-replay', 'sing-start'].forEach(id => { $(id).disabled = false; });
     });
 
     renderKey();
     renderDirection();
     renderNotes();
-    showButtons(['sing-start']);
+    showButtons(['sing-start', 'sing-hear']);
 })();
