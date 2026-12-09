@@ -168,24 +168,36 @@
             </div>
         </div>
 
-        <!-- Sing it: the home chord (practice only) -->
+        <!-- Sing it: chords I, IV and V (practice only) -->
         <div class="card card-section shadow-xl mb-6" id="sing-section">
             <div class="card-body">
                 <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
-                    <h2 class="card-title text-2xl"><i class="fas fa-microphone mr-1"></i>Sing it: the home chord</h2>
+                    <h2 class="card-title text-2xl"><i class="fas fa-microphone mr-1"></i>Sing it</h2>
                     <span class="badge badge-outline">Practice - no score</span>
                 </div>
-                <p class="text-base-content/70 mb-2" id="sing-intro">You'll hear the home chord, then its first note. Sing the chord's notes one at a time, and hold each one until it turns green.</p>
+                <p class="text-base-content/70 mb-2" id="sing-intro">Sing a chord's notes one at a time, and hold each one until it turns green.</p>
                 <p class="text-sm mb-3"><span id="sing-key"></span> <a class="link link-primary" href="{% url 'aural_training:scale_training' %}{{ child_query }}">Change it in Sing the Scale</a></p>
                 <div class="alert alert-info mb-3 hidden" id="sing-no-voice">
                     <i class="fas fa-circle-info"></i>
                     <span>You haven't chosen your voice in <a class="link" href="{% url 'aural_training:scale_training' %}{{ child_query }}">Sing the Scale</a> yet, so this uses a key that suits most voices. Choose your voice there for a key that suits yours.</span>
                 </div>
 
-                <div class="join mb-4" id="sing-direction" role="group" aria-label="Which way to sing">
-                    <button type="button" class="btn btn-sm join-item" data-direction="up">Up</button>
-                    <button type="button" class="btn btn-sm join-item" data-direction="down">Down</button>
-                    <button type="button" class="btn btn-sm join-item" data-direction="updown">Up and down</button>
+                <div class="flex flex-wrap items-center gap-3 mb-3">
+                    <span class="font-semibold">Chord</span>
+                    <div class="flex flex-wrap gap-2" id="sing-chord" role="group" aria-label="Which chord to sing">
+                        <button type="button" class="btn btn-sm btn-outline" data-chord="I">I - Tonic</button>
+                        <button type="button" class="btn btn-sm btn-outline" data-chord="IV">IV - Subdominant</button>
+                        <button type="button" class="btn btn-sm btn-outline" data-chord="V">V - Dominant</button>
+                    </div>
+                </div>
+                <p class="text-sm opacity-80 mb-3 hidden" id="sing-five-note">IV and V go above soh, and you've chosen <b>Only the first five notes</b> in Sing the Scale, so you can sing chord I here. To sing IV and V, turn it off in <a class="link link-primary" href="{% url 'aural_training:scale_training' %}{{ child_query }}">Sing the Scale</a>.</p>
+                <div class="flex flex-wrap items-center gap-3 mb-4">
+                    <span class="font-semibold">Sing</span>
+                    <div class="join" id="sing-direction" role="group" aria-label="Which way to sing">
+                        <button type="button" class="btn btn-sm join-item" data-direction="up">Up</button>
+                        <button type="button" class="btn btn-sm join-item" data-direction="down">Down</button>
+                        <button type="button" class="btn btn-sm join-item" data-direction="updown">Up and down</button>
+                    </div>
                 </div>
 
                 <div class="sing-notes mb-3" id="sing-notes"></div>

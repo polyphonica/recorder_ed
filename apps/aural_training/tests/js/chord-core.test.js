@@ -110,3 +110,23 @@ test('Sing it: five-note mode has no top doh', () => {
     assert.deepStrictEqual(C.homeChordSing('down', true).names, ['soh', 'mi', 'doh']);
     assert.deepStrictEqual(C.homeChordSing('updown', true).names, ['doh', 'mi', 'soh', 'mi', 'doh']);
 });
+
+test('Sing it: IV is fa la doh\', V is soh ti re\'', () => {
+    assert.deepStrictEqual(C.singChord('IV', 'up', false).names, ['fa', 'la', "doh'"]);
+    assert.deepStrictEqual(C.singChord('IV', 'down', false).names, ["doh'", 'la', 'fa']);
+    assert.deepStrictEqual(C.singChord('V', 'updown', false).names, ['soh', 'ti', "re'", 'ti', 'soh']);
+    assert.deepStrictEqual(C.singChord('V', 'up', false).semitones, [7, 11, 14]);
+    // The piano plays the chord's own notes, with its root in the bass
+    for (const id of C.SING_ORDER) {
+        const c = C.singChord(id, 'up', false);
+        const pcs = new Set(c.play.map(n => ((n % 12) + 12) % 12));
+        assert.deepStrictEqual(pcs, new Set(c.semitones.map(n => n % 12)), id);
+        assert.strictEqual(((c.play[0] % 12) + 12) % 12, c.semitones[0] % 12, id + ' root in the bass');
+    }
+});
+
+test('Sing it: five-note mode has only chord I', () => {
+    assert.strictEqual(C.singChord('IV', 'up', true), null);
+    assert.strictEqual(C.singChord('V', 'up', true), null);
+    assert.deepStrictEqual(C.singChord('I', 'updown', true).names, ['doh', 'mi', 'soh', 'mi', 'doh']);
+});

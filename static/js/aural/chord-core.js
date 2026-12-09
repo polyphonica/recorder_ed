@@ -195,28 +195,41 @@
         return pick(CC.KEYS.major.map(k => k.id).filter(k => k !== exclude), rand);
     }
 
-    // Sing it: the home chord (doh mi soh doh') as notes to sing, in semitones
-    // above doh. Five-note mode stops at soh, so there is no doh'.
-    const SING_HOME = {
-        up: [0, 4, 7, 12],
-        down: [12, 7, 4, 0],
-        updown: [0, 4, 7, 12, 7, 4, 0],
+    // Sing it: a chord's notes to sing, in semitones above doh, in the
+    // singer's octave (doh to doh', with V going one step higher, to re').
+    // `play` is what the piano plays: the chord with its root an octave below.
+    // Five-note mode stops at soh, so only chord I, without doh'.
+    const SING_CHORDS = {
+        I: { notes: [0, 4, 7, 12], play: [-12, 0, 4, 7, 12] },
+        IV: { notes: [5, 9, 12], play: [-7, 5, 9, 12] },
+        V: { notes: [7, 11, 14], play: [-5, 7, 11, 14] },
     };
-    const SING_NAMES = { 0: 'doh', 4: 'mi', 7: 'soh', 12: "doh'" };
+    const SING_ORDER = ['I', 'IV', 'V'];
+    const SING_NAMES = { 0: 'doh', 4: 'mi', 5: 'fa', 7: 'soh', 9: 'la', 11: 'ti', 12: "doh'", 14: "re'" };
 
+    function singChord(id, direction, fiveNote) {
+        const c = SING_CHORDS[id];
+        if (!c) return null;
+        if (fiveNote && id !== 'I') return null;
+        const up = fiveNote ? c.notes.filter(n => n <= 7) : c.notes.slice();
+        const down = up.slice().reverse();
+        const semis = direction === 'down' ? down
+            : direction === 'updown' ? up.concat(down.slice(1))
+                : up;
+        return { semitones: semis, names: semis.map(n => SING_NAMES[n]), play: c.play.slice() };
+    }
+
+    // The home chord (kept for the first version's callers and tests).
     function homeChordSing(direction, fiveNote) {
-        let semis = (SING_HOME[direction] || SING_HOME.up).slice();
-        if (fiveNote) {
-            semis = semis.filter(s => s !== 12);
-            if (direction === 'updown') semis = [0, 4, 7, 4, 0];
-        }
-        return { semitones: semis, names: semis.map(s => SING_NAMES[s]) };
+        const r = singChord('I', direction, fiveNote);
+        return { semitones: r.semitones, names: r.names };
     }
 
     const api = {
         CHORDS, ORDER, LEVELS, VOICINGS, KEY_CHORD,
         chordName, chordLetters, realise, makeQuestion, keyChord, practiceChord, buildTestRound,
         levelChords, label, explain, bassHint, rootSolfa, randomKeyId, homeChordSing,
+        SING_ORDER, singChord,
     };
     if (typeof module !== 'undefined' && module.exports) module.exports = api;
     else root.ChordCore = api;

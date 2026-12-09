@@ -1,8 +1,9 @@
 /*
- * Chords: Sing it - the home chord (practice only, nothing is scored).
- * The app plays the home chord, stops it, then plays the first note; the
- * pupil sings doh mi soh doh' (up, down, or up and down) in the key chosen
- * in Sing the Scale. The mic listens only once the piano has stopped, so it
+ * Chords: Sing it - chords I, IV and V (practice only, nothing is scored).
+ * The app plays the home chord (then chord IV or V), stops it, then plays the
+ * first note; the pupil sings the chord's notes (up, down, or up and down)
+ * in the key chosen in Sing the Scale: I doh mi soh doh', IV fa la doh',
+ * V soh ti re'. The mic listens only once the piano has stopped, so it
  * hears the voice and not the chord.
  * Needs aural-core.js, audio-engine.js, chord-core.js and pitch-tracker.js.
  */
@@ -27,8 +28,10 @@
     const PROMPT_IGNORE_MS = 400;     // ignore the mic briefly after the piano stops
     const CHORD_SECONDS = 1.6;
     const DIRECTION_KEY = 'chord-sing-direction';
+    const CHORD_KEY = 'chord-sing-chord';
 
     const state = {
+        chord: 'I',
         direction: 'up',
         mic: 'off',          // 'off', 'on' or 'unavailable'
         run: null,
@@ -38,18 +41,20 @@
     try {
         const saved = localStorage.getItem(DIRECTION_KEY);
         if (saved === 'up' || saved === 'down' || saved === 'updown') state.direction = saved;
+        const chord = localStorage.getItem(CHORD_KEY);
+        if (Chords.SING_ORDER.includes(chord) && Chords.singChord(chord, 'up', five)) state.chord = chord;
     } catch (e) { /* private mode */ }
 
     const wait = (ms) => new Promise(r => setTimeout(r, ms));
 
     function pattern() {
-        const p = Chords.homeChordSing(state.direction, five);
-        return { names: p.names, targets: p.semitones.map(s => tonic + s) };
+        const p = Chords.singChord(state.chord, state.direction, five);
+        return { names: p.names, targets: p.semitones.map(s => tonic + s), play: p.play.map(s => tonic + s) };
     }
 
-    // The chord the piano plays: doh mi soh doh' in the singer's own octave.
+    // The home chord as the piano plays it, in the singer's own octave.
     function homeChord() {
-        return [0, 4, 7, 12].map(s => tonic + s);
+        return Chords.singChord('I', 'up', false).play.map(s => tonic + s);
     }
 
     // ------------------------------------------------------------------ Drawing
@@ -59,7 +64,22 @@
         $('sing-no-voice').classList.toggle('hidden', !!voice.saved);
     }
 
+    function renderChord() {
+        document.querySelectorAll('#sing-chord [data-chord]').forEach(b => {
+            const on = b.dataset.chord === state.chord;
+            b.classList.toggle('btn-primary', on);
+            b.classList.toggle('btn-outline', !on);
+            b.classList.toggle('btn-active', on);
+            b.setAttribute('aria-pressed', on ? 'true' : 'false');
+            b.disabled = !!state.run || !Chords.singChord(b.dataset.chord, 'up', five);
+        });
+        $('sing-five-note').classList.toggle('hidden', !five);
+        const label = state.chord === 'I' ? 'the chord' : 'the chords';
+        $('sing-replay').innerHTML = '<i class="fas fa-volume-high mr-2"></i>Hear ' + label + ' again';
+    }
+
     function renderDirection() {
+        renderChord();
         document.querySelectorAll('#sing-direction [data-direction]').forEach(b => {
             const on = b.dataset.direction === state.direction;
             b.classList.toggle('btn-primary', on);
@@ -68,8 +88,9 @@
             b.disabled = !!state.run;
         });
         const p = pattern();
-        $('sing-intro').textContent = "You'll hear the home chord, then " + p.names[0] +
-            '. Sing ' + p.names.join(', ') + ', one note at a time, and hold each one until it turns green.';
+        const heard = state.chord === 'I' ? 'the home chord' : 'the home chord, then chord ' + state.chord;
+        $('sing-intro').textContent = "You'll hear " + heard + ', then ' + p.names[0] +
+            ' on its own. Sing ' + p.names.join(', ') + ', one note at a time, and hold each one until it turns green.';
     }
 
     function renderNotes() {
@@ -148,14 +169,20 @@
 
     // ------------------------------------------------------------------ Playing
 
-    // The home chord, stopped, then the first note on its own; then listen.
+    // The home chord (then chord IV or V), stopped, then the first note on
+    // its own; then listen.
     async function playPrompt(first, firstIndex) {
         state.ignoreUntil = Infinity;
         const boxes = $('sing-notes').children.length;
-        for (let i = 0; i < boxes; i++) mark(i, 'playing', true);
-        await Audio.play(homeChord(), CHORD_SECONDS);
-        await wait(CHORD_SECONDS * 1000);
-        Audio.stop();
+        const chords = state.chord === 'I' ? [homeChord()] : [homeChord(), pattern().play];
+        for (let c = 0; c < chords.length; c++) {
+            const last = c === chords.length - 1;
+            if (last) for (let i = 0; i < boxes; i++) mark(i, 'playing', true);
+            await Audio.play(chords[c], CHORD_SECONDS);
+            await wait(CHORD_SECONDS * 1000);
+            Audio.stop();
+            if (!state.run) break;
+        }
         for (let i = 0; i < boxes; i++) mark(i, 'playing', false);
         if (!state.run) return;
         await wait(300);
@@ -243,7 +270,7 @@
             const hit = matcher.score;
             const all = targets.length;
             if (hit === all) {
-                showResult('alert-success', '<i class="fas fa-circle-check"></i><span>All ' + all + ' notes in tune. Well done! Try another way: Up, Down, or Up and down.</span>');
+                showResult('alert-success', '<i class="fas fa-circle-check"></i><span>All ' + all + ' notes in tune. Well done! Try another way (Up, Down, or Up and down)' + (five ? '.' : ', or another chord.') + '</span>');
             } else {
                 showResult('alert-info', '<i class="fas fa-circle-info"></i><span>' + hit + ' of ' + all +
                     ' notes in tune. Press <b>Hear the notes</b> to listen, then sing again.</span>');
@@ -322,6 +349,15 @@
         state.direction = b.dataset.direction;
         try { localStorage.setItem(DIRECTION_KEY, state.direction); } catch (e) { /* private mode */ }
         hideResult();
+        renderDirection();
+        renderNotes();
+    }));
+    document.querySelectorAll('#sing-chord [data-chord]').forEach(b => b.addEventListener('click', () => {
+        if (state.run || !Chords.singChord(b.dataset.chord, 'up', five)) return;
+        state.chord = b.dataset.chord;
+        try { localStorage.setItem(CHORD_KEY, state.chord); } catch (e) { /* private mode */ }
+        hideResult();
+        $('sing-start').innerHTML = '<i class="fas fa-play mr-2"></i>Start singing';
         renderDirection();
         renderNotes();
     }));
