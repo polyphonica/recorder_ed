@@ -93,7 +93,10 @@
         <div class="card card-section shadow-xl mb-6">
             <div class="card-body">
                 <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
-                    <h3 class="card-title text-xl" id="round-title">Level 1</h3>
+                    <div class="flex flex-wrap items-center gap-2">
+                        <h3 class="card-title text-xl" id="round-title">Level 1</h3>
+                        <button type="button" class="btn btn-xs btn-ghost text-error hidden" id="reset-level" title="Clear this level's score and do it again"><i class="fas fa-rotate-left mr-1"></i>Reset this level</button>
+                    </div>
                     <div class="flex gap-2">
                         <span class="badge badge-lg badge-outline hidden" id="question-count">Question 1 of 10</span>
                         <span class="badge badge-lg badge-primary hidden" id="round-score">Round: 0/0</span>
@@ -139,8 +142,8 @@
 
 <dialog id="start-again-dialog" class="modal">
     <div class="modal-box">
-        <h3 class="font-bold text-lg">Reset your cadence levels?</h3>
-        <p class="py-3">Your cadence levels will be cleared and you'll start again at level 1. Sing the Scale and Intervals aren't affected.</p>
+        <h3 class="font-bold text-lg" id="start-again-title">Reset your cadence levels?</h3>
+        <p class="py-3" id="start-again-text">Your cadence levels will be cleared and you'll start again at level 1. Sing the Scale and Intervals aren't affected.</p>
         <p class="text-error text-sm hidden" id="start-again-error">Sorry, that didn't work. Please try again.</p>
         <div class="modal-action">
             <form method="dialog"><button class="btn btn-ghost">Cancel</button></form>

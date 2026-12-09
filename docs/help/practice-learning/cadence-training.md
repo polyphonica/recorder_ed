@@ -3,7 +3,7 @@ title: Recognise cadences
 summary: Tell perfect, plagal, imperfect and interrupted cadences apart by ear, in 8 levels across major and minor keys.
 order: 12
 related: [chord-training, aural-training, exams-and-registrations]
-last_reviewed: 2026-12-07
+last_reviewed: 2026-12-09
 ---
 
 A cadence is the pair of chords at the end of a phrase. It tells you whether the music sounds finished or not, a bit like a full stop or a comma. Recognising cadences is part of many graded aural tests. Open **Aural Training**, then the **Cadences** tab. Parents: choose your child under **Who is practising?** first.
@@ -47,4 +47,8 @@ The chords play at the speed you chose in Sing the Scale (**Slow**, **Steady** o
 
 ## Starting again
 
-**Reset levels** clears your cadence levels and takes you back to level 1. Sing the Scale and Intervals aren't affected, and parents reset only the child who is chosen.
+You can go back to any level you've opened and play more rounds whenever you like.
+
+To do one level again from the start, choose it and select **Reset this level** next to its name. Only that level's score is cleared: your other levels keep their scores, and the levels after it stay open.
+
+**Reset levels** clears all your cadence levels and takes you back to level 1. Sing the Scale and Intervals aren't affected, and parents reset only the child who is chosen.

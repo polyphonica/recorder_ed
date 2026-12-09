@@ -355,7 +355,8 @@ class ResetProgressAPIView(APIView):
       scope 'intervals': clear interval scores, unlocked intervals and level results (back to level 1).
       scope 'scale': clear Sing the Scale scores; with include_voice, also the
       voice and key so the student chooses them again.
-      scope 'cadences': clear cadence levels (back to level 1).
+      scope 'cadences': clear cadence levels (back to level 1); with level N,
+      clear only that level's score (the other levels and what's open stay).
       scope 'chords': clear Chords levels (back to level 1).
     Session history is kept.
     """
@@ -376,9 +377,15 @@ class ResetProgressAPIView(APIView):
             if request.data.get('include_voice'):
                 VoiceSettings.objects.filter(student=request.user, child_profile=child).delete()
         elif scope == 'cadences':
-            SkillProgress.objects.filter(
-                student=request.user, child_profile=child, skill__startswith='cadence.',
-            ).delete()
+            records = SkillProgress.objects.filter(student=request.user, child_profile=child)
+            level = request.data.get('level')
+            if level is not None:
+                skill = f'cadence.level{level}'
+                if skill not in dict(SKILL_CHOICES):
+                    return Response({'error': 'unknown level'}, status=status.HTTP_400_BAD_REQUEST)
+                records.filter(skill=skill).delete()
+                return Response({'reset': scope, 'level': int(level)})
+            records.filter(skill__startswith='cadence.').delete()
         elif scope == 'chords':
             SkillProgress.objects.filter(
                 student=request.user, child_profile=child, skill__startswith='chord.',

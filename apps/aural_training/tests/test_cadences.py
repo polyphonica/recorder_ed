@@ -36,6 +36,19 @@ class CadenceProgressTests(TestCase):
         self.assertTrue(SkillProgress.objects.filter(skill='scale.up').exists())
         self.assertTrue(StudentIntervalProgress.objects.filter(student=self.user, attempts=2).exists())
 
+    def test_reset_one_level_leaves_the_others(self):
+        for level in (1, 2, 3):
+            self.attempt(9, level=level)
+        res = self.client.post('/aural-training/api/progress/reset/', {'scope': 'cadences', 'level': 2},
+                               content_type='application/json')
+        self.assertEqual(res.json(), {'reset': 'cadences', 'level': 2})
+        left = sorted(SkillProgress.objects.filter(student=self.user).values_list('skill', flat=True))
+        self.assertEqual(left, ['cadence.level1', 'cadence.level3'])
+        bad = self.client.post('/aural-training/api/progress/reset/', {'scope': 'cadences', 'level': 9},
+                               content_type='application/json')
+        self.assertEqual(bad.status_code, 400)
+        self.assertEqual(SkillProgress.objects.filter(student=self.user).count(), 2)
+
 
 @override_settings(STORAGES={
     'default': {'BACKEND': 'django.core.files.storage.FileSystemStorage'},

@@ -63,8 +63,12 @@
         return !!(s && s.passed);
     }
 
+    // Open: level 1, the level after any passed level (or before it: resetting
+    // one level doesn't lock the ones after it), and any level already tried.
     function levelUnlocked(n) {
-        return n === 1 || levelPassed(n - 1);
+        const passed = CC.LEVELS.filter(l => levelPassed(l.n)).map(l => l.n);
+        const s = skillFor(n);
+        return n === 1 || n <= Math.max(0, ...passed) + 1 || !!(s && s.attempts);
     }
 
     function firstUnpassedLevel() {
@@ -105,9 +109,16 @@
             ? 'You will hear a short phrase. Listen to the last two chords and choose the cadence.'
             : 'You will hear two chords. Choose the cadence they make.';
         resetQuestionUi();
+        renderResetLevel();
         ['question-count', 'round-score', 'round-result', 'next-level-btn', 'play-btn'].forEach(id => $(id).classList.add('hidden'));
         $('start-round-btn').classList.remove('hidden');
         $('start-round-btn').innerHTML = '<i class="fas fa-play mr-2"></i>Start a round';
+    }
+
+    // "Reset this level": only once the level has a score.
+    function renderResetLevel() {
+        const s = skillFor(state.level);
+        $('reset-level').classList.toggle('hidden', !(s && s.attempts));
     }
 
     // ------------------------------------------------------------------ Keys
@@ -301,6 +312,7 @@
             console.error(e);
         }
         renderLevels();
+        renderResetLevel();
         const passed = r.score >= PASS_SCORE;
         const next = CC.LEVELS[lv];   // next level, if any
         const res = $('round-result');
@@ -360,14 +372,31 @@
         await playChords(r.question.chords);
     });
 
-    $('start-again').addEventListener('click', () => {
+    // One dialog for both resets: all levels, or just the level chosen.
+    let resetLevel = null;
+    function openReset(n) {
+        resetLevel = n;
+        $('start-again-title').textContent = n ? 'Reset level ' + n + '?' : 'Reset your cadence levels?';
+        $('start-again-text').textContent = n
+            ? 'Your level ' + n + ' score will be cleared, so you can do it again from the start. Your other levels aren\'t affected.'
+            : 'Your cadence levels will be cleared and you\'ll start again at level 1. Sing the Scale and Intervals aren\'t affected.';
+        $('start-again-confirm').textContent = n ? 'Reset level ' + n : 'Reset levels';
         $('start-again-error').classList.add('hidden');
         $('start-again-dialog').showModal();
-    });
+    }
+    $('start-again').addEventListener('click', () => openReset(null));
+    $('reset-level').addEventListener('click', () => { if (!state.playing) openReset(state.level); });
     $('start-again-confirm').addEventListener('click', async () => {
         const btn = $('start-again-confirm');
         btn.disabled = true;
         try {
+            if (resetLevel) {
+                await api('progress/reset/', { scope: 'cadences', level: resetLevel });
+                delete state.skills['cadence.level' + resetLevel];
+                $('start-again-dialog').close();
+                selectLevel(resetLevel);
+                return;
+            }
             await api('progress/reset/', { scope: 'cadences' });
             state.skills = {};
             $('start-again-dialog').close();
