@@ -87,3 +87,19 @@ class StageProgressTests(TestCase):
         self.assertEqual((rows['cadence.level5']['stage'], rows['cadence.level5']['stage_n']), (2, 1))
         self.assertEqual((rows['cadence.level4']['stage'], rows['cadence.level4']['stage_n']), (1, 4))
         self.assertIn('Cadences Stage 2 level 1', [x['short'] for x in s['stuck']])
+
+
+class FiguresTests(TestCase):
+    def test_figures_are_stacked_without_a_line(self):
+        from apps.aural_training.templatetags.aural_figures import figures
+        html = figures('Ib (6/3) & <b>')
+        self.assertIn('<span class="fig"', html)
+        self.assertIn('<span>6</span><span>3</span>', html)
+        self.assertNotIn('6/3', html)
+        self.assertIn('&amp; &lt;b&gt;', html)
+
+    def test_help_shorthand_makes_stacked_figures(self):
+        from apps.help_center.management.commands.sync_help_articles import render
+        html = render('The cadential {6/4}, scored 8/10.', [])
+        self.assertIn('<span>6</span><span>4</span>', html)
+        self.assertIn('8/10', html)

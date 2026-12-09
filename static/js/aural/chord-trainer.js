@@ -53,6 +53,16 @@
         return state.levels.find(r => r.n === n);
     }
 
+    // Figured bass the proper way: 6 over 3, stacked, no line. Turns "6/3" in
+    // (our own) text into HTML; scores like 8/10 are left alone. Matches the
+    // aural_figures template filter.
+    const FIGURE_STYLE = 'display:inline-flex;flex-direction:column;line-height:1;font-size:.8em;' +
+        'vertical-align:middle;text-align:center;margin:0 .1em';
+    function figuresHtml(text) {
+        return String(text).replace(/\b(\d)\/(\d)\b/g,
+            '<span class="fig" style="' + FIGURE_STYLE + '"><span>$1</span><span>$2</span></span>');
+    }
+
     function andList(items) {
         return items.length < 2 ? items.join('') : items.slice(0, -1).join(', ') + ' and ' + items[items.length - 1];
     }
@@ -114,9 +124,9 @@
         const r = row(state.level);
         if (!r) return;
         const lv = LV[r.n - 1];
-        $('level-title').textContent = 'Level ' + r.n + ': ' + (lv.title || andList(r.new_chords.map(CH.label)));
-        $('level-description').textContent = lv.description +
-            (r.n > 1 ? (STAGE === 2 ? ' That makes ' : ' With the chords you know, that makes ') + r.chords.length + ' to choose from.' : '');
+        $('level-title').innerHTML = figuresHtml('Level ' + r.n + ': ' + (lv.title || andList(r.new_chords.map(CH.label))));
+        $('level-description').innerHTML = figuresHtml(lv.description +
+            (r.n > 1 ? (STAGE === 2 ? ' That makes ' : ' With the chords you know, that makes ') + r.chords.length + ' to choose from.' : ''));
         let status;
         if (r.retest_due) status = "Passed, but it's been a while: take the test again to keep it fresh.";
         else if (r.passed) status = 'Passed. Your best score: ' + r.best_score + ' out of ' + r.max_score + '.';
@@ -214,8 +224,8 @@
                 ? 'Chord ' + c.base + ' with ' + CH.bassSolfa(id) + ' in the bass: ' + CH.POSITIONS[c.inversion].name + ' (' + c.figure + ')' +
                   (context() === 'cadence' ? ', then V and I' : '')
                 : id === 'V7' ? 'Chord V with fa added on top' : 'Built on ' + CH.rootSolfa(id) + (c.minor ? ', a minor chord' : '');
-            btn.innerHTML = '<span><i class="fas fa-play mr-2"></i><strong>' + CH.label(id) + '</strong><br>' +
-                '<span class="text-xs font-normal opacity-80">' + built + '</span></span>';
+            btn.innerHTML = '<span><i class="fas fa-play mr-2"></i><strong>' + figuresHtml(CH.label(id)) + '</strong><br>' +
+                '<span class="text-xs font-normal opacity-80">' + figuresHtml(built) + '</span></span>';
             btn.addEventListener('click', () => {
                 if (state.playing) return;
                 playChords(CH.makeQuestion(id, pickKey(), Math.random, context()).chords);
@@ -310,7 +320,7 @@
             btn.type = 'button';
             btn.className = 'btn btn-outline btn-lg';
             btn.dataset.chord = id;
-            btn.innerHTML = '<span class="numeral">' + CH.CHORDS[id].roman + '</span><span class="term">' + CH.CHORDS[id].term + '</span>';
+            btn.innerHTML = '<span class="numeral">' + CH.CHORDS[id].roman + '</span><span class="term">' + figuresHtml(CH.CHORDS[id].term) + '</span>';
             btn.addEventListener('click', () => answer(id));
             box.appendChild(btn);
         });
@@ -372,14 +382,14 @@
 
         const fb = $('feedback');
         fb.className = 'alert mb-4 ' + (correct ? 'alert-success' : 'alert-error');
-        fb.innerHTML = correct
+        fb.innerHTML = figuresHtml(correct
             ? '<i class="fas fa-check-circle"></i><div><strong>Yes! ' + CH.label(q.chord) + '.</strong> ' + CH.explain(q) + '</div>'
             : '<i class="fas fa-times-circle"></i><div><strong>Not quite. That was ' + CH.label(q.chord) + '.</strong> ' + CH.explain(q) +
-              ' You chose ' + CH.label(chosen) + '.</div>';
+              ' You chose ' + CH.label(chosen) + '.</div>');
 
         $('notation-section').classList.remove('hidden');
-        $('notation-caption').textContent = 'The key chord (I), then ' + q.chords[1].roman + ' (' + q.chords[1].name + ')' +
-            (q.chords[1].figure ? ', figured ' + q.chords[1].figure : '') + (q.context === 'cadence' ? ', then V and I' : '');
+        $('notation-caption').innerHTML = figuresHtml('The key chord (I), then ' + q.chords[1].roman + ' (' + q.chords[1].name + ')' +
+            (q.chords[1].figure ? ', figured ' + q.chords[1].figure : '') + (q.context === 'cadence' ? ', then V and I' : ''));
         window.AuralStaff.draw($('notation-output'), q.key, q.chords, 1);
         $('compare-buttons').classList.remove('hidden');
         $('hear-chosen').classList.toggle('hidden', correct);

@@ -17,6 +17,7 @@ The slug is the file name. In the Markdown:
     ![Alt text](shot:pupil-my-lessons)         screenshot static/help/screens/pupil-my-lessons.png
     ![Alt text](shot-mobile:pupil-player)      the same, shown phone-sized
     [Paying for lessons](article:pay-for-lessons)   link to another article
+    {6/3}                                       figured bass, stacked: 6 over 3, no line
     !!! tip "Good to know"                     a callout (tip, note or warning), body indented 4 spaces
 
 Status: new articles are drafts (staff can preview them on the site) unless
@@ -44,6 +45,7 @@ from apps.help_center.models import Article, Category
 
 SHOT_RE = re.compile(r'!\[([^\]]*)\]\((shot|shot-mobile):([a-z0-9][a-z0-9-]*)\)')
 LINK_RE = re.compile(r'\]\(article:([a-z0-9][a-z0-9-]*)(#[\w-]+)?\)')
+FIGURE_RE = re.compile(r'\{(\d)/(\d)\}')
 FRONT_MATTER_RE = re.compile(r'\A---\s*\n(.*?)\n---\s*\n', re.S)
 STATUSES = {'published', 'draft', 'archived'}
 
@@ -99,6 +101,9 @@ def render(body, related_titles):
 
     body = SHOT_RE.sub(shot, body)
     body = LINK_RE.sub(link, body)
+    # Figured bass: the same stacked figures as the aural trainer (aural_figures).
+    from apps.aural_training.templatetags.aural_figures import figure_html
+    body = FIGURE_RE.sub(lambda m: figure_html(m.group(1), m.group(2)), body)
     html = markdown.markdown(body, extensions=['toc', 'attr_list', 'admonition', 'tables', 'sane_lists'],
                              extension_configs={'toc': {'toc_depth': '2-3'}}, output_format='html')
     if related_titles:

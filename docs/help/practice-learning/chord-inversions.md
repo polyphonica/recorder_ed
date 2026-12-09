@@ -1,6 +1,6 @@
 ---
 title: Chord inversions and figured bass
-summary: Stage 2 of Chords. Hear whether a chord is in root position or an inversion, and name it the figured-bass way, Ia (5/3), Ib (6/3) and Ic (6/4).
+summary: Stage 2 of Chords. Hear whether a chord is in root position or an inversion, and name it the figured-bass way: Ia, Ib and Ic.
 order: 12
 related: [chord-training, cadence-training, aural-training]
 last_reviewed: 2026-12-09
@@ -16,11 +16,11 @@ Each chord is named with its Roman numeral and a letter for its position. The fi
 
 | Name | Bass note (chord I) | Position | Figures |
 |---|---|---|---|
-| **Ia** | doh, the root | Root position | 5/3: a 5th and a 3rd above the bass |
-| **Ib** | mi, the 3rd | First inversion | 6/3: a 6th and a 3rd above the bass |
-| **Ic** | soh, the 5th | Second inversion | 6/4: a 6th and a 4th above the bass |
+| **Ia** | doh, the root | Root position | {5/3}: a 5th and a 3rd above the bass |
+| **Ib** | mi, the 3rd | First inversion | {6/3}: a 6th and a 3rd above the bass |
+| **Ic** | soh, the 5th | Second inversion | {6/4}: a 6th and a 4th above the bass |
 
-The same goes for other chords: **IVb** is chord IV with la (its 3rd) in the bass, and **Vb** is chord V with ti in the bass. The answer buttons show both the name and the figures, for example **Ib** and **Tonic · 6/3**. After you answer, the figures are written under the bass on the stave, with the Roman numeral below.
+The same goes for other chords: **IVb** is chord IV with la (its 3rd) in the bass, and **Vb** is chord V with ti in the bass. The answer buttons show both the name and the figures, for example **Ib** and **Tonic · {6/3}**. After you answer, the figures are written under the bass on the stave, with the Roman numeral below.
 
 ## The levels
 
@@ -30,7 +30,7 @@ The same goes for other chords: **IVb** is chord IV with la (its 3rd) in the bas
 | 2 | Adds IV and V, each in root position or first inversion: Ia, Ib, IVa, IVb, Va and Vb |
 | 3 | Before the cadence: you hear a chord, then V and I. Which chord came before V–I: Ia, Ib, Ic, IVa or IVb? |
 
-Level 3 is where Ic belongs. **Ic, then V, then I** is the **cadential 6/4**, a common way to approach a perfect cadence. Ic has soh in the bass, like V, but its upper notes are still chord I, so it sounds like a big push towards V.
+Level 3 is where Ic belongs. **Ic, then V, then I** is the **cadential {6/4}**, a common way to approach a perfect cadence. Ic has soh in the bass, like V, but its upper notes are still chord I, so it sounds like a big push towards V.
 
 Each level works like the Stage 1 Chords levels:
 
@@ -42,6 +42,6 @@ Each level works like the Stage 1 Chords levels:
 **Learn the chords** plays each chord in the level in your key, so you can compare them. **Reset this level** and **Reset levels** work as in Stage 1, but only for Stage 2: your Stage 1 Chords levels aren't affected.
 
 !!! tip "Listening tip"
-    Listen to the bass first, not the top. Root position sounds solid and settled. First inversion sounds lighter, as if it's moving on. A 6/4 chord sounds unsteady, as if it needs to move.
+    Listen to the bass first, not the top. Root position sounds solid and settled. First inversion sounds lighter, as if it's moving on. A {6/4} chord sounds unsteady, as if it needs to move.
 
 Minor-key chords, and inversions in minor keys, are coming next in Stage 2.

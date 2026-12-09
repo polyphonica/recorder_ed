@@ -1,4 +1,5 @@
 {# Overview, Stage 2: minor keys and inversions. #}
+{% load aural_figures %}
 <div class="alert alert-info mb-6" id="carry-on">
     {% if carry_on %}
     <i class="fas fa-play-circle"></i>
@@ -15,7 +16,7 @@
     <i class="fas fa-layer-group"></i>
     <div>
         <h3 class="font-bold">Stage 2: minor keys and inversions</h3>
-        <p class="text-sm">Best after Stage 1. Start with chord inversions and figured bass: Ia, Ib and Ic, figured 5/3, 6/3 and 6/4.</p>
+        <p class="text-sm">Best after Stage 1. Start with chord inversions and figured bass: {{ "Ia, Ib and Ic, figured 5/3, 6/3 and 6/4."|figures }}</p>
     </div>
     <a href="{% url 'aural_training:chord_training' %}{{ child_query }}" class="btn btn-primary">Start Chords: inversions</a>
     {% endif %}
@@ -53,7 +54,7 @@
                 <h2 class="card-title"><i class="fas fa-layer-group text-primary"></i><span class="opacity-50">3.</span> Chords: inversions</h2>
                 {% if not carry_on %}<span class="badge badge-primary">Start here</span>{% endif %}
             </div>
-            <p class="text-base-content/70">Root position or inversion? Hear which note is in the bass and name the chord the figured-bass way: Ia (5/3), Ib (6/3), Ic (6/4).</p>
+            <p class="text-base-content/70">Root position or inversion? Hear which note is in the bass and name the chord the figured-bass way: {{ "Ia (5/3), Ib (6/3), Ic (6/4)."|figures }}</p>
             <div class="mt-auto pt-2">
                 <p class="font-semibold">{% if summary.chords2_passed == summary.chord2_levels_total %}All {{ summary.chord2_levels_total }} levels passed{% else %}Level {{ summary.chord2_level }} of {{ summary.chord2_levels_total }}{% endif %}</p>
                 <progress class="progress progress-primary w-full" value="{{ summary.chords2_passed }}" max="{{ summary.chord2_levels_total }}"></progress>
