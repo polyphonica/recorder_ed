@@ -22,6 +22,8 @@ Each chord is named with its Roman numeral and a letter for its position. The fi
 
 The same goes for other chords: **IVb** is chord IV with la (its 3rd) in the bass, and **Vb** is chord V with ti in the bass. The answer buttons show both the name and the figures, for example **Ib** and **Tonic · {6/3}**. After you answer, the figures are written under the bass on the stave, with the Roman numeral below.
 
+![An answered question in Chord inversions, with the figures under the bass](shot:pupil-aural-chord-inversions)
+
 ## The levels
 
 | Level | You choose between |
