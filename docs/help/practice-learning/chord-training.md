@@ -2,7 +2,7 @@
 title: Name chords by ear
 summary: Hear a chord in a major key and name it, tonic, subdominant, dominant and more, level by level, with a test to pass at each level. Then sing each chord, note by note.
 order: 11
-related: [interval-training, cadence-training, aural-training]
+related: [chord-inversions, interval-training, cadence-training, aural-training]
 last_reviewed: 2026-12-09
 ---
 
@@ -72,4 +72,6 @@ Choose the **Key**, or **Surprise me** for a different key each time. **Hear the
 
 To do one level again from the start, choose it and select **Reset this level** next to its name. Only that level's test scores are cleared: your other levels keep theirs, and the levels after it stay open.
 
-**Reset levels** clears all your Chords levels and takes you back to level 1. It doesn't affect the other parts, and parents reset only the child who is chosen.
+When you've passed these levels, try inversions in Stage 2: see [Chord inversions and figured bass](article:chord-inversions).
+
+**Reset levels** clears all your Stage 1 Chords levels and takes you back to level 1. It doesn't affect the other parts, and parents reset only the child who is chosen.

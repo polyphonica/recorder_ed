@@ -2,7 +2,7 @@
 title: Aural training
 summary: Train your ear in five parts, Sing the Scale, Intervals, Chords, Cadences and Aural Tests, with progress kept for each child.
 order: 7
-related: [sing-the-scale, interval-training, chord-training, cadence-training]
+related: [sing-the-scale, interval-training, chord-training, chord-inversions, cadence-training]
 last_reviewed: 2026-12-09
 ---
 
@@ -16,14 +16,23 @@ If you've practised before, **Carry on** takes you straight back to the part you
 
 ![The aural training overview, with a card for each part](shot:pupil-aural-overview)
 
+## Stage 1 and Stage 2
+
+Aural Training has two stages. Choose one with **Stage 1** and **Stage 2** above the tabs. The tabs and the Overview then show that stage, and the choice stays as you move between the tabs.
+
+- **Stage 1**: major keys, with chords in root position. Start here.
+- **Stage 2**: minor keys and inversions, with figured bass (Ia 5/3, Ib 6/3, Ic 6/4). Best after Stage 1, but nothing is locked.
+
+So far Stage 2 has chord inversions in major keys (see [Chord inversions and figured bass](article:chord-inversions)) and cadences in minor keys. Singing the minor scale and minor-key chords are coming. Sing the Scale, Intervals and Aural Tests are the same in both stages for now.
+
 ## The five parts
 
 The tabs at the top of the page take you to each part, and **Overview** brings you back. The parts are numbered on the Overview in a good order to work through them. On a phone, swipe the tabs sideways to see them all.
 
 - **Sing the Scale**: learn to sing the major scale in a key that suits your voice, then each note to and from doh. A good place to start: intervals and cadences are easier once you know how the scale sounds. See [Find your voice](article:sing-the-scale-find-your-voice) and [Sing the Scale](article:sing-the-scale).
 - **Intervals**: name the distance between two notes, level by level, in the treble or bass clef. See [Train your ear with intervals](article:interval-training).
-- **Chords**: hear a chord in a major key and name it: tonic, subdominant, dominant and more. Then sing the chords. See [Name chords by ear](article:chord-training).
-- **Cadences**: tell perfect, plagal, imperfect and interrupted cadences apart. See [Recognise cadences](article:cadence-training).
+- **Chords**: hear a chord in a major key and name it: tonic, subdominant, dominant and more. Then sing the chords. See [Name chords by ear](article:chord-training). In Stage 2, name inversions too: see [Chord inversions and figured bass](article:chord-inversions).
+- **Cadences**: tell perfect, plagal, imperfect and interrupted cadences apart: in major keys in Stage 1, and in minor keys in Stage 2. See [Recognise cadences](article:cadence-training).
 - **Aural Tests**: practice tests your teacher has shared (see below).
 
 Nothing is locked: you can try any part at any time. Your progress is saved as you go, so you carry on where you left off, on any device.
@@ -36,7 +45,7 @@ Your child's teacher sees only that child's progress.
 
 ## Starting a part again
 
-Each part has its own reset: **Start again** on Sing the Scale, **Reset All** on Intervals and **Reset levels** on Chords and Cadences (both can also reset a single level with **Reset this level**). A reset clears only that part, and only for the person chosen in **Who is practising?**. It can't be undone.
+Each part has its own reset: **Start again** on Sing the Scale, **Reset All** on Intervals and **Reset levels** on Chords and Cadences (both can also reset a single level with **Reset this level**). On Chords and Cadences, a reset clears only the stage you're in. A reset clears only that part, and only for the person chosen in **Who is practising?**. It can't be undone.
 
 ## Aural Tests
 

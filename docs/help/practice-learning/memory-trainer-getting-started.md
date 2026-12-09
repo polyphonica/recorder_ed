@@ -1,7 +1,7 @@
 ---
 title: "Memory Trainer: getting started"
 summary: Play along with your accompaniment while parts of your own line drop out, so you learn your piece by heart.
-order: 15
+order: 16
 promoted: true
 related: [memory-trainer-stages, keep-a-practice-log]
 last_reviewed: 2026-12-04

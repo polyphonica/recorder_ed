@@ -1,7 +1,7 @@
 ---
 title: Sight-reading sessions
 summary: Work through the sight-reading exercises your teacher sets during lessons.
-order: 13
+order: 14
 related: [aural-training, keep-a-practice-log]
 last_reviewed: 2026-12-04
 ---

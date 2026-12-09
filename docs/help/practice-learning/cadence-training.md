@@ -1,8 +1,8 @@
 ---
 title: Recognise cadences
-summary: Tell perfect, plagal, imperfect and interrupted cadences apart by ear, in 8 levels across major and minor keys.
-order: 12
-related: [chord-training, aural-training, exams-and-registrations]
+summary: Tell perfect, plagal, imperfect and interrupted cadences apart by ear, in major keys (Stage 1) and minor keys (Stage 2).
+order: 13
+related: [chord-training, chord-inversions, aural-training, exams-and-registrations]
 last_reviewed: 2026-12-09
 ---
 
@@ -21,15 +21,18 @@ Select **Learn the cadences**, then a cadence, to hear it in the current key.
 
 ## The levels
 
+Stage 1 is in major keys. Stage 2 has the same four steps in minor keys: select **Stage 2** above the tabs to find them.
+
 | Level | You choose between |
 |---|---|
 | 1 | Perfect and imperfect |
 | 2 | Adds plagal |
 | 3 | Adds interrupted |
 | 4 | All four, at the end of a short phrase |
-| 5–8 | The same four steps again, in minor keys |
 
-A round is 10 questions. Score 8 out of 10 to unlock the next level.
+A round is 10 questions. Score 8 out of 10 to unlock the next level. Stage 2 level 1 is open straight away, but it's best to finish Stage 1 first.
+
+Roman numerals are written in capitals in both major and minor keys, as on exam papers: in A minor, chord I is A minor and chord V is E major.
 
 ## Answer a round
 
@@ -51,4 +54,4 @@ You can go back to any level you've opened and play more rounds whenever you lik
 
 To do one level again from the start, choose it and select **Reset this level** next to its name. Only that level's score is cleared: your other levels keep their scores, and the levels after it stay open.
 
-**Reset levels** clears all your cadence levels and takes you back to level 1. Sing the Scale and Intervals aren't affected, and parents reset only the child who is chosen.
+**Reset levels** clears the cadence levels of the stage you're in and takes you back to its level 1. The other stage, Sing the Scale and Intervals aren't affected, and parents reset only the child who is chosen.
