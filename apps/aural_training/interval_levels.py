@@ -49,11 +49,12 @@ def legacy_passed(n, unlocked):
     return n < LEVEL_COUNT and all(i in unlocked for i in NEW_INTERVALS[n])
 
 
-def level_rows(unlocked, skills, now=None):
+def level_rows(unlocked, skills, now=None, open_all=False):
     """
     One dict per level for a learner.
       unlocked: set of unlocked interval keys (StudentIntervalProgress).
       skills: {skill name: SkillProgress} for the learner's 'interval.' skills.
+      open_all: every level open (teacher preview).
     """
     now = now or timezone.now()
     rows = []
@@ -78,7 +79,7 @@ def level_rows(unlocked, skills, now=None):
     # Open: passed levels and the first one not passed. Later levels are locked.
     current = next((r['n'] for r in rows if not r['passed']), LEVEL_COUNT)
     for r in rows:
-        r['open'] = r['passed'] or r['n'] <= current
+        r['open'] = open_all or r['passed'] or r['n'] <= current
         r['current'] = r['n'] == current
     return rows
 
@@ -88,7 +89,7 @@ def current_level(rows):
     return next(r['n'] for r in rows if r['current'])
 
 
-def learner_level_rows(student, child_profile=None, now=None):
+def learner_level_rows(student, child_profile=None, now=None, open_all=False):
     """Level rows for a learner, after recording any levels passed under the old rules."""
     from apps.aural_training.models import SkillProgress, StudentIntervalProgress
 
@@ -108,4 +109,4 @@ def learner_level_rows(student, child_profile=None, now=None):
             record.passed_at = now
             record.save()
             skills[name] = record
-    return level_rows(unlocked, skills, now)
+    return level_rows(unlocked, skills, now, open_all)

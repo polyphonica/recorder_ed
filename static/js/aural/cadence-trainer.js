@@ -76,6 +76,7 @@
     // and any level already tried.
     function levelUnlocked(n) {
         if (!STAGE_LEVELS.some(l => l.n === n)) return false;
+        if (cfg.openAll) return true;   // teacher preview
         const passed = STAGE_LEVELS.filter(l => levelPassed(l.n)).map(l => l.n);
         const s = skillFor(n);
         return n === FIRST || n <= Math.max(FIRST - 1, ...passed) + 1 || !!(s && s.attempts);

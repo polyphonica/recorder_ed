@@ -105,7 +105,7 @@
         const current = first ? first.n : state.levels.length;
         const highestPassed = Math.max(0, ...state.levels.filter(r => r.passed).map(r => r.n));
         state.levels.forEach(r => {
-            r.open = r.passed || r.n <= Math.max(current, highestPassed + 1) || r.attempts > 0;
+            r.open = !!cfg.openAll || r.passed || r.n <= Math.max(current, highestPassed + 1) || r.attempts > 0;
             r.current = r.n === current;
         });
     }

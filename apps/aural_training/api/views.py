@@ -46,10 +46,19 @@ class LoadProgressAPIView(APIView):
         total_attempts = sum(p.attempts for p in progress_records)
         total_correct = sum(p.correct for p in progress_records)
         intervals_mastered = sum(1 for p in progress_records if p.is_mastered)
-        levels = learner_level_rows(request.user, child)
+        from apps.aural_training.views import teacher_preview
+        open_all = teacher_preview(request.user, child)
+        levels = learner_level_rows(request.user, child, open_all=open_all)
+        interval_progress = IntervalProgressSerializer(progress_records, many=True).data
+        if open_all:
+            # Teacher preview: every interval counts as unlocked (nothing is saved).
+            for p in interval_progress:
+                p['unlocked'] = True
 
         return Response({
-            'interval_progress': IntervalProgressSerializer(progress_records, many=True).data,
+            'interval_progress': interval_progress,
+            # Teacher preview: every level open (see views.teacher_preview).
+            'open_all': open_all,
             'total_attempts': total_attempts,
             'total_correct': total_correct,
             'intervals_mastered': intervals_mastered,

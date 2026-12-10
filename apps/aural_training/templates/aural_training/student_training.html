@@ -425,6 +425,7 @@
             });
             levelRows = data.levels || [];
             testLevel = data.test_level || 1;
+            openAll = !!data.open_all;
             return data;
         } catch (error) {
             console.error('Failed to load progress:', error);
@@ -509,6 +510,7 @@
     const NUDGE_AFTER = 5;          // right in a row in practice before suggesting the test
     let levelRows = [];
     let testLevel = 1;              // the first level not passed yet
+    let openAll = false;            // teacher preview: every level open
     let selectedLevel = 1;
     let part = 'practise';          // 'practise' or 'test'
     let test = null;                // {level, round, index, score, retest} while a test is running
@@ -697,7 +699,8 @@
         const select = document.getElementById('drill-interval');
         select.innerHTML = '';
         // Only the intervals unlocked so far (everything up to the learner's level)
-        (levelRow(testLevel) || { intervals: ['P5', 'P8'] }).intervals.forEach(key => {
+        // Teacher preview: all of them.
+        (levelRow(openAll ? levelRows.length : testLevel) || { intervals: ['P5', 'P8'] }).intervals.forEach(key => {
             const opt = document.createElement('option');
             opt.value = key; opt.textContent = intervals[key].name;
             select.appendChild(opt);

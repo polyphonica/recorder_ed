@@ -236,6 +236,7 @@
     }
 
     function stageUnlocked(stage) {
+        if (cfg.openAll) return true;   // teacher preview
         const stages = activeStages();
         const i = stages.indexOf(stage);
         return i === 0 || stagePassed(stages[i - 1]) || reachedJumpBefore();
@@ -806,7 +807,7 @@
             showResult('alert-info', '<i class="fas fa-music"></i><span><strong>' + score + ' out of ' + max + '.</strong> Good try! Press "' +
                 replayLabel(stage) + '" whenever you lose the note. Have another go.</span>');
         }
-        const open = passed || stagePassed(stage);
+        const open = cfg.openAll || passed || stagePassed(stage);
         state.nextStage = open ? next : null;
         $('stage-start').innerHTML = '<i class="fas fa-rotate-right mr-2"></i>Try again';
         showButtons(startButtons(stage).concat(open && next ? ['stage-next'] : []));

@@ -119,10 +119,11 @@ def level_label(n, stage=1):
     return names if n == 1 else f'adds {names}'
 
 
-def level_rows(skills, now=None, stage=1):
+def level_rows(skills, now=None, stage=1, open_all=False):
     """
     One dict per level for a learner, for Stage 1 or Stage 2.
       skills: {skill name: SkillProgress} for the learner's 'chord.' skills.
+      open_all: every level open (teacher preview).
     """
     now = now or timezone.now()
     rows = []
@@ -152,18 +153,18 @@ def level_rows(skills, now=None, stage=1):
     current = next((r['n'] for r in rows if not r['passed']), count)
     highest_passed = max((r['n'] for r in rows if r['passed']), default=0)
     for r in rows:
-        r['open'] = r['passed'] or r['n'] <= max(current, highest_passed + 1) or r['attempts'] > 0
+        r['open'] = open_all or r['passed'] or r['n'] <= max(current, highest_passed + 1) or r['attempts'] > 0
         r['current'] = r['n'] == current
     return rows
 
 
-def learner_chord_rows(student, child_profile=None, now=None, stage=1):
+def learner_chord_rows(student, child_profile=None, now=None, stage=1, open_all=False):
     from .models import SkillProgress
 
     skills = {s.skill: s for s in SkillProgress.objects.filter(
         student=student, child_profile=child_profile, skill__startswith='chord.',
     )}
-    return level_rows(skills, now, stage)
+    return level_rows(skills, now, stage, open_all)
 
 
 def current_level(rows):

@@ -11,6 +11,9 @@
     </div>
     <span class="text-sm text-base-content/70">{% if stage == 2 %}Minor keys and inversions, with figured bass. Best after Stage 1.{% else %}Major keys, with chords in root position.{% endif %}</span>
 </div>
+{% if teacher_preview %}
+<div class="alert alert-info mb-3" data-teacher-preview><i class="fas fa-chalkboard-teacher"></i><span><strong>Teacher preview:</strong> every step and level is open, so you can try anything. Your pupils open them one at a time by passing tests.</span></div>
+{% endif %}
 <nav class="tabs tabs-boxed aural-tabs mb-6" aria-label="Parts of Aural Training">
     <a href="{% url 'aural_training:overview' %}{{ child_query }}" class="tab{% if active_tab == 'overview' %} tab-active{% endif %}">
         <i class="fas fa-th-large mr-2"></i>Overview

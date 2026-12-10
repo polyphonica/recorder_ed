@@ -6,6 +6,14 @@ related: [aural-training, sing-the-scale, register-pupils-for-exams]
 last_reviewed: 2026-12-10
 ---
 
+## Try every level yourself
+
+As a teacher, every step and level of Aural Training is open to you, in Stage 1 and Stage 2: Sing the Scale, Intervals, Chords and Cadences. You don't need to pass tests to move on, so you can try any part before deciding which pupils it would help. A **Teacher preview** note at the top of each page reminds you.
+
+Everything else works as it does for pupils: practice, hints, tests and feedback, so you see exactly what they see. Your scores are kept on your own account and don't affect anyone else. Sing the Scale still asks you to find your voice first, because the key you sing in comes from it.
+
+Your pupils still open the levels one at a time by passing tests. If you're also a parent and practise as one of your children (under **Who is practising?**), your child has the normal locks too.
+
 ## Upload aural tests
 
 1. Open **Private Lessons**, then **Resources**, then **Aural Training**, and select the **Aural Tests** tab.

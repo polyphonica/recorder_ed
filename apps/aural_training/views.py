@@ -8,6 +8,15 @@ from django.contrib.auth.decorators import login_required
 from django.db.models import Q
 
 
+def teacher_preview(user, child_profile=None):
+    """
+    Teachers practising as themselves see every step and level open, so they
+    can try everything before deciding which pupils it suits (agreed 10 Dec
+    2026). Never for a teacher's own children: they are real pupils.
+    """
+    return child_profile is None and hasattr(user, 'profile') and bool(user.profile.is_teacher)
+
+
 def learner_context(request):
     """
     Who is practising: the user themselves, or one of their children
@@ -49,6 +58,7 @@ def learner_context(request):
         'stage2_query': query(child_part, 'stage=2'),
         'voice_settings': voice,
         'scale_passed': scale_passed,
+        'teacher_preview': teacher_preview(user, selected_child),
     }
 
 
@@ -158,6 +168,7 @@ class ScaleTrainingView(LoginRequiredMixin, TemplateView):
             'defaultTonics': DEFAULT_TONIC_MIDI,
             'minTonic': MIN_TONIC_MIDI,
             'maxTonic': MAX_TONIC_MIDI,
+            'openAll': context['teacher_preview'],
             'skills': {
                 p.skill: {'passed': p.passed, 'best': p.best_score, 'max': p.max_score, 'attempts': p.attempts}
                 for p in skills
@@ -221,6 +232,7 @@ class CadenceTrainingView(LoginRequiredMixin, TemplateView):
             },
             # Stage 1: levels 1-4 (major); Stage 2: levels 5-8 (minor), shown as its levels 1-4.
             'stage': context['stage'],
+            'openAll': context['teacher_preview'],
         }
         return context
 
@@ -243,7 +255,7 @@ class ChordTrainingView(LoginRequiredMixin, TemplateView):
         child = context['selected_child']
         voice = context['voice_settings']
         stage = context['stage']
-        rows = chord_levels.learner_chord_rows(self.request.user, child, stage=stage)
+        rows = chord_levels.learner_chord_rows(self.request.user, child, stage=stage, open_all=context['teacher_preview'])
         context['trainer_config'] = {
             # Stage 1: chords by function; Stage 2: inversions with figured bass, then minor keys.
             'stage': stage,
@@ -252,6 +264,7 @@ class ChordTrainingView(LoginRequiredMixin, TemplateView):
             'childProfile': str(child.id) if child else None,
             'playbackSpeed': voice.playback_speed if voice else 'steady',
             'levels': chord_levels.rows_for_page(rows),
+            'openAll': context['teacher_preview'],
             'testLength': chord_levels.TEST_LENGTH,
             'testPass': chord_levels.TEST_PASS_SCORE,
             'minEachNew': chord_levels.TEST_MIN_EACH_NEW,
