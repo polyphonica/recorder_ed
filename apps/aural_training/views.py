@@ -245,7 +245,7 @@ class ChordTrainingView(LoginRequiredMixin, TemplateView):
         stage = context['stage']
         rows = chord_levels.learner_chord_rows(self.request.user, child, stage=stage)
         context['trainer_config'] = {
-            # Stage 1: chords by function; Stage 2: inversions with figured bass.
+            # Stage 1: chords by function; Stage 2: inversions with figured bass, then minor keys.
             'stage': stage,
             'apiBase': context['api_base_url'],
             'csrfToken': get_token(self.request),

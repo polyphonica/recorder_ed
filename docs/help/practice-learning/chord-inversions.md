@@ -2,8 +2,8 @@
 title: Chord inversions and figured bass
 summary: Stage 2 of Chords. Hear whether a chord is in root position or an inversion, and name it the figured-bass way, as Ia, Ib or Ic.
 order: 12
-related: [chord-training, cadence-training, aural-training]
-last_reviewed: 2026-12-09
+related: [chord-training, chords-minor-keys, cadence-training, aural-training]
+last_reviewed: 2026-12-10
 ---
 
 A chord doesn't always have its root at the bottom. Chord I in C major is C, E and G. With C in the bass it's in **root position**. With E in the bass it's in **first inversion**, and with G in the bass it's in **second inversion**. The notes are the same, but the bass changes how the chord sounds and where it wants to go. Hearing inversions is part of the higher-grade aural tests.
@@ -49,4 +49,4 @@ Each level works like the Stage 1 Chords levels:
 !!! tip "Listening tip"
     Listen to the bass first, not the top. Root position sounds solid and settled. First inversion sounds lighter, as if it's moving on. A {6/4} chord sounds unsteady, as if it needs to move.
 
-Minor-key chords, and inversions in minor keys, are coming next in Stage 2.
+After level 4, Stage 2 moves on to chords in minor keys: see [Chords in minor keys](article:chords-minor-keys). Inversions in minor keys are coming next.

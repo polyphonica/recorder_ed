@@ -3,7 +3,7 @@ title: Name chords by ear
 summary: Hear a chord in a major key and name it, tonic, subdominant, dominant and more, level by level, with a test to pass at each level. Then sing each chord, note by note.
 order: 11
 related: [chord-inversions, interval-training, cadence-training, aural-training]
-last_reviewed: 2026-12-09
+last_reviewed: 2026-12-10
 ---
 
 Every key has a family of chords, and each one has a job. The tonic (I) is home, the dominant (V) pulls back towards home, and the subdominant (IV) leads away from it. Hearing which chord is which helps you hear how music moves, and it's the first step towards recognising cadences. Open **Aural Training**, then the **Chords** tab. Parents: choose your child under **Who is practising?** first.
@@ -72,6 +72,6 @@ Choose the **Key**, or **Surprise me** for a different key each time. **Hear the
 
 To do one level again from the start, choose it and select **Reset this level** next to its name. Only that level's test scores are cleared: your other levels keep theirs, and the levels after it stay open.
 
-When you've passed these levels, try inversions in Stage 2: see [Chord inversions and figured bass](article:chord-inversions).
+When you've passed these levels, try inversions in Stage 2: see [Chord inversions and figured bass](article:chord-inversions). Stage 2 then moves on to [Chords in minor keys](article:chords-minor-keys).
 
 **Reset levels** clears all your Stage 1 Chords levels and takes you back to level 1. It doesn't affect the other parts, and parents reset only the child who is chosen.

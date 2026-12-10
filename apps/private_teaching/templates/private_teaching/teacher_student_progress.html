@@ -746,10 +746,10 @@
                 </div>
 
                 {% if learner.chords2_tried or learner.chords2_passed %}
-                <!-- Chords Stage 2: inversions in a major key, with figured bass (shown once tried) -->
+                <!-- Chords Stage 2: inversions in a major key, with figured bass, then minor keys (shown once tried) -->
                 <h3 class="font-bold text-lg mb-1"><i class="fas fa-layer-group mr-2"></i>Chords: Stage 2</h3>
                 <p class="text-base-content/70 mb-3">
-                    Inversions in a major key ({{ "Ia 5/3, Ib 6/3, Ic 6/4"|figures }}) &middot; {% if learner.chords2_passed == learner.chord2_levels_total %}All {{ learner.chord2_levels_total }} levels passed{% else %}Level {{ learner.chord2_level }} of {{ learner.chord2_levels_total }}{% endif %}
+                    Inversions in a major key ({{ "Ia 5/3, Ib 6/3, Ic 6/4"|figures }}), then minor keys (levels 5&ndash;8) &middot; {% if learner.chords2_passed == learner.chord2_levels_total %}All {{ learner.chord2_levels_total }} levels passed{% else %}Level {{ learner.chord2_level }} of {{ learner.chord2_levels_total }}{% endif %}
                 </p>
                 <div class="overflow-x-auto mb-6" data-chord2-levels>
                     <table class="table table-zebra w-full text-base">

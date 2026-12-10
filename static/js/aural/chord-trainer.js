@@ -29,6 +29,11 @@
     const SKILL = STAGE === 2 ? 'chord.s2.level' : 'chord.level';
     // The kind of question for the level: plain, or 'cadence' (the chord, then V and I).
     const context = () => (LV[state.level - 1] && LV[state.level - 1].context) || null;
+    // Major, or minor (Stage 2 levels 5-8, minor keys in root position).
+    const mode = () => (LV[state.level - 1] && LV[state.level - 1].mode) || 'major';
+    const keyStore = () => mode() === 'minor' ? KEY_STORE + '-minor' : KEY_STORE;
+    // The numeral to show for a chord id, e.g. mV -> V.
+    const roman = (id) => CH.CHORDS[id].roman;
 
     const state = {
         levels: cfg.levels || [],
@@ -81,11 +86,11 @@
     }
 
     function stored(fallback) {
-        try { return window.localStorage.getItem(KEY_STORE) || fallback; } catch (e) { return fallback; }
+        try { return window.localStorage.getItem(keyStore()) || fallback; } catch (e) { return fallback; }
     }
 
     function store(value) {
-        try { window.localStorage.setItem(KEY_STORE, value); } catch (e) { /* private mode etc. */ }
+        try { window.localStorage.setItem(keyStore(), value); } catch (e) { /* private mode etc. */ }
     }
 
     // ------------------------------------------------------------------ Levels
@@ -116,8 +121,11 @@
             else if (r.retest_due) badge = '<span class="badge badge-warning badge-sm ml-1">Re-test due</span>';
             else if (r.passed) badge = '<span class="badge badge-success badge-sm ml-1"><i class="fas fa-check mr-1"></i>' + r.best_score + '/' + r.max_score + '</span>';
             else if (r.max_score) badge = '<span class="badge badge-ghost badge-sm ml-1">Best ' + r.best_score + '/' + r.max_score + '</span>';
-            const names = r.new_chords.join(', ');
-            btn.innerHTML = '<span class="font-bold">Level ' + r.n + badge + '</span><span class="text-xs font-normal opacity-80">' + (r.n === 1 ? names : '+ ' + names) + '</span>';
+            const names = r.new_chords.map(roman).join(', ');
+            const minorLevel = LV[r.n - 1] && LV[r.n - 1].mode === 'minor';
+            const first = r.n === 1 || (minorLevel && !(LV[r.n - 2] && LV[r.n - 2].mode === 'minor'));
+            btn.innerHTML = '<span class="font-bold">Level ' + r.n + badge + '</span><span class="text-xs font-normal opacity-80">' +
+                (minorLevel ? 'Minor: ' : '') + (first ? names : '+ ' + names) + '</span>';
             btn.addEventListener('click', () => selectLevel(r.n));
             list.appendChild(btn);
         });
@@ -155,7 +163,9 @@
         const r = row(n);
         if (!r || !r.open) return;
         Audio.stop();
+        const modeBefore = mode();
         state.level = n;
+        if (mode() !== modeBefore) renderKeySelect();
         state.part = 'practise';
         state.test = null;
         state.q = null;
@@ -173,23 +183,26 @@
     function renderKeySelect() {
         const sel = $('key-select');
         sel.innerHTML = '';
-        CC.KEYS.major.forEach(k => {
+        const m = mode();
+        CC.KEYS[m].forEach(k => {
             const opt = document.createElement('option');
             opt.value = k.id;
-            opt.textContent = CC.keyLabel(CC.keyFor(k.id, 'major'));
+            opt.textContent = CC.keyLabel(CC.keyFor(k.id, m));
             sel.appendChild(opt);
         });
         const rnd = document.createElement('option');
         rnd.value = RANDOM;
         rnd.textContent = 'Surprise me (a different key each time)';
         sel.appendChild(rnd);
-        const saved = stored('C');
-        sel.value = [...sel.options].some(o => o.value === saved) ? saved : 'C';
+        const first = CC.KEYS[m][0].id;
+        const saved = stored(first);
+        sel.value = [...sel.options].some(o => o.value === saved) ? saved : first;
     }
 
     function pickKey(previousId) {
-        const id = $('key-select').value === RANDOM ? CH.randomKeyId(previousId) : $('key-select').value;
-        return CC.keyFor(id, 'major');
+        const m = mode();
+        const id = $('key-select').value === RANDOM ? CH.randomKeyId(previousId, Math.random, m) : $('key-select').value;
+        return CC.keyFor(id, m);
     }
 
     // ------------------------------------------------------------------ Playback
@@ -221,7 +234,10 @@
             btn.type = 'button';
             btn.className = 'btn btn-outline h-auto py-2 justify-start text-left';
             const c = CH.CHORDS[id];
-            const built = c.base
+            const built = c.mode === 'minor'
+                ? (c.seventh ? 'Chord V with re added on top'
+                    : 'Built on ' + CH.rootSolfa(id) + ', a ' + (c.minor ? 'minor' : 'major') + ' chord' + (c.base === 'V' ? ' (si is the raised 7th)' : ''))
+                : c.base
                 ? 'Chord ' + c.base + ' with ' + CH.bassSolfa(id) + ' in the bass: ' + CH.POSITIONS[c.inversion].name + ' (' + c.figure + ')' +
                   (context() === 'cadence' ? ', then V and I' : '')
                 : id === 'V7' ? 'Chord V with fa added on top' : 'Built on ' + CH.rootSolfa(id) + (c.minor ? ', a minor chord' : '');
@@ -246,7 +262,7 @@
         $('practice-score').classList.add('hidden');
         const what = context() === 'cadence'
             ? "You'll hear the key chord, then a chord, then V and I. Which chord comes before V–I?"
-            : "You'll hear the key chord, then another chord. Which chord is it" + (STAGE === 2 ? ', and which note is in the bass?' : '?');
+            : "You'll hear the key chord, then another chord. Which chord is it" + (STAGE === 2 && mode() !== 'minor' ? ', and which note is in the bass?' : '?');
         $('part-intro').textContent = testing ? what : what + " Use the hint if you're not sure.";
         delete $('part-intro').dataset.what;
         $('practise-btn').classList.toggle('btn-active', !testing);
@@ -327,7 +343,7 @@
         const what = $('part-intro').dataset.what || $('part-intro').textContent;
         $('part-intro').dataset.what = what;
         $('part-intro').innerHTML = figuresHtml(state.warmup > 0
-            ? '<strong>Warm-up: just ' + andList(r.new_chords) + '</strong> (' + state.warmup + ' to go). Then the chords from earlier levels join in. ' + what
+            ? '<strong>Warm-up: just ' + andList(r.new_chords.map(roman)) + '</strong> (' + state.warmup + ' to go). Then the chords from earlier levels join in. ' + what
             : '<strong>Now all ' + r.chords.length + ' chords, mixed.</strong> ' + what);
     }
 
@@ -352,7 +368,7 @@
         if (!q || state.part === 'test') return;
         const el = $('hint-text');
         el.className = 'alert mb-4';
-        if (STAGE === 2) {
+        if (STAGE === 2 && mode() !== 'minor') {
             // Stage 2: the bass note tells you the chord and its position.
             const options = ORDER.filter(id => currentChords(row(state.level)).includes(id));
             el.innerHTML = '<i class="fas fa-lightbulb"></i><span>Listen to the lowest notes: first doh, then the bass of the chord. Sing up from doh to find it: ' +
@@ -367,12 +383,18 @@
             });
             return;
         }
-        const chords = CH.ORDER.filter(id => row(state.level).chords.includes(id) && id !== 'V7');
+        // Root position: the bass is the chord's root. Minor keys are la-based.
+        const minor = mode() === 'minor';
+        const home = minor ? 'la' : 'doh';
+        const levelChords = currentChords(row(state.level));
+        const chords = ORDER.filter(id => levelChords.includes(id) && !CH.CHORDS[id].seventh);
         const roots = chords.map(CH.rootSolfa);
-        el.innerHTML = '<i class="fas fa-lightbulb"></i><span>Listen to the lowest notes: first doh, then the bass of the chord. ' +
-            'Is the bass ' + andList(roots).replace(/ and ([^ ]+)$/, ' or $1') + '? Sing up from doh to find it. ' +
-            'The chord is named after its bass note: ' + andList(chords.map(id => CH.rootSolfa(id) + ' is ' + id)) + '.' +
-            (row(state.level).chords.includes('V7') ? ' V7 has soh in the bass too, like V, but it sounds as if it wants to move on.' : '') +
+        el.innerHTML = '<i class="fas fa-lightbulb"></i><span>Listen to the lowest notes: first ' + home + (minor ? ' (the key note)' : '') +
+            ', then the bass of the chord. ' +
+            'Is the bass ' + andList(roots).replace(/ and ([^ ]+)$/, ' or $1') + '? Sing up from ' + home + ' to find it. ' +
+            'The chord is named after its bass note: ' + andList(chords.map(id => CH.rootSolfa(id) + ' is ' + roman(id))) + '.' +
+            (levelChords.some(id => CH.CHORDS[id].seventh)
+                ? ' V7 has ' + (minor ? 'mi' : 'soh') + ' in the bass too, like V, but it sounds as if it wants to move on.' : '') +
             '</span>';
         state.playing = true;
         setPlayButtons(true);

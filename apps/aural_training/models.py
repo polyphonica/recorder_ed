@@ -424,6 +424,11 @@ SKILL_CHOICES = [
     ('chord.s2.level2', 'Chords: stage 2, level 2 (adds Va, Vb)'),
     ('chord.s2.level3', 'Chords: stage 2, level 3 (adds IVa, IVb)'),
     ('chord.s2.level4', 'Chords: stage 2, level 4 (adds Ic before V-I)'),
+    # Stage 2: minor keys in root position (10 Dec 2026).
+    ('chord.s2.level5', 'Chords: stage 2, level 5 (minor: I, V)'),
+    ('chord.s2.level6', 'Chords: stage 2, level 6 (minor: adds IV)'),
+    ('chord.s2.level7', 'Chords: stage 2, level 7 (minor: adds VI)'),
+    ('chord.s2.level8', 'Chords: stage 2, level 8 (minor: adds V7)'),
 ]
 
 

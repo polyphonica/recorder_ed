@@ -6,6 +6,8 @@
  *
  * Levels (agreed 9 Dec 2026; must match apps/aural_training/chord_levels.py):
  *   1 I, IV, V   2 + VI   3 + II   4 + V7
+ * Stage 2: 1-4 inversions in major (Ia/Ib, Va/Vb, IVa/IVb, Ic); 5-8 minor keys in
+ * root position (I and V, + IV, + VI, + V7).
  * Roman numerals are capitals throughout, minor chords included (agreed 9 Dec 2026).
  */
 (function (root) {
@@ -16,6 +18,9 @@
         : root.CadenceCore;
 
     const SOLFA = ['doh', 're', 'mi', 'fa', 'soh', 'la', 'ti'];
+    // Minor keys, la-based (agreed 9 Dec 2026): the key note is la. The raised
+    // 7th in chord V is sung si (agreed 10 Dec 2026).
+    const SOLFA_MINOR = ['la', 'ti', 'doh', 're', 'mi', 'fa', 'soh'];
     const ORDINAL = ['1st', '2nd', '3rd', '4th', '5th', '6th', '7th'];
 
     // Each chord: its root (scale degree 1-7), the degrees it is built from,
@@ -54,7 +59,24 @@
         IVa: inverted('IV', 'a', 0), IVb: inverted('IV', 'b', 1),
         Va: inverted('V', 'a', 0), Vb: inverted('V', 'b', 1),
     });
-    const ORDER2 = ['Ia', 'Ib', 'Ic', 'IVa', 'IVb', 'Va', 'Vb'];
+    /*
+     * Stage 2, minor keys in root position (agreed 10 Dec 2026). The chords come
+     * from the natural minor scale, except V and V7, which raise the 7th (as in
+     * harmonic minor, and as cadence-core.js does), so V is a major chord.
+     * Ids start with m; the numerals are the same as in major.
+     */
+    function minorChord(base, minor) {
+        const c = CHORDS[base];
+        return Object.assign({}, c, {
+            base, mode: 'minor', minor,
+            term: c.term + ' (' + (minor ? 'minor' : 'major') + ' chord)',
+        });
+    }
+    Object.assign(CHORDS, {
+        mI: minorChord('I', true), mIV: minorChord('IV', true), mV: minorChord('V', false),
+        mV7: Object.assign(minorChord('V7', false), { term: 'Dominant 7th' }), mVI: minorChord('VI', false),
+    });
+    const ORDER2 = ['Ia', 'Ib', 'Ic', 'IVa', 'IVb', 'Va', 'Vb', 'mI', 'mIV', 'mV', 'mV7', 'mVI'];
 
     // Stage 2 levels (must match apps/aural_training/chord_levels.py). Level 3
     // asks which chord comes before V–I, the place where Ic (the cadential 6/4) lives.
@@ -78,6 +100,27 @@
             n: 4, newChords: ['Ic'], chords: ['Ia', 'Ib', 'Ic', 'IVa', 'IVb'], context: 'cadence',
             title: 'Before the cadence: the cadential 6/4 (Ic)',
             description: 'You hear a chord, then V and I. Which chord comes before V–I? Listen for Ic, chord I with soh in the bass (6/4), which pushes on to V.',
+        },
+        // Minor keys, root position (agreed 10 Dec 2026): I and V first, then one chord at a time.
+        {
+            n: 5, newChords: ['mI', 'mV'], chords: ['mI', 'mV'], mode: 'minor',
+            title: 'Minor keys: chords I and V',
+            description: 'Now in minor keys, where the key note is la. Chord I (la doh mi) is a minor chord. Chord V (mi si ti) is a major chord: si is the raised 7th, which pulls up to la.',
+        },
+        {
+            n: 6, newChords: ['mIV'], chords: ['mI', 'mIV', 'mV'], mode: 'minor',
+            title: 'Minor keys: add chord IV',
+            description: 'Adds chord IV (re fa la). In a minor key it is a minor chord, so it sounds darker than IV in a major key.',
+        },
+        {
+            n: 7, newChords: ['mVI'], chords: ['mI', 'mIV', 'mV', 'mVI'], mode: 'minor',
+            title: 'Minor keys: add chord VI',
+            description: 'Adds chord VI (fa la doh). In a minor key it is a major chord: the one you hear in a minor interrupted cadence.',
+        },
+        {
+            n: 8, newChords: ['mV7'], chords: ['mI', 'mIV', 'mV', 'mV7', 'mVI'], mode: 'minor',
+            title: 'Minor keys: add V7',
+            description: 'Adds V7, the dominant 7th: chord V (mi si ti) with re added on top, which wants to move on to chord I.',
         },
     ];
 
@@ -138,6 +181,8 @@
             [[4, 2], [1, 2], [4, 1], [6, 0]],
         ],
         Va: VOICINGS.V,
+        // Minor keys: the same shapes (degrees count from la; realise() raises the 7th in V).
+        mI: VOICINGS.I, mIV: VOICINGS.IV, mV: VOICINGS.V, mV7: VOICINGS.V7, mVI: VOICINGS.VI,
         Vb: [
             [[2, 2], [5, 1], [2, 1], [7, -1]],
             [[5, 1], [2, 1], [5, 0], [7, -1]],
@@ -162,6 +207,11 @@
         return note.name.replace(/-?\d+$/, '');
     }
 
+    // In a minor key, chord V (and V7) raises the 7th, so it is a major chord.
+    function alt(key, id, degree) {
+        return key.mode === 'minor' && CHORDS[id].root === 5 && degree === 7 ? 1 : 0;
+    }
+
     // The chord's name in this key, e.g. "G", "Am", "G7".
     function chordName(key, id) {
         const c = CHORDS[id];
@@ -169,18 +219,18 @@
         return noteLetters(rootNote) + (c.minor ? 'm' : '') + (c.seventh ? '7' : '');
     }
 
-    // The chord's notes from the root up, as letters, e.g. "G B D F".
+    // The chord's notes from the root up, as letters, e.g. "G B D F", "E G♯ B".
     function chordLetters(key, id) {
-        return CHORDS[id].degrees.map(d => noteLetters(CC.spellNote(key, d, 0, 0))).join(' ');
+        return CHORDS[id].degrees.map(d => noteLetters(CC.spellNote(key, d, 0, alt(key, id, d)))).join(' ');
     }
 
     // Move the whole example by an octave if the soprano would be too high or the bass too low.
-    function fitShift(key, voicings) {
+    function fitShift(key, items) {
         for (const shift of [0, -1, 1]) {
             let sopMax = -Infinity, sopMin = Infinity, bassMin = Infinity;
-            voicings.forEach(v => {
-                const s = CC.spellNote(key, v[0][0], v[0][1], 0, shift).midi;
-                const b = CC.spellNote(key, v[3][0], v[3][1], 0, shift).midi;
+            items.forEach(([id, v]) => {
+                const s = CC.spellNote(key, v[0][0], v[0][1], alt(key, id, v[0][0]), shift).midi;
+                const b = CC.spellNote(key, v[3][0], v[3][1], alt(key, id, v[3][0]), shift).midi;
                 sopMax = Math.max(sopMax, s);
                 sopMin = Math.min(sopMin, s);
                 bassMin = Math.min(bassMin, b);
@@ -192,13 +242,13 @@
 
     // Spell chords for a key: [{id, roman, name, notes}], notes from soprano down.
     function realise(key, items) {
-        const shift = fitShift(key, items.map(([, v]) => v));
+        const shift = fitShift(key, items);
         return items.map(([id, voicing]) => ({
             id,
             roman: CHORDS[id].roman,
             figure: CHORDS[id].figure || null,
             name: chordName(key, id),
-            notes: voicing.map(([deg, oct]) => CC.spellNote(key, deg, oct, 0, shift)),
+            notes: voicing.map(([deg, oct]) => CC.spellNote(key, deg, oct, alt(key, id, deg), shift)),
         }));
     }
 
@@ -212,15 +262,16 @@
      * Returns {chord, key, context, chords}.
      */
     function makeQuestion(id, key, rand = Math.random, context = null) {
+        const home = key.mode === 'minor' ? 'mI' : 'I';
         const items = context === 'cadence'
             ? [['I', KEY_CHORD], [id, CADENCE_VOICINGS[id]], ['Va', CADENCE_V], ['Ia', CADENCE_I]]
-            : [['I', KEY_CHORD], [id, pick(VOICINGS[id], rand)]];
+            : [[home, KEY_CHORD], [id, pick(VOICINGS[id], rand)]];
         return { chord: id, key, context, chords: realise(key, items) };
     }
 
     // The key chord on its own ("Hear the key chord").
     function keyChord(key) {
-        return realise(key, [['I', KEY_CHORD]])[0];
+        return realise(key, [[key.mode === 'minor' ? 'mI' : 'I', KEY_CHORD]])[0];
     }
 
     // Practice: a chord from the level, not the same one three times running.
@@ -265,6 +316,13 @@
         return CHORDS[id].roman + ' – ' + CHORDS[id].term;
     }
 
+    // The solfa of a scale degree for the chord's key: la-based in minor.
+    function solfaFor(id, degree) {
+        const c = CHORDS[id];
+        if (c.mode === 'minor' && c.root === 5 && degree === 7) return 'si';
+        return (c.mode === 'minor' ? SOLFA_MINOR : SOLFA)[degree - 1];
+    }
+
     /*
      * After answering, e.g. "G (G B D) in C major. It's built on soh, the 5th note
      * of the scale, so it's chord V, the dominant."
@@ -272,6 +330,7 @@
     function explain(question) {
         const { key, chord: id } = question;
         const c = CHORDS[id];
+        if (c.mode === 'minor') return explainMinor(question);
         if (c.base) return explainInversion(question);
         const solfa = SOLFA[c.root - 1];
         const what = chordName(key, id) + ' (' + chordLetters(key, id) + ') in ' + CC.keyLabel(key) + '.';
@@ -282,6 +341,32 @@
         let text = what + ' It\'s built on ' + solfa + ', the ' + ORDINAL[c.root - 1] + ' note of the scale, so it\'s chord ' +
             c.roman + ', the ' + c.term.toLowerCase() + '.';
         if (c.minor) text += ' It\'s a minor chord.';
+        return text;
+    }
+
+    /*
+     * Minor keys, e.g. "E (E G♯ B) in A minor. It's built on mi, the 5th note of
+     * the minor scale (la is the 1st), so it's chord V, the dominant. ..."
+     */
+    function explainMinor(question) {
+        const { key, chord: id } = question;
+        const c = CHORDS[id];
+        const what = chordName(key, id) + ' (' + chordLetters(key, id) + ') in ' + CC.keyLabel(key) + '.';
+        const raised = noteLetters(CC.spellNote(key, 7, 0, 1));
+        if (c.seventh) {
+            return what + ' It\'s chord V (mi si ti) with one more note, re, which is a 7th above mi. ' +
+                'So it\'s V7, the dominant 7th. It sounds as if it wants to move on to chord I.';
+        }
+        let text = what + ' It\'s built on ' + solfaFor(id, c.root) + ', the ' + ORDINAL[c.root - 1] +
+            ' note of the minor scale (la is the 1st), so it\'s chord ' + c.roman + ', the ' + CHORDS[c.base].term.toLowerCase() + '.';
+        if (c.base === 'I') {
+            const relative = noteLetters(CC.spellNote(key, 3, 0, 0)) + ' major';
+            text += ' It\'s a minor chord: the same notes as chord VI in ' + relative + '.';
+        } else if (c.base === 'V') {
+            text += ' It\'s a major chord, because the 7th is raised to ' + raised + ' (si), which pulls up to la.';
+        } else {
+            text += ' It\'s a ' + (c.minor ? 'minor' : 'major') + ' chord.';
+        }
         return text;
     }
 
@@ -303,7 +388,7 @@
     // The solfa of a chord's bass note (Stage 2), e.g. Ib: mi.
     function bassSolfa(id) {
         const c = CHORDS[id];
-        return SOLFA[c.degrees[c.inversion || 0] - 1];
+        return solfaFor(id, c.degrees[c.inversion || 0]);
     }
 
     // The bass notes for the hint: doh, then the chord's root (bass register, low to high).
@@ -312,11 +397,11 @@
     }
 
     function rootSolfa(id) {
-        return SOLFA[CHORDS[id].root - 1];
+        return solfaFor(id, CHORDS[id].root);
     }
 
-    function randomKeyId(exclude, rand = Math.random) {
-        return pick(CC.KEYS.major.map(k => k.id).filter(k => k !== exclude), rand);
+    function randomKeyId(exclude, rand = Math.random, mode = 'major') {
+        return pick(CC.KEYS[mode].map(k => k.id).filter(k => k !== exclude), rand);
     }
 
     // Sing it: a chord's notes to sing, in semitones above doh, in the
@@ -359,7 +444,7 @@
         CHORDS, ORDER, LEVELS, VOICINGS, KEY_CHORD,
         POSITIONS, ORDER2, LEVELS2, CADENCE_VOICINGS, minEachNew, bassSolfa, WARMUP, warmupLength,
         chordName, chordLetters, realise, makeQuestion, keyChord, practiceChord, buildTestRound,
-        levelChords, label, explain, bassHint, rootSolfa, randomKeyId, homeChordSing,
+        levelChords, label, explain, bassHint, rootSolfa, randomKeyId, homeChordSing, SOLFA_MINOR, solfaFor,
         SING_ORDER, singChord,
     };
     if (typeof module !== 'undefined' && module.exports) module.exports = api;

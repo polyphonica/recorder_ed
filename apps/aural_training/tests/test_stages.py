@@ -43,7 +43,8 @@ class StageSwitchTests(TestCase):
         res = self.client.get('/aural-training/chords/?stage=2')
         config = res.context['trainer_config']
         self.assertEqual(config['stage'], 2)
-        self.assertEqual([r['new_chords'] for r in config['levels']], [['Ia', 'Ib'], ['Va', 'Vb'], ['IVa', 'IVb'], ['Ic']])
+        self.assertEqual([r['new_chords'] for r in config['levels']],
+                         [['Ia', 'Ib'], ['Va', 'Vb'], ['IVa', 'IVb'], ['Ic'], ['mI', 'mV'], ['mIV'], ['mVI'], ['mV7']])
         self.assertEqual(config['levels'][1]['chords'], ['Ia', 'Ib', 'Va', 'Vb'])
         self.assertEqual(config['levels'][3]['chords'], ['Ia', 'Ib', 'Ic', 'IVa', 'IVb'])
         self.assertNotContains(res, 'id="sing-section"')   # Sing it is Stage 1 for now
@@ -63,12 +64,12 @@ class StageProgressTests(TestCase):
         stage1 = CL.learner_chord_rows(self.user)
         stage2 = CL.learner_chord_rows(self.user, stage=2)
         self.assertFalse(any(r['passed'] for r in stage1))
-        self.assertEqual([r['passed'] for r in stage2], [True, False, False, False])
-        self.assertEqual([r['open'] for r in stage2], [True, True, False, False])
+        self.assertEqual([r['passed'] for r in stage2], [True] + [False] * 7)
+        self.assertEqual([r['open'] for r in stage2], [True, True] + [False] * 6)
         s = learner_aural_summary(self.user)
         self.assertEqual((s['chords_passed'], s['chords2_passed']), (0, 1))
         self.assertEqual(s['steps_and_levels_passed'], 1)
-        self.assertIn('Chords Stage 2 1/4', aural_one_line(s))
+        self.assertIn('Chords Stage 2 1/8', aural_one_line(s))
 
     def test_reset_a_stage_leaves_the_other(self):
         for skill in ('chord.level1', 'chord.s2.level1', 'chord.s2.level2', 'cadence.level1', 'cadence.level5'):
@@ -104,3 +105,38 @@ class FiguresTests(TestCase):
         html = render('The cadential {6/4}, scored 8/10.', [])
         self.assertIn('<span>6</span><span>4</span>', html)
         self.assertIn('8/10', html)
+
+
+@STATIC
+class MinorChordLevelTests(TestCase):
+    """Chords Stage 2 levels 5-8 (agreed 10 Dec 2026): minor keys in root position."""
+
+    def setUp(self):
+        self.user = make_user('minorchords')
+        self.client.force_login(self.user)
+
+    def test_minor_levels_follow_the_inversions(self):
+        self.assertEqual(CL.STAGE2_COUNT, 8)
+        self.assertEqual(CL.level_chords(8, stage=2), ['mI', 'mIV', 'mV', 'mV7', 'mVI'])
+        self.assertEqual(CL.level_label(5, stage=2), 'minor keys: I (tonic, minor chord), V (dominant, major chord)')
+        self.assertEqual(CL.level_label(6, stage=2), 'minor keys: adds IV (subdominant, minor chord)')
+
+    def test_minor_levels_save_reset_and_show_to_teachers(self):
+        for n in (4, 5):
+            self.assertTrue(post(self.client, ATTEMPT_URL, {'skill': f'chord.s2.level{n}', 'score': 9, 'max_score': 10}).json()['passed'])
+        rows = CL.learner_chord_rows(self.user, stage=2)
+        self.assertEqual([r['passed'] for r in rows[3:6]], [True, True, False])
+        self.assertTrue(rows[5]['open'])
+        s = learner_aural_summary(self.user, None)
+        self.assertEqual((s['chords2_passed'], s['chord2_levels_total']), (2, 8))
+        self.assertIn('Chords Stage 2 2/8', aural_one_line(s))
+        post(self.client, RESET_URL, {'scope': 'chords', 'stage': 2, 'level': 5})
+        self.assertEqual(set(SkillProgress.objects.filter(student=self.user).values_list('skill', flat=True)), {'chord.s2.level4'})
+
+    def test_practice_on_a_minor_level_is_noted(self):
+        res = post(self.client, '/aural-training/api/skill/practised/', {'skill': 'chord.s2.level8'})
+        self.assertEqual(res.status_code, 200)
+        self.assertTrue(SkillProgress.objects.filter(student=self.user, skill='chord.s2.level8').exists())
+
+    def test_overview_names_minor_keys(self):
+        self.assertContains(self.client.get('/aural-training/?stage=2'), 'Chords: inversions and minor keys')

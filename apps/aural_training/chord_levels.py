@@ -13,6 +13,10 @@ Stage 2 (agreed 9 Dec 2026): inversions in a major key with figured bass
 (Ia 5/3, Ib 6/3, Ic 6/4), in rows 'chord.s2.level1' ... Its levels list all
 their chords (level 3 is a different kind of question: which chord comes
 before V-I, where Ic lives), so they aren't simply cumulative.
+
+Stage 2 levels 5-8 (agreed 10 Dec 2026): minor keys in root position, la-based
+solfa: I and V, then IV, VI and V7. Ids start with m (mI, mV ...), as in
+chord-core.js; their numerals are the same as in major.
 """
 from datetime import timedelta
 
@@ -35,6 +39,11 @@ STAGE2_LEVELS = [
     (['Va', 'Vb'], ['Ia', 'Ib', 'Va', 'Vb']),
     (['IVa', 'IVb'], ['Ia', 'Ib', 'IVa', 'IVb', 'Va', 'Vb']),
     (['Ic'], ['Ia', 'Ib', 'Ic', 'IVa', 'IVb']),
+    # Minor keys, root position.
+    (['mI', 'mV'], ['mI', 'mV']),
+    (['mIV'], ['mI', 'mIV', 'mV']),
+    (['mVI'], ['mI', 'mIV', 'mV', 'mVI']),
+    (['mV7'], ['mI', 'mIV', 'mV', 'mV7', 'mVI']),
 ]
 STAGE2_COUNT = len(STAGE2_LEVELS)
 
@@ -53,7 +62,15 @@ CHORD_NAMES = {
     'IVb': 'IVb (6/3)',
     'Va': 'Va (5/3)',
     'Vb': 'Vb (6/3)',
+    # Minor keys (shown after "Minor keys:").
+    'mI': 'I (tonic, minor chord)',
+    'mIV': 'IV (subdominant, minor chord)',
+    'mV': 'V (dominant, major chord)',
+    'mV7': 'V7 (dominant 7th)',
+    'mVI': 'VI (submediant, major chord)',
 }
+
+MINOR_FIRST_LEVEL = 5   # Stage 2: the first minor-key level
 
 
 def level_count(stage=1):
@@ -77,6 +94,8 @@ def level_chords(n, stage=1):
 
 def level_label(n, stage=1):
     names = ', '.join(CHORD_NAMES[c] for c in new_chords(n, stage))
+    if stage == 2 and n >= MINOR_FIRST_LEVEL:
+        return f"minor keys: {names if n == MINOR_FIRST_LEVEL else 'adds ' + names}"
     return names if n == 1 else f'adds {names}'
 
 

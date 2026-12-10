@@ -155,7 +155,7 @@ function stage2Examples() {
     const out = [];
     for (const k of CC.KEYS.major) {
         const key = CC.keyFor(k.id, 'major');
-        for (const id of C.ORDER2) {
+        for (const id of C.ORDER2.filter(x => !C.CHORDS[x].mode)) {
             for (const v of C.VOICINGS[id]) out.push({ key, id, chord: C.realise(key, [['I', C.KEY_CHORD], [id, v]])[1] });
             if (C.CADENCE_VOICINGS[id]) {
                 C.makeQuestion(id, key, Math.random, 'cadence').chords.forEach(ch => out.push({ key, id: ch.id === 'I' ? 'Ia' : ch.id, chord: ch }));
@@ -180,9 +180,9 @@ test('Stage 2: every voicing has its chord tones, the right note in the bass, an
 });
 
 test('Stage 2: names, figures and levels', () => {
-    assert.deepStrictEqual(C.ORDER2.map(id => C.CHORDS[id].figure), ['5/3', '6/3', '6/4', '5/3', '6/3', '5/3', '6/3']);
+    assert.deepStrictEqual(C.ORDER2.filter(id => !C.CHORDS[id].mode).map(id => C.CHORDS[id].figure), ['5/3', '6/3', '6/4', '5/3', '6/3', '5/3', '6/3']);
     assert.strictEqual(C.label('Ib'), 'Ib – Tonic · 6/3');
-    assert.deepStrictEqual(C.LEVELS2.map(l => l.newChords), [['Ia', 'Ib'], ['Va', 'Vb'], ['IVa', 'IVb'], ['Ic']]);
+    assert.deepStrictEqual(C.LEVELS2.map(l => l.newChords), [['Ia', 'Ib'], ['Va', 'Vb'], ['IVa', 'IVb'], ['Ic'], ['mI', 'mV'], ['mIV'], ['mVI'], ['mV7']]);
     assert.strictEqual(C.LEVELS2[3].context, 'cadence');
     // One chord at a time: never more than two new chords, never more than six to choose from.
     C.LEVELS2.forEach(l => { assert.ok(l.newChords.length <= 2); assert.ok(l.chords.length <= 6); });
@@ -202,7 +202,7 @@ test('Stage 2: cadence questions are the key chord, the chord, then V and I', ()
 });
 
 test('practice warms up on the new chords only when there are earlier ones to mix in', () => {
-    assert.deepStrictEqual(C.LEVELS2.map(l => C.warmupLength(l.newChords, l.chords)), [0, C.WARMUP, C.WARMUP, 0]);
+    assert.deepStrictEqual(C.LEVELS2.map(l => C.warmupLength(l.newChords, l.chords)), [0, C.WARMUP, C.WARMUP, 0, 0, 0, 0, 0]);
     assert.deepStrictEqual(C.LEVELS.map(l => C.warmupLength(l.newChords, C.levelChords(l.n))), [0, 0, 0, 0]);
 });
 
@@ -214,5 +214,80 @@ test('test rounds fit when there are many new chords', () => {
         const round = C.buildTestRound(lv.newChords, lv.chords, Math.random, 10, C.minEachNew(lv.newChords));
         assert.strictEqual(round.length, 10);
         lv.newChords.forEach(c => assert.ok(round.filter(x => x === c).length >= 2, c));
+    }
+});
+
+// ---------------------------------------------------------------- Stage 2: minor keys
+
+// Pitch classes above the minor key note; V and V7 have the raised 7th (11).
+const PCS_MINOR = { mI: [0, 3, 7], mIV: [5, 8, 0], mV: [7, 11, 2], mV7: [7, 11, 2, 5], mVI: [8, 0, 3] };
+const MINOR_IDS = Object.keys(PCS_MINOR);
+
+test('minor keys: every voicing in every minor key has its chord tones, root in the bass, sensible spacing', () => {
+    for (const k of CC.KEYS.minor) {
+        const key = CC.keyFor(k.id, 'minor');
+        for (const id of MINOR_IDS) {
+            for (let i = 0; i < 20; i++) {
+                const q = C.makeQuestion(id, key, Math.random);
+                q.chords.forEach((ch, j) => {
+                    const want = j === 0 ? PCS_MINOR.mI : PCS_MINOR[id];
+                    const label = CC.keyLabel(key) + ' ' + id + ' chord ' + j;
+                    const m = ch.notes.map(n => n.midi);
+                    const rel = m.map(x => ((x - key.pc) % 12 + 12) % 12);
+                    assert.deepStrictEqual([...new Set(rel)].sort((a, b) => a - b), [...want].sort((a, b) => a - b), label);
+                    assert.strictEqual(rel[3], want[0], label + ': root in bass');
+                    for (let v = 0; v < 3; v++) assert.ok(m[v] > m[v + 1], label + ': voices cross or touch');
+                    assert.ok(m[0] - m[1] <= 12 && m[1] - m[2] <= 12, label + ': upper voices too far apart');
+                    assert.ok(m[0] <= 81 && m[0] >= 62, label + ': soprano ' + m[0]);
+                    assert.ok(m[3] >= 33 && m[3] <= 60, label + ': bass ' + m[3]);
+                    for (const n of ch.notes) {
+                        const [name, oct] = n.vex.split('/');
+                        const base = { c: 0, d: 2, e: 4, f: 5, g: 7, a: 9, b: 11 }[name[0]];
+                        const acc = [...name.slice(1)].reduce((t, x) => t + (x === '#' ? 1 : -1), 0);
+                        assert.strictEqual(12 * (Number(oct) + 1) + base + acc, n.midi, label + ' ' + n.vex);
+                    }
+                });
+            }
+        }
+    }
+});
+
+test('minor keys: names, spelling, la-based solfa and explanations', () => {
+    const a = CC.keyFor('A', 'minor');
+    assert.deepStrictEqual(MINOR_IDS.map(id => C.chordName(a, id)), ['Am', 'Dm', 'E', 'E7', 'F']);
+    assert.strictEqual(C.chordLetters(a, 'mV'), 'E G♯ B');
+    assert.strictEqual(C.chordLetters(a, 'mV7'), 'E G♯ B D');
+    assert.strictEqual(C.chordLetters(CC.keyFor('C#', 'minor'), 'mV'), 'G♯ B♯ D♯');
+    assert.strictEqual(C.chordLetters(CC.keyFor('F#', 'minor'), 'mV'), 'C♯ E♯ G♯');
+    assert.strictEqual(C.chordLetters(CC.keyFor('C', 'minor'), 'mVI'), 'A♭ C E♭');
+    assert.deepStrictEqual(MINOR_IDS.map(C.rootSolfa), ['la', 're', 'mi', 'mi', 'fa']);
+    assert.strictEqual(C.solfaFor('mV', 7), 'si');
+    assert.strictEqual(C.label('mV'), 'V – Dominant (major chord)');
+    assert.strictEqual(C.label('mI'), 'I – Tonic (minor chord)');
+    assert.strictEqual(C.CHORDS.mV.roman, 'V');
+    assert.match(C.explain({ key: a, chord: 'mI' }), /^Am \(A C E\) in A minor\. It's built on la, the 1st note .*same notes as chord VI in C major/);
+    assert.match(C.explain({ key: a, chord: 'mV' }), /built on mi, the 5th note of the minor scale \(la is the 1st\), so it's chord V, the dominant\. It's a major chord, because the 7th is raised to G♯ \(si\)/);
+    assert.match(C.explain({ key: a, chord: 'mIV' }), /built on re, .*chord IV, the subdominant\. It's a minor chord\./);
+    assert.match(C.explain({ key: a, chord: 'mVI' }), /built on fa, .*chord VI, the submediant\. It's a major chord\./);
+    assert.match(C.explain({ key: a, chord: 'mV7' }), /mi si ti.*re/);
+    // The key chord before a minor question is the minor chord I.
+    const q = C.makeQuestion('mV', a);
+    assert.strictEqual(q.chords[0].name, 'Am');
+    assert.strictEqual(q.chords[1].name, 'E');
+    assert.strictEqual(C.keyChord(a).name, 'Am');
+});
+
+test('minor keys: levels 5-8 add one chord at a time and stay in minor keys', () => {
+    const minor = C.LEVELS2.slice(4);
+    assert.deepStrictEqual(minor.map(l => l.n), [5, 6, 7, 8]);
+    minor.forEach(l => {
+        assert.strictEqual(l.mode, 'minor');
+        l.chords.forEach(id => assert.strictEqual(C.CHORDS[id].mode, 'minor'));
+    });
+    assert.deepStrictEqual(minor.map(l => l.chords), [['mI', 'mV'], ['mI', 'mIV', 'mV'], ['mI', 'mIV', 'mV', 'mVI'], ['mI', 'mIV', 'mV', 'mV7', 'mVI']]);
+    const minorIds = CC.KEYS.minor.map(k => k.id);
+    for (let i = 0; i < 50; i++) {
+        const id = C.randomKeyId('A', Math.random, 'minor');
+        assert.ok(minorIds.includes(id) && id !== 'A', id);
     }
 });

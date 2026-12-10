@@ -3,7 +3,7 @@ title: Share aural tests and follow aural training
 summary: Upload exam-style aural tests for your pupils, and follow their progress in Sing the Scale, Intervals, Chords and Cadences from My Students, lesson pages and the Aural Training tab.
 order: 14
 related: [aural-training, sing-the-scale, register-pupils-for-exams]
-last_reviewed: 2026-12-09
+last_reviewed: 2026-12-10
 ---
 
 ## Upload aural tests
@@ -33,7 +33,7 @@ Below that, for each pupil you see:
 - **Sing the Scale**: their voice and key (for example "Higher voice, D major (doh = D)"), and each of the steps (seven, or six in five-note mode): passed or not, best score, tries and when last practised.
 - **Intervals**: their level out of 10, intervals unlocked and mastered, overall accuracy, and how they practise (clef, starting notes, and up, down or together). A table shows each level: passed or not, best test out of 10, tests taken and when last passed. **Re-test due** means they passed it more than a month ago and haven't taken it again; **Before tests** means they passed it before levels had tests. Below that, each interval's accuracy and their recent sessions.
 - **Chords**: levels 1 to 4 (I, IV and V, then VI, II and V7): passed or not, best test out of 10, tests taken, when last passed and when last practised, with re-tests due 30 days after a pass.
-- **Chords: Stage 2** (shown once they've tried it): inversions in major keys with figured bass, levels 1 to 4 (Ia and Ib; then Va and Vb; then IVa and IVb; then the cadential {6/4}, Ic). The same columns as Chords.
+- **Chords: Stage 2** (shown once they've tried it): inversions in major keys with figured bass, levels 1 to 4 (Ia and Ib; then Va and Vb; then IVa and IVb; then the cadential {6/4}, Ic), then minor keys in root position, levels 5 to 8 (I and V; then IV, VI and V7). The same columns as Chords.
 - **Cadences**: Stage 1 levels 1 to 4 (major keys) and Stage 2 levels 1 to 4 (minor keys): passed or not, best round out of 10, rounds tried and when last practised.
 
 Pupils can reset a single Chords or Cadences level to do it again, which clears that level's scores here too.

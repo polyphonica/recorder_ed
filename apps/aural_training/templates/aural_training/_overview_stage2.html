@@ -47,19 +47,18 @@
         </div>
     </a>
 
-    <!-- Chords: inversions -->
+    <!-- Chords: inversions, then minor keys -->
     <a href="{% url 'aural_training:chord_training' %}{{ child_query }}" class="card card-section shadow-xl hover:shadow-2xl transition-shadow{% if not carry_on %} border-2 border-primary{% endif %}" data-part="chords">
         <div class="card-body">
             <div class="flex items-center justify-between gap-2">
-                <h2 class="card-title"><i class="fas fa-layer-group text-primary"></i><span class="opacity-50">3.</span> Chords: inversions</h2>
+                <h2 class="card-title"><i class="fas fa-layer-group text-primary"></i><span class="opacity-50">3.</span> Chords: inversions and minor keys</h2>
                 {% if not carry_on %}<span class="badge badge-primary">Start here</span>{% endif %}
             </div>
-            <p class="text-base-content/70">Root position or inversion? Hear which note is in the bass and name the chord the figured-bass way: {{ "Ia (5/3), Ib (6/3), Ic (6/4)."|figures }}</p>
+            <p class="text-base-content/70">Root position or inversion? Hear which note is in the bass and name the chord the figured-bass way: {{ "Ia (5/3), Ib (6/3), Ic (6/4)."|figures }} Then chords I, IV, V, VI and V7 in minor keys.</p>
             <div class="mt-auto pt-2">
                 <p class="font-semibold">{% if summary.chords2_passed == summary.chord2_levels_total %}All {{ summary.chord2_levels_total }} levels passed{% else %}Level {{ summary.chord2_level }} of {{ summary.chord2_levels_total }}{% endif %}</p>
                 <progress class="progress progress-primary w-full" value="{{ summary.chords2_passed }}" max="{{ summary.chord2_levels_total }}"></progress>
                 {% if summary.chord2_retests_due %}<p class="text-sm text-warning font-semibold"><i class="fas fa-rotate-right mr-1"></i>Re-test due on level{{ summary.chord2_retests_due|pluralize }} {{ summary.chord2_retests_due|join:", " }}</p>{% endif %}
-                <p class="text-sm text-base-content/70">Minor-key chords come next.</p>
             </div>
         </div>
     </a>
