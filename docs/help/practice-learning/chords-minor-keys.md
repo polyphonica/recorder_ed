@@ -31,6 +31,8 @@ Chord I in A minor has the same notes as chord VI in C major: la doh mi. A minor
 
 The answer buttons show the numeral, the name and whether the chord is major or minor, for example **V** and **Dominant (major chord)**.
 
+![An answered question in a minor key: chord V in A minor, with G♯ (si)](shot:pupil-aural-chords-minor)
+
 ## The levels
 
 | Level | You choose between |

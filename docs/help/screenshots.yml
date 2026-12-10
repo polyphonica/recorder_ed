@@ -285,6 +285,18 @@ shots:
       - click: '#answer-buttons .btn >> nth=1'
       - wait: 1200
 
+  # Needs Stage 2 Chords levels 1-4 passed for the demo pupil, so level 5 (minor keys) is current.
+  - id: pupil-aural-chords-minor
+    role: pupil
+    url: /aural-training/chords/?stage=2
+    crop: '#training-section'
+    steps:
+      - wait: 2000
+      - click: '#start-btn'
+      - wait: 3500
+      - click: '#answer-buttons .btn >> nth=1'
+      - wait: 1200
+
   - id: pupil-aural-intervals-levels
     role: pupil
     url: /aural-training/intervals/
