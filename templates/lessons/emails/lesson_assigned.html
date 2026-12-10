@@ -1,4 +1,5 @@
 {% extends "emails/base.html" %}
+{% load lesson_times %}
 
 {% block header_gradient %}linear-gradient(135deg, #8b5cf6 0%, #7c3aed 100%){% endblock %}
 {% block header_subtitle %}Lesson Ready to View{% endblock %}
@@ -50,7 +51,7 @@
                 <tr>
                     <td style="padding: 5px 0;">
                         <span style="font-size: 14px; color: #6b7280; display: inline-block; width: 80px;">Time:</span>
-                        <span style="font-size: 14px; color: #333333;">{{ lesson.lesson_time|time:"H:i" }}</span>
+                        <span style="font-size: 14px; color: #333333;">{{ lesson.lesson_time|time:"H:i" }} {{ lesson|lesson_tz_label }}</span>
                     </td>
                 </tr>
                 {% if lesson.location %}

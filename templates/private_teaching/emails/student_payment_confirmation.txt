@@ -1,4 +1,4 @@
-Subject: Payment Confirmation - {{ site_name }}
+{% load lesson_times %}Subject: Payment Confirmation - {{ site_name }}
 
 {{ site_name }}
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
@@ -14,7 +14,7 @@ Payment Date: {{ order.completed_at|date:"d F Y \a\t H:i" }}
 LESSONS PURCHASED:
 {% for item in order_items %}- {{ item.lesson.subject.subject }} with {{ item.lesson.teacher.get_full_name|default:"TBA" }}
   Date: {{ item.lesson.lesson_date|date:"d F Y" }}
-  Time: {{ item.lesson.lesson_time|time:"H:i" }}
+  Time: {{ item.lesson.lesson_time|time:"H:i" }} {{ item.lesson|lesson_tz_label }}
   Price: £{{ item.price_paid|floatformat:2 }}
 {% endfor %}
 

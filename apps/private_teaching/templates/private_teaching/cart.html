@@ -1,5 +1,5 @@
 {% extends 'base.html' %}
-{% load static %}
+{% load static lesson_times %}
 
 {% block title %}Shopping Cart - Private Lessons{% endblock %}
 
@@ -129,7 +129,7 @@ document.getElementById('voucher_code_input').addEventListener('keypress', funct
                                         <div class="text-sm text-gray-600 mt-1">
                                             <div class="flex items-center gap-4">
                                                 <span>📅 {{ item.lesson.lesson_date|date:"M j, Y" }}</span>
-                                                <span>🕐 {{ item.lesson.lesson_time }}</span>
+                                                <span>🕐 {{ item.lesson.lesson_time|time:"g:i A" }} {{ item.lesson|lesson_tz_label }} {% local_time_hint item.lesson %}</span>
                                                 <span>⏱️ {{ item.lesson.duration_in_minutes }} minutes</span>
                                             </div>
                                         </div>

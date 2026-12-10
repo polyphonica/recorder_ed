@@ -510,4 +510,4 @@ class AvailabilityModelTestCase(TestCase):
         self.assertEqual(settings.max_booking_days_ahead, 90)
         self.assertFalse(settings.use_availability_calendar)
         self.assertTrue(settings.auto_approve_bookings)
-        self.assertEqual(settings.timezone, 'UTC')
+        self.assertEqual(settings.timezone, 'Europe/London')

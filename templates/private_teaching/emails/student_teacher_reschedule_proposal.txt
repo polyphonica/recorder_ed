@@ -1,4 +1,4 @@
-Subject: Your teacher has proposed a new time for your lesson - {{ site_name }}
+{% load lesson_times %}Subject: Your teacher has proposed a new time for your lesson - {{ site_name }}
 
 {{ site_name }}
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
@@ -9,12 +9,12 @@ Hello {{ student.get_full_name|default:student.username }},
 
 ORIGINAL LESSON:
 Subject: {{ lesson.subject.subject }}
-Date: {{ lesson.lesson_date|date:"d F Y" }} at {{ lesson.lesson_time|time:"H:i" }}
+Date: {{ lesson.lesson_date|date:"d F Y" }} at {{ lesson.lesson_time|time:"H:i" }} {{ lesson|lesson_tz_label }}
 Duration: {{ lesson.duration_in_minutes }} minutes
 
 PROPOSED NEW TIME:
 Date: {{ proposed_new_date|date:"d F Y" }}
-Time: {{ proposed_new_time|time:"H:i" }}
+Time: {{ proposed_new_time|time:"H:i" }} {{ lesson|lesson_tz_label }}
 
 REASON FROM {{ teacher_name|upper }}:
 {{ cancellation_request.reason }}

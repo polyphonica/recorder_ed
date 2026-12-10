@@ -1,4 +1,4 @@
-Subject: Reminder: Your lesson is coming up — {{ site_name }}
+{% load lesson_times %}Subject: Reminder: Your lesson is coming up — {{ site_name }}
 
 <!DOCTYPE html>
 <html>
@@ -14,7 +14,7 @@ Subject: Reminder: Your lesson is coming up — {{ site_name }}
         <h3 style="margin-top: 0;">Lesson Details</h3>
         <p><strong>Teacher:</strong> {{ teacher_name }}<br>
         <strong>Date:</strong> {{ lesson_date|date:"l, d F Y" }}<br>
-        <strong>Time:</strong> {{ lesson_time|time:"H:i" }}<br>
+        <strong>Time:</strong> {{ lesson_time|time:"H:i" }} {{ lesson|lesson_tz_label }}<br>
         {% if location == 'Online' %}
         <strong>Location:</strong> Online<br>
         {% if zoom_link %}<strong>Zoom Link:</strong> <a href="{{ zoom_link }}">{{ zoom_link }}</a>{% endif %}

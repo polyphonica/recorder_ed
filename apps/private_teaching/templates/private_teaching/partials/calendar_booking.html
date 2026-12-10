@@ -129,6 +129,17 @@
         </button>
     </div>
 
+    <!-- Time zone note -->
+    <div class="text-sm text-base-content/70 flex items-start gap-2">
+        <i class="fas fa-globe mt-1"></i>
+        <div>
+            <span>All times are in <strong>{{ teacher_timezone_label }}</strong>, the teacher's time zone.</span>
+            <template x-if="studentZoneDiffers">
+                <span>Your device is set to <strong x-text="studentZone"></strong>, so each time also shows what it is for you.</span>
+            </template>
+        </div>
+    </div>
+
     <!-- Loading State -->
     <template x-if="loading">
         <div class="flex justify-center items-center py-12">
@@ -143,7 +154,7 @@
             <div class="min-w-[800px]">
                 <!-- Days Header -->
                 <div class="grid gap-2 mb-2" style="grid-template-columns: 80px repeat(7, 1fr);">
-                    <div class="text-center font-bold text-sm">Time</div>
+                    <div class="text-center font-bold text-sm">{{ teacher_timezone_label }}</div>
                     <template x-for="day in weekDays" :key="day.dateStr">
                         <div class="text-center">
                             <div class="font-bold text-sm" x-text="day.dayName"></div>
@@ -180,6 +191,9 @@
                                                         :class="isSlotSelected(slot) ? 'bg-primary border-primary text-primary-content font-bold' : 'bg-success/10 border-success/30 hover:border-success hover:bg-success/20'"
                                                         @click="toggleSlot(slot)">
                                                         <div x-text="extractTime(slot.datetime)"></div>
+                                                        <template x-if="localTime(slot.datetime)">
+                                                            <div class="text-xs leading-tight opacity-70" x-text="localTime(slot.datetime) + ' your time'"></div>
+                                                        </template>
                                                     </button>
                                                 </template>
                                                 <template x-if="getSlotsForDayAndHour(day.dateStr, hour).length === 0">
@@ -219,6 +233,9 @@
                                                         :class="isSlotSelected(slot) ? 'bg-primary border-primary text-primary-content font-bold' : 'bg-success/10 border-success/30 hover:border-success hover:bg-success/20'"
                                                         @click="toggleSlot(slot)">
                                                         <div x-text="extractTime(slot.datetime)"></div>
+                                                        <template x-if="localTime(slot.datetime)">
+                                                            <div class="text-xs leading-tight opacity-70" x-text="localTime(slot.datetime) + ' your time'"></div>
+                                                        </template>
                                                     </button>
                                                 </template>
                                                 <template x-if="getSlotsForDayAndHour(day.dateStr, hour).length === 0">
@@ -258,6 +275,9 @@
                                                         :class="isSlotSelected(slot) ? 'bg-primary border-primary text-primary-content font-bold' : 'bg-success/10 border-success/30 hover:border-success hover:bg-success/20'"
                                                         @click="toggleSlot(slot)">
                                                         <div x-text="extractTime(slot.datetime)"></div>
+                                                        <template x-if="localTime(slot.datetime)">
+                                                            <div class="text-xs leading-tight opacity-70" x-text="localTime(slot.datetime) + ' your time'"></div>
+                                                        </template>
                                                     </button>
                                                 </template>
                                                 <template x-if="getSlotsForDayAndHour(day.dateStr, hour).length === 0">
@@ -500,6 +520,10 @@
 function calendarBooking() {
     return {
         teacherId: {{ teacher.id }},
+        teacherTz: '{{ teacher_timezone|escapejs }}',
+        teacherTzLabel: '{{ teacher_timezone_label|escapejs }}',
+        studentZone: window.LocalTimes ? window.LocalTimes.studentZone() : null,
+        studentZoneDiffers: window.LocalTimes ? window.LocalTimes.zoneDiffers('{{ teacher_timezone|escapejs }}') : false,
         selectedSubject: '',
         duration: 60,
         location: 'Online',
@@ -732,15 +756,9 @@ function calendarBooking() {
             return `${displayHour}:${minutes} ${period}`;
         },
 
-        formatFullDateTime(datetime) {
-            const date = new Date(datetime);
-            return date.toLocaleDateString('en-US', {
-                weekday: 'short',
-                month: 'short',
-                day: 'numeric',
-                hour: 'numeric',
-                minute: '2-digit'
-            });
+        // The student's own clock time for a slot, or null when it matches the teacher's
+        localTime(datetime) {
+            return window.LocalTimes ? window.LocalTimes.localLabel(datetime, this.teacherTz) : null;
         },
 
         getSelectedSubjectName() {
@@ -851,16 +869,21 @@ function calendarBooking() {
         },
 
         formatFullDateTime(datetime) {
-            const date = new Date(datetime);
-            const options = {
+            // datetime is the teacher's clock time; format it as-is, whatever the device's zone
+            const [d, t] = datetime.split('T');
+            const [y, m, day] = d.split('-').map(Number);
+            const [h, min] = t.split(':').map(Number);
+            const text = new Date(Date.UTC(y, m - 1, day, h, min)).toLocaleString('en-US', {
+                timeZone: 'UTC',
                 weekday: 'short',
                 month: 'short',
                 day: 'numeric',
                 hour: 'numeric',
                 minute: '2-digit',
                 hour12: true
-            };
-            return date.toLocaleString('en-US', options);
+            });
+            const local = this.localTime(datetime);
+            return `${text} ${this.teacherTzLabel}` + (local ? ` (${local} your time)` : '');
         },
 
         getCsrfToken() {

@@ -1,4 +1,5 @@
 {% extends "emails/base.html" %}
+{% load lesson_times %}
 {% block title %}Booking cancelled{% endblock %}
 {% block header_subtitle %}Your booking has been cancelled{% endblock %}
 {% block content %}
@@ -7,7 +8,7 @@
     {{ teacher_name }} is no longer teaching on {{ site_name }}, so the following {% if booking_count > 1 %}bookings have{% else %}booking has{% endif %} been cancelled:
 </p>
 <ul style="margin: 0 0 20px 0; padding-left: 20px; font-size: 16px; color: #374151;">
-    {% for lesson in lessons %}<li>{{ lesson.subject }} lesson on {{ lesson.lesson_date|date:"l j F Y" }} at {{ lesson.lesson_time|time:"H:i" }}</li>{% endfor %}
+    {% for lesson in lessons %}<li>{{ lesson.subject }} lesson on {{ lesson.lesson_date|date:"l j F Y" }} at {{ lesson.lesson_time|time:"H:i" }} {{ lesson|lesson_tz_label }}</li>{% endfor %}
     {% for session in sessions %}<li>{{ session.workshop.title }}, {{ session.start_datetime|date:"l j F Y, H:i" }}</li>{% endfor %}
 </ul>
 {% if message_to_students %}

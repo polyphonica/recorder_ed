@@ -1,4 +1,4 @@
-Subject: {% if is_reschedule %}Reschedule Request Approved{% else %}Cancellation Request Approved{% endif %} - {{ site_name }}
+{% load lesson_times %}Subject: {% if is_reschedule %}Reschedule Request Approved{% else %}Cancellation Request Approved{% endif %} - {{ site_name }}
 
 {{ site_name }}
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
@@ -10,12 +10,12 @@ Hello {{ student.get_full_name|default:student.username }},
 LESSON DETAILS:
 Subject: {{ lesson.subject.subject }}
 Teacher: {{ teacher_name }}
-{% if is_reschedule %}Original Date: {{ lesson.lesson_date|date:"d F Y" }} at {{ lesson.lesson_time|time:"H:i" }}
+{% if is_reschedule %}Original Date: {{ lesson.lesson_date|date:"d F Y" }} at {{ lesson.lesson_time|time:"H:i" }} {{ lesson|lesson_tz_label }}
 
 NEW LESSON DATE AND TIME:
-{% if cancellation_request.proposed_new_date %}{{ cancellation_request.proposed_new_date|date:"d F Y" }}{% if cancellation_request.proposed_new_time %} at {{ cancellation_request.proposed_new_time|time:"H:i" }}{% endif %}{% endif %}
+{% if cancellation_request.proposed_new_date %}{{ cancellation_request.proposed_new_date|date:"d F Y" }}{% if cancellation_request.proposed_new_time %} at {{ cancellation_request.proposed_new_time|time:"H:i" }} {{ lesson|lesson_tz_label }}{% endif %}{% endif %}
 
-Your lesson has been automatically rescheduled. No further action is needed.{% else %}Date: {{ lesson.lesson_date|date:"d F Y" }} at {{ lesson.lesson_time|time:"H:i" }}
+Your lesson has been automatically rescheduled. No further action is needed.{% else %}Date: {{ lesson.lesson_date|date:"d F Y" }} at {{ lesson.lesson_time|time:"H:i" }} {{ lesson|lesson_tz_label }}
 Status: Cancelled{% endif %}
 {% if has_refund %}
 REFUND INFORMATION:

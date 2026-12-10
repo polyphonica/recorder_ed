@@ -1,4 +1,5 @@
 {% extends "emails/base.html" %}
+{% load lesson_times %}
 
 {% block header_gradient %}linear-gradient(135deg, #059669 0%, #047857 100%){% endblock %}
 {% block header_subtitle %}PRIVATE LESSONS - Payment Confirmed{% endblock %}
@@ -81,7 +82,7 @@
                             </tr>
                             <tr>
                                 <td style="padding: 3px 0;">
-                                    <span style="font-size: 14px; color: #6b7280;">🕐 {{ item.lesson.lesson_time|time:"H:i" }}</span>
+                                    <span style="font-size: 14px; color: #6b7280;">🕐 {{ item.lesson.lesson_time|time:"H:i" }} {{ item.lesson|lesson_tz_label }}</span>
                                 </td>
                             </tr>
                             <tr>

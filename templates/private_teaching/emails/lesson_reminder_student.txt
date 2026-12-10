@@ -1,4 +1,4 @@
-Subject: Reminder: Your lesson is coming up — {{ site_name }}
+{% load lesson_times %}Subject: Reminder: Your lesson is coming up — {{ site_name }}
 
 {{ site_name }}
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
@@ -10,7 +10,7 @@ This is a reminder that you have a private lesson coming up soon.
 LESSON DETAILS:
 Teacher: {{ teacher_name }}
 Date: {{ lesson_date|date:"l, d F Y" }}
-Time: {{ lesson_time|time:"H:i" }}
+Time: {{ lesson_time|time:"H:i" }} {{ lesson|lesson_tz_label }}
 {% if location == 'Online' %}Location: Online{% if zoom_link %}
 Zoom Link: {{ zoom_link }}{% endif %}{% else %}Location: {{ location }}{% endif %}
 

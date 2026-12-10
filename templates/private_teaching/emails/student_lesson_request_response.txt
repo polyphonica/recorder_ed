@@ -1,4 +1,4 @@
-Subject: Lesson Request Update from {{ teacher_name }} - {{ site_name }}
+{% load lesson_times %}Subject: Lesson Request Update from {{ teacher_name }} - {{ site_name }}
 
 {{ site_name }}
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
@@ -9,14 +9,14 @@ Hello {{ student.get_full_name|default:student.username }},
 {% if accepted_lessons %}
 
 ACCEPTED LESSONS:
-{% for lesson in accepted_lessons %}- {{ lesson.subject.subject }} on {{ lesson.lesson_date }} at {{ lesson.lesson_time }}
+{% for lesson in accepted_lessons %}- {{ lesson.subject.subject }} on {{ lesson.lesson_date }} at {{ lesson.lesson_time }} {{ lesson|lesson_tz_label }}
 {% endfor %}
 
 You can now proceed to payment for these lessons.
 {% endif %}{% if rejected_lessons %}
 
 REJECTED LESSONS:
-{% for lesson in rejected_lessons %}- {{ lesson.subject.subject }} on {{ lesson.lesson_date }} at {{ lesson.lesson_time }}
+{% for lesson in rejected_lessons %}- {{ lesson.subject.subject }} on {{ lesson.lesson_date }} at {{ lesson.lesson_time }} {{ lesson|lesson_tz_label }}
 {% endfor %}{% endif %}{% if message_text %}
 
 Message from {{ teacher_name }}:

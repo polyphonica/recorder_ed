@@ -299,7 +299,7 @@ class TeacherAvailabilitySettings(models.Model):
     # Timezone
     timezone = models.CharField(
         max_length=50,
-        default='UTC',
+        default='Europe/London',
         help_text="Teacher's timezone (e.g., 'America/New_York', 'Europe/London')"
     )
 

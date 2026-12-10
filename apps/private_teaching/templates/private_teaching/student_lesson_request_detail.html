@@ -1,5 +1,5 @@
 {% extends 'base.html' %}
-{% load static %}
+{% load static lesson_times %}
 
 {% block title %}My Lesson Request - Private Teaching{% endblock %}
 
@@ -43,7 +43,7 @@
                         <tr>
                             <td>{{ lesson.subject.subject }}</td>
                             <td>{{ lesson.lesson_date|date:"M d, Y" }}</td>
-                            <td>{{ lesson.lesson_time|time:"g:i A" }}</td>
+                            <td>{{ lesson.lesson_time|time:"g:i A" }} {{ lesson|lesson_tz_label }} {% local_time_hint lesson %}</td>
                             <td>{{ lesson.duration_in_minutes }} min</td>
                             <td>{{ lesson.location }}</td>
                             <td>
@@ -127,7 +127,7 @@
                         <tr>
                             <td>{{ lesson.subject.subject }}</td>
                             <td>{{ lesson.lesson_date|date:"M d, Y" }}</td>
-                            <td>{{ lesson.lesson_time|time:"g:i A" }}</td>
+                            <td>{{ lesson.lesson_time|time:"g:i A" }} {{ lesson|lesson_tz_label }} {% local_time_hint lesson %}</td>
                             <td>{{ lesson.duration_in_minutes }} min</td>
                             <td><span class="badge badge-error">Not Accepted</span></td>
                         </tr>

@@ -1,5 +1,5 @@
 {% extends 'base.html' %}
-{% load static %}
+{% load static lesson_times %}
 
 {% block title %}My Lessons - Private Teaching{% endblock %}
 
@@ -91,6 +91,7 @@
                                         </div>
                                         <div class="text-right">
                                             <div class="text-2xl font-bold text-primary">{{ lesson.lesson_time|time:"g:i A" }}</div>
+                                            <div class="text-xs text-base-content/70">{{ lesson|lesson_tz_label }} {% local_time_hint lesson %}</div>
                                             <div class="text-sm text-base-content/70">{{ lesson.duration_in_minutes }} minutes</div>
                                             {% if lesson.fee %}
                                                 <div class="font-semibold mt-2">
@@ -175,7 +176,7 @@
                                 data-location="{{ lesson.location }}">
                                 <td>
                                     <div class="font-bold">{{ lesson.lesson_date|date:"M j, Y" }}</div>
-                                    <div class="text-sm text-base-content/70">{{ lesson.lesson_time|time:"g:i A" }}</div>
+                                    <div class="text-sm text-base-content/70">{{ lesson.lesson_time|time:"g:i A" }} {{ lesson|lesson_tz_label }} {% local_time_hint lesson %}</div>
                                 </td>
                                 <td>
                                     <div class="font-semibold">{{ lesson.subject.teacher.get_full_name }}</div>
@@ -442,11 +443,16 @@ function openLessonModal(lessonId) {
                     <div class="grid grid-cols-2 gap-4">
                         <div>
                             <p class="text-sm text-base-content/70">Date</p>
-                            <p class="font-semibold"><i class="fas fa-calendar mr-2"></i>${new Date(data.date).toLocaleDateString('en-US', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })}</p>
+                            <p class="font-semibold"><i class="fas fa-calendar mr-2"></i>${new Date(data.date + 'T00:00:00Z').toLocaleDateString('en-US', { timeZone: 'UTC', weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })}</p>
                         </div>
                         <div>
                             <p class="text-sm text-base-content/70">Time</p>
-                            <p class="font-semibold"><i class="fas fa-clock mr-2"></i>${escapeHtml(data.time)}</p>
+                            <p class="font-semibold"><i class="fas fa-clock mr-2"></i>${escapeHtml(data.time)} ${escapeHtml(data.timezone_label || '')}</p>
+                            ${(() => {
+                                const local = data.date && data.time && window.LocalTimes
+                                    ? window.LocalTimes.localLabel(data.date + 'T' + data.time, data.timezone) : null;
+                                return local ? `<p class="text-sm text-base-content/70">${escapeHtml(local)} your time</p>` : '';
+                            })()}
                         </div>
                     </div>
                     <div class="grid grid-cols-2 gap-4">

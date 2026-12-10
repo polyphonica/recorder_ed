@@ -33,6 +33,7 @@ from apps.scheduling.availability_engine import check_slot_availability
 from lessons.models import Lesson, Document, LessonAttachedUrl, LessonAssignment, StandaloneDocument, StandaloneUrl
 from .forms import LessonRequestForm, ProfileCompleteForm, StudentSignupForm, StudentLessonFormSet, TeacherProfileCompleteForm, TeacherLessonFormSet, TeacherResponseForm, SubjectForm, RescheduleForm, TeacherInitiateCancellationForm
 from .cart import CartManager
+from apps.scheduling.timezones import teacher_timezone, timezone_label
 from apps.payments.voucher_service import VoucherService, VoucherValidationError
 from .mixins import (
     StudentProfileCompletedMixin,
@@ -1945,6 +1946,8 @@ class LessonDetailView(PrivateTeachingLoginRequiredMixin, View):
                 'student': student_name,
                 'guardian': guardian_name,
                 'teacher': lesson.teacher.get_full_name() if lesson.teacher else 'Not assigned',
+                'timezone': teacher_timezone(lesson.teacher),
+                'timezone_label': timezone_label(teacher_timezone(lesson.teacher)),
                 'lesson_request_id': lesson.lesson_request.id if lesson.lesson_request else None,
                 'student_id': lesson.student.id if lesson.student else None
             }
@@ -3424,6 +3427,10 @@ class BookWithTeacherView(StudentProfileCompletedMixin, StudentOnlyMixin, Templa
         # switched on with no weekly times would leave students no way to book at all
         from .setup import has_open_calendar
         context['calendar_enabled'] = has_open_calendar(self.teacher)
+
+        # Slot times are the teacher's clock time; say which zone that is
+        context['teacher_timezone'] = teacher_timezone(self.teacher)
+        context['teacher_timezone_label'] = timezone_label(context['teacher_timezone'])
 
         return context
 

@@ -1,10 +1,10 @@
-{% autoescape off %}Subject: Your {% if booking_count > 1 %}bookings{% else %}booking{% endif %} with {{ teacher_name }} {% if booking_count > 1 %}have{% else %}has{% endif %} been cancelled
+{% load lesson_times %}{% autoescape off %}Subject: Your {% if booking_count > 1 %}bookings{% else %}booking{% endif %} with {{ teacher_name }} {% if booking_count > 1 %}have{% else %}has{% endif %} been cancelled
 
 Dear {{ student_name }},
 
 {{ teacher_name }} is no longer teaching on {{ site_name }}, so the following {% if booking_count > 1 %}bookings have{% else %}booking has{% endif %} been cancelled:
 {% for lesson in lessons %}
-- {{ lesson.subject }} lesson on {{ lesson.lesson_date|date:"l j F Y" }} at {{ lesson.lesson_time|time:"H:i" }}{% endfor %}{% for session in sessions %}
+- {{ lesson.subject }} lesson on {{ lesson.lesson_date|date:"l j F Y" }} at {{ lesson.lesson_time|time:"H:i" }} {{ lesson|lesson_tz_label }}{% endfor %}{% for session in sessions %}
 - {{ session.workshop.title }}, {{ session.start_datetime|date:"l j F Y, H:i" }}{% endfor %}
 {% if message_to_students %}
 {{ message_to_students }}

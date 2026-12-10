@@ -1,4 +1,4 @@
-Subject: {% if is_reschedule %}Reschedule Request Update{% else %}Cancellation Request Update{% endif %} - {{ site_name }}
+{% load lesson_times %}Subject: {% if is_reschedule %}Reschedule Request Update{% else %}Cancellation Request Update{% endif %} - {{ site_name }}
 
 {{ site_name }}
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
@@ -10,7 +10,7 @@ Hello {{ student.get_full_name|default:student.username }},
 LESSON DETAILS:
 Subject: {{ lesson.subject.subject }}
 Teacher: {{ teacher_name }}
-Date: {{ lesson.lesson_date|date:"d F Y" }} at {{ lesson.lesson_time|time:"H:i" }}
+Date: {{ lesson.lesson_date|date:"d F Y" }} at {{ lesson.lesson_time|time:"H:i" }} {{ lesson|lesson_tz_label }}
 Status: {% if is_reschedule %}Scheduled (no change){% else %}Scheduled (not cancelled){% endif %}
 {% if has_teacher_response %}
 MESSAGE FROM {{ teacher_name|upper }}:

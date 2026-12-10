@@ -1,4 +1,5 @@
 {% extends "emails/base.html" %}
+{% load lesson_times %}
 
 {% block header_gradient %}{% if is_reschedule %}linear-gradient(135deg, #10b981 0%, #059669 100%){% else %}linear-gradient(135deg, #6b7280 0%, #4b5563 100%){% endif %}{% endblock %}
 {% block header_subtitle %}{% if is_reschedule %}LESSON RESCHEDULED{% else %}CANCELLATION APPROVED{% endif %}{% endblock %}
@@ -40,14 +41,14 @@
                 <tr>
                     <td style="padding: 5px 0;">
                         <span style="font-size: 14px; color: #6b7280; display: inline-block; width: 120px;">Original Date:</span>
-                        <span style="font-size: 14px; color: #9ca3af;">{{ lesson.lesson_date|date:"d F Y" }} at {{ lesson.lesson_time|time:"H:i" }}</span>
+                        <span style="font-size: 14px; color: #9ca3af;">{{ lesson.lesson_date|date:"d F Y" }} at {{ lesson.lesson_time|time:"H:i" }} {{ lesson|lesson_tz_label }}</span>
                     </td>
                 </tr>
                 {% else %}
                 <tr>
                     <td style="padding: 5px 0;">
                         <span style="font-size: 14px; color: #6b7280; display: inline-block; width: 120px;">Date:</span>
-                        <span style="font-size: 14px; color: #333333;">{{ lesson.lesson_date|date:"d F Y" }} at {{ lesson.lesson_time|time:"H:i" }}</span>
+                        <span style="font-size: 14px; color: #333333;">{{ lesson.lesson_date|date:"d F Y" }} at {{ lesson.lesson_time|time:"H:i" }} {{ lesson|lesson_tz_label }}</span>
                     </td>
                 </tr>
                 <tr>
@@ -71,7 +72,7 @@
                 📅 New Lesson Date & Time
             </h2>
             <p style="margin: 0; font-size: 18px; line-height: 1.6; color: #333333; font-weight: 600;">
-                {{ cancellation_request.proposed_new_date|date:"l, d F Y" }}{% if cancellation_request.proposed_new_time %} at {{ cancellation_request.proposed_new_time|time:"H:i" }}{% endif %}
+                {{ cancellation_request.proposed_new_date|date:"l, d F Y" }}{% if cancellation_request.proposed_new_time %} at {{ cancellation_request.proposed_new_time|time:"H:i" }} {{ lesson|lesson_tz_label }}{% endif %}
             </p>
             <p style="margin: 10px 0 0 0; font-size: 14px; color: #6b7280;">
                 ✓ Your lesson has been automatically rescheduled. No further action needed!

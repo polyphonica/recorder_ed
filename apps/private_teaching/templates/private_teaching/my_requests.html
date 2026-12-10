@@ -1,5 +1,5 @@
 {% extends 'base.html' %}
-{% load static %}
+{% load static lesson_times %}
 
 {% block title %}My Lesson Requests - Recorder-ed{% endblock %}
 
@@ -63,7 +63,7 @@
                                                     <div class="flex items-center gap-3 text-sm">
                                                         <span class="font-medium">{{ lesson.subject.subject }}</span>
                                                         <span>📅 {{ lesson.lesson_date|date:"M d, Y" }}</span>
-                                                        <span>🕐 {{ lesson.lesson_time|time:"g:i A" }}</span>
+                                                        <span>🕐 {{ lesson.lesson_time|time:"g:i A" }} {{ lesson|lesson_tz_label }} {% local_time_hint lesson %}</span>
                                                         <span class="badge badge-outline">{{ lesson.duration_in_minutes }}min</span>
                                                     </div>
                                                 </div>
@@ -77,7 +77,7 @@
                                                     <div class="flex items-center gap-3 text-sm">
                                                         <span class="font-medium">{{ lesson.subject.subject }}</span>
                                                         <span>📅 {{ lesson.lesson_date|date:"M d, Y" }}</span>
-                                                        <span>🕐 {{ lesson.lesson_time|time:"g:i A" }}</span>
+                                                        <span>🕐 {{ lesson.lesson_time|time:"g:i A" }} {{ lesson|lesson_tz_label }} {% local_time_hint lesson %}</span>
                                                         <span class="badge badge-outline">{{ lesson.duration_in_minutes }}min</span>
                                                         {% if lesson.fee %}
                                                             <span class="text-green-600 font-semibold">£{{ lesson.fee|floatformat:2 }}</span>
