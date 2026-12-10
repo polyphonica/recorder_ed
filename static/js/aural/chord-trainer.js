@@ -35,7 +35,7 @@
     // The numeral to show for a chord id, e.g. mV -> V.
     const roman = (id) => CH.CHORDS[id].roman;
     // Inversion levels (a, b, c with figures): the bass note gives the answer.
-    const positioned = () => !!(LV[state.level - 1] && LV[state.level - 1].chords.some(CH.isPositioned));
+    const positioned = () => CH.levelIsPositioned(STAGE, state.level);
 
     const state = {
         levels: cfg.levels || [],

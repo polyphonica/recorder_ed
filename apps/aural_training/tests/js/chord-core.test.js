@@ -354,3 +354,18 @@ test('minor inversions: levels 9-13 as agreed', () => {
     assert.deepStrictEqual(lv[4].chords, ['mIa', 'mIb', 'mIc', 'mIIb', 'mIVa', 'mIVb']);
     assert.deepStrictEqual(C.LEVELS2.filter(l => l.first).map(l => l.n), [5, 9]);
 });
+
+// ---------------------------------------------------------------- Both stages
+
+test('every level of both stages has its chords, and only inversion levels ask for the bass', () => {
+    // Stage 1 levels list only their new chords, so the page must not read .chords from them (bug fixed 10 Dec 2026).
+    C.LEVELS.forEach(l => {
+        assert.deepStrictEqual(C.stageLevelChords(1, l.n), C.levelChords(l.n));
+        assert.strictEqual(C.levelIsPositioned(1, l.n), false, 'stage 1 level ' + l.n);
+    });
+    assert.deepStrictEqual(C.LEVELS2.map(l => C.levelIsPositioned(2, l.n)),
+        [true, true, true, true, false, false, false, false, true, true, true, true, true]);
+    C.LEVELS2.forEach(l => assert.deepStrictEqual(C.stageLevelChords(2, l.n), l.chords));
+    assert.deepStrictEqual(C.stageLevelChords(1, 99), []);
+    assert.strictEqual(C.levelIsPositioned(2, 99), false);
+});

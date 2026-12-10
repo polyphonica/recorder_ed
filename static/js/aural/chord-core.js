@@ -365,6 +365,19 @@
         return LEVELS.slice(0, n).flatMap(l => l.newChords);
     }
 
+    // All the chords in a level of either stage. Stage 1 levels list only their
+    // new chords (each level has those before it too); Stage 2 levels list all.
+    function stageLevelChords(stage, n) {
+        if (stage === 2) return LEVELS2[n - 1] ? LEVELS2[n - 1].chords : [];
+        return LEVELS[n - 1] ? levelChords(n) : [];
+    }
+
+    // Is this an inversion level (chords named a, b or c, with figures), where
+    // the bass note gives the answer? Asked by the page for its wording and hint.
+    function levelIsPositioned(stage, n) {
+        return stageLevelChords(stage, n).some(isPositioned);
+    }
+
     // How many of each new chord a test must have: 3, or fewer when there are
     // so many new chords that 3 each wouldn't fit.
     function minEachNew(newChords, length = 10, wanted = 3) {
@@ -506,6 +519,7 @@
         POSITIONS, ORDER2, LEVELS2, CADENCE_VOICINGS, minEachNew, bassSolfa, WARMUP, warmupLength,
         chordName, chordLetters, realise, makeQuestion, keyChord, practiceChord, buildTestRound,
         levelChords, label, explain, bassHint, rootSolfa, randomKeyId, homeChordSing, SOLFA_MINOR, solfaFor, isPositioned,
+        stageLevelChords, levelIsPositioned,
         SING_ORDER, singChord,
     };
     if (typeof module !== 'undefined' && module.exports) module.exports = api;
