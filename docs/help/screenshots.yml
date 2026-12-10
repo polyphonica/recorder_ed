@@ -340,6 +340,12 @@ shots:
       - click: '#answer-buttons button >> nth=0'
       - wait: 1500
 
+  - id: teacher-aural-preview
+    role: teacher
+    url: /aural-training/chords/?stage=2
+    steps:
+      - wait: 1500
+
   - id: teacher-aural-progress
     role: teacher
     url: /private-teaching/teacher/students/{demo_pupil}/progress/?filter=aural
