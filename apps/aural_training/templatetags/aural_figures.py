@@ -17,7 +17,7 @@ from django.utils.safestring import mark_safe
 register = template.Library()
 
 FIGURE_RE = re.compile(r'\b(\d)/(\d)\b')
-FIGURE_STYLE = ('display:inline-flex;flex-direction:column;line-height:1;font-size:.8em;'
+FIGURE_STYLE = ('display:inline-flex;flex-direction:column;line-height:.9;font-size:1em;'
                 'vertical-align:middle;text-align:center;margin:0 .1em')
 
 

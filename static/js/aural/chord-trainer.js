@@ -57,7 +57,7 @@
     // Figured bass the proper way: 6 over 3, stacked, no line. Turns "6/3" in
     // (our own) text into HTML; scores like 8/10 are left alone. Matches the
     // aural_figures template filter.
-    const FIGURE_STYLE = 'display:inline-flex;flex-direction:column;line-height:1;font-size:.8em;' +
+    const FIGURE_STYLE = 'display:inline-flex;flex-direction:column;line-height:.9;font-size:1em;' +
         'vertical-align:middle;text-align:center;margin:0 .1em';
     function figuresHtml(text) {
         return String(text).replace(/\b(\d)\/(\d)\b/g,
