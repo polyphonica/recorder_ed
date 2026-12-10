@@ -305,7 +305,7 @@ shots:
     steps:
       - wait: 2000
       - click: '#start-btn'
-      - wait: 6500
+      - wait: 9000
       - click: '#answer-buttons .btn >> nth=3'
       - wait: 1200
 

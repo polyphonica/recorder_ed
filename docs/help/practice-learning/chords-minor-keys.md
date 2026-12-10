@@ -80,6 +80,6 @@ Two pairs of chords share a bass note, so listen above the bass too:
 - **Ic and Va** both have mi in the bass. In Ic, the upper notes are still chord I, waiting to move on.
 - **IIb and IVa** both have re in the bass. IIb has ti above it; IVa has la.
 
-![An answered question before the cadence in a minor key](shot:pupil-aural-chords-minor-inversions)
+![Before the cadence in A minor: the answer was IVa, which has re in the bass like IIb](shot:pupil-aural-chords-minor-inversions)
 
 Singing the minor scale is coming next in Stage 2.
