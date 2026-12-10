@@ -297,6 +297,18 @@ shots:
       - click: '#answer-buttons .btn >> nth=1'
       - wait: 1200
 
+  # Needs Stage 2 Chords levels 1-12 passed for the demo pupil, so level 13 (IIb) is current.
+  - id: pupil-aural-chords-minor-inversions
+    role: pupil
+    url: /aural-training/chords/?stage=2
+    crop: '#training-section'
+    steps:
+      - wait: 2000
+      - click: '#start-btn'
+      - wait: 6500
+      - click: '#answer-buttons .btn >> nth=3'
+      - wait: 1200
+
   - id: pupil-aural-intervals-levels
     role: pupil
     url: /aural-training/intervals/

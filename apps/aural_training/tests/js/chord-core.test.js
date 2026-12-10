@@ -182,7 +182,8 @@ test('Stage 2: every voicing has its chord tones, the right note in the bass, an
 test('Stage 2: names, figures and levels', () => {
     assert.deepStrictEqual(C.ORDER2.filter(id => !C.CHORDS[id].mode).map(id => C.CHORDS[id].figure), ['5/3', '6/3', '6/4', '5/3', '6/3', '5/3', '6/3']);
     assert.strictEqual(C.label('Ib'), 'Ib – Tonic · 6/3');
-    assert.deepStrictEqual(C.LEVELS2.map(l => l.newChords), [['Ia', 'Ib'], ['Va', 'Vb'], ['IVa', 'IVb'], ['Ic'], ['mI', 'mV'], ['mIV'], ['mVI'], ['mV7']]);
+    assert.deepStrictEqual(C.LEVELS2.map(l => l.newChords), [['Ia', 'Ib'], ['Va', 'Vb'], ['IVa', 'IVb'], ['Ic'], ['mI', 'mV'], ['mIV'], ['mVI'], ['mV7'],
+        ['mIa', 'mIb'], ['mVa', 'mVb'], ['mIVa', 'mIVb'], ['mIc'], ['mIIb']]);
     assert.strictEqual(C.LEVELS2[3].context, 'cadence');
     // One chord at a time: never more than two new chords, never more than six to choose from.
     C.LEVELS2.forEach(l => { assert.ok(l.newChords.length <= 2); assert.ok(l.chords.length <= 6); });
@@ -202,7 +203,7 @@ test('Stage 2: cadence questions are the key chord, the chord, then V and I', ()
 });
 
 test('practice warms up on the new chords only when there are earlier ones to mix in', () => {
-    assert.deepStrictEqual(C.LEVELS2.map(l => C.warmupLength(l.newChords, l.chords)), [0, C.WARMUP, C.WARMUP, 0, 0, 0, 0, 0]);
+    assert.deepStrictEqual(C.LEVELS2.map(l => C.warmupLength(l.newChords, l.chords)), [0, C.WARMUP, C.WARMUP, 0, 0, 0, 0, 0, 0, C.WARMUP, C.WARMUP, 0, 0]);
     assert.deepStrictEqual(C.LEVELS.map(l => C.warmupLength(l.newChords, C.levelChords(l.n))), [0, 0, 0, 0]);
 });
 
@@ -278,7 +279,7 @@ test('minor keys: names, spelling, la-based solfa and explanations', () => {
 });
 
 test('minor keys: levels 5-8 add one chord at a time and stay in minor keys', () => {
-    const minor = C.LEVELS2.slice(4);
+    const minor = C.LEVELS2.slice(4, 8);
     assert.deepStrictEqual(minor.map(l => l.n), [5, 6, 7, 8]);
     minor.forEach(l => {
         assert.strictEqual(l.mode, 'minor');
@@ -290,4 +291,66 @@ test('minor keys: levels 5-8 add one chord at a time and stay in minor keys', ()
         const id = C.randomKeyId('A', Math.random, 'minor');
         assert.ok(minorIds.includes(id) && id !== 'A', id);
     }
+});
+
+// ---------------------------------------------------------------- Stage 2: minor inversions
+
+// Pitch classes above the minor key note, and the bass of each.
+const PCS_MINV = {
+    mIa: [0, 3, 7], mIb: [0, 3, 7], mIc: [0, 3, 7], mIVa: [5, 8, 0], mIVb: [5, 8, 0],
+    mVa: [7, 11, 2], mVb: [7, 11, 2], mIIb: [2, 5, 8],
+};
+const BASS_MINV = { mIa: 0, mIb: 3, mIc: 7, mIVa: 5, mIVb: 8, mVa: 7, mVb: 11, mIIb: 5 };
+
+test('minor inversions: every voicing in every minor key, plain and before the cadence', () => {
+    for (const k of CC.KEYS.minor) {
+        const key = CC.keyFor(k.id, 'minor');
+        for (const id of Object.keys(PCS_MINV)) {
+            const examples = C.VOICINGS[id].map(v => C.realise(key, [['mI', C.KEY_CHORD], [id, v]])[1]);
+            if (C.CADENCE_VOICINGS[id]) {
+                const q = C.makeQuestion(id, key, Math.random, 'cadence');
+                assert.deepStrictEqual(q.chords.map(c => c.id), ['mI', id, 'mVa', 'mIa']);
+                examples.push(q.chords[1]);
+                // V in the cadence has the raised 7th, and ends on minor chord I.
+                assert.deepStrictEqual([...new Set(q.chords[2].notes.map(n => ((n.midi - key.pc) % 12 + 12) % 12))].sort((a, b) => a - b), [2, 7, 11]);
+                assert.strictEqual(q.chords[3].name, C.chordName(key, 'mI'));
+            }
+            for (const chord of examples) {
+                const label = CC.keyLabel(key) + ' ' + id;
+                const m = chord.notes.map(n => n.midi);
+                const rel = m.map(x => ((x - key.pc) % 12 + 12) % 12);
+                assert.deepStrictEqual([...new Set(rel)].sort((a, b) => a - b), [...PCS_MINV[id]].sort((a, b) => a - b), label);
+                assert.strictEqual(rel[3], BASS_MINV[id], label + ': bass note');
+                for (let v = 0; v < 3; v++) assert.ok(m[v] > m[v + 1], label + ': voices cross or touch');
+                assert.ok(m[0] - m[1] <= 12 && m[1] - m[2] <= 12, label + ': upper voices too far apart');
+                assert.ok(m[0] <= 81 && m[0] >= 62, label + ': soprano ' + m[0]);
+                assert.ok(m[3] >= 33 && m[3] <= 62, label + ': bass ' + m[3]);
+            }
+        }
+    }
+});
+
+test('minor inversions: names, la-based bass solfa, labels with figures only, explanations', () => {
+    const a = CC.keyFor('A', 'minor');
+    assert.deepStrictEqual(['mIa', 'mIb', 'mIc', 'mIVa', 'mIVb', 'mVa', 'mVb', 'mIIb'].map(C.bassSolfa),
+        ['la', 'doh', 'mi', 're', 'fa', 'mi', 'si', 're']);
+    assert.strictEqual(C.label('mVb'), 'Vb – Dominant · 6/3');
+    assert.strictEqual(C.label('mIIb'), 'IIb – Supertonic · 6/3');
+    assert.strictEqual(C.chordName(a, 'mIIb'), 'B°');
+    assert.strictEqual(C.chordLetters(a, 'mIIb'), 'B D F');
+    assert.strictEqual(C.chordName(a, 'mIb'), 'Am');
+    assert.match(C.explain({ key: a, chord: 'mVb' }), /E \(E G♯ B\) in A minor, chord V, with G♯ \(si\) in the bass\..*first inversion: Vb, figured 6\/3/);
+    assert.match(C.explain({ key: a, chord: 'mIb' }), /C \(doh\) in the bass/);
+    assert.match(C.explain({ key: a, chord: 'mIc', context: 'cadence' }), /E \(mi\) in the bass.*cadential 6\/4/);
+    assert.match(C.explain({ key: a, chord: 'mIIb', context: 'cadence' }), /D \(re\) in the bass.*diminished/);
+    assert.ok(C.isPositioned('mIa') && !C.isPositioned('mI') && C.isPositioned('Ia'));
+});
+
+test('minor inversions: levels 9-13 as agreed', () => {
+    const lv = C.LEVELS2.slice(8);
+    assert.deepStrictEqual(lv.map(l => l.n), [9, 10, 11, 12, 13]);
+    assert.deepStrictEqual(lv.map(l => l.context || null), [null, null, null, 'cadence', 'cadence']);
+    lv.forEach(l => { assert.strictEqual(l.mode, 'minor'); assert.ok(l.newChords.length <= 2); });
+    assert.deepStrictEqual(lv[4].chords, ['mIa', 'mIb', 'mIc', 'mIIb', 'mIVa', 'mIVb']);
+    assert.deepStrictEqual(C.LEVELS2.filter(l => l.first).map(l => l.n), [5, 9]);
 });

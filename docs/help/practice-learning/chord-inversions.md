@@ -49,4 +49,4 @@ Each level works like the Stage 1 Chords levels:
 !!! tip "Listening tip"
     Listen to the bass first, not the top. Root position sounds solid and settled. First inversion sounds lighter, as if it's moving on. A {6/4} chord sounds unsteady, as if it needs to move.
 
-After level 4, Stage 2 moves on to chords in minor keys: see [Chords in minor keys](article:chords-minor-keys). Inversions in minor keys are coming next.
+After level 4, Stage 2 moves on to chords in minor keys, then inversions in minor keys: see [Chords in minor keys](article:chords-minor-keys).

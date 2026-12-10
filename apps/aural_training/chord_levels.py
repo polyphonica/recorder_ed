@@ -17,6 +17,9 @@ before V-I, where Ic lives), so they aren't simply cumulative.
 Stage 2 levels 5-8 (agreed 10 Dec 2026): minor keys in root position, la-based
 solfa: I and V, then IV, VI and V7. Ids start with m (mI, mV ...), as in
 chord-core.js; their numerals are the same as in major.
+
+Stage 2 levels 9-13 (agreed 10 Dec 2026): minor inversions, as in major (V
+before IV), then Ic and IIb before V-I. Labels show figures only.
 """
 from datetime import timedelta
 
@@ -44,6 +47,12 @@ STAGE2_LEVELS = [
     (['mIV'], ['mI', 'mIV', 'mV']),
     (['mVI'], ['mI', 'mIV', 'mV', 'mVI']),
     (['mV7'], ['mI', 'mIV', 'mV', 'mV7', 'mVI']),
+    # Minor inversions.
+    (['mIa', 'mIb'], ['mIa', 'mIb']),
+    (['mVa', 'mVb'], ['mIa', 'mIb', 'mVa', 'mVb']),
+    (['mIVa', 'mIVb'], ['mIa', 'mIb', 'mIVa', 'mIVb', 'mVa', 'mVb']),
+    (['mIc'], ['mIa', 'mIb', 'mIc', 'mIVa', 'mIVb']),
+    (['mIIb'], ['mIa', 'mIb', 'mIc', 'mIIb', 'mIVa', 'mIVb']),
 ]
 STAGE2_COUNT = len(STAGE2_LEVELS)
 
@@ -68,9 +77,19 @@ CHORD_NAMES = {
     'mV': 'V (dominant, major chord)',
     'mV7': 'V7 (dominant 7th)',
     'mVI': 'VI (submediant, major chord)',
+    'mIa': 'Ia (5/3)',
+    'mIb': 'Ib (6/3)',
+    'mIc': 'Ic (cadential 6/4, before V-I)',
+    'mIVa': 'IVa (5/3)',
+    'mIVb': 'IVb (6/3)',
+    'mVa': 'Va (5/3)',
+    'mVb': 'Vb (6/3)',
+    'mIIb': 'IIb (6/3, before V-I)',
 }
 
 MINOR_FIRST_LEVEL = 5   # Stage 2: the first minor-key level
+# Stage 2: where each group of levels starts, and its prefix.
+STAGE2_GROUPS = {5: 'minor keys', 9: 'minor inversions'}
 
 
 def level_count(stage=1):
@@ -95,7 +114,8 @@ def level_chords(n, stage=1):
 def level_label(n, stage=1):
     names = ', '.join(CHORD_NAMES[c] for c in new_chords(n, stage))
     if stage == 2 and n >= MINOR_FIRST_LEVEL:
-        return f"minor keys: {names if n == MINOR_FIRST_LEVEL else 'adds ' + names}"
+        start = max(g for g in STAGE2_GROUPS if g <= n)
+        return f"{STAGE2_GROUPS[start]}: {names if n == start else 'adds ' + names}"
     return names if n == 1 else f'adds {names}'
 
 

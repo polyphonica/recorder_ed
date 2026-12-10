@@ -23,7 +23,7 @@ Aural Training has two stages. Choose one with **Stage 1** and **Stage 2** above
 - **Stage 1**: major keys, with chords in root position. Start here.
 - **Stage 2**: minor keys and inversions, with figured bass (Ia {5/3}, Ib {6/3}, Ic {6/4}). Best after Stage 1, but nothing is locked.
 
-So far Stage 2 has chord inversions in major keys (see [Chord inversions and figured bass](article:chord-inversions)), chords in minor keys (see [Chords in minor keys](article:chords-minor-keys)) and cadences in minor keys. Singing the minor scale is coming. Sing the Scale, Intervals and Aural Tests are the same in both stages for now.
+So far Stage 2 has chord inversions in major keys (see [Chord inversions and figured bass](article:chord-inversions)), chords and inversions in minor keys (see [Chords in minor keys](article:chords-minor-keys)) and cadences in minor keys. Singing the minor scale is coming. Sing the Scale, Intervals and Aural Tests are the same in both stages for now.
 
 ## The five parts
 

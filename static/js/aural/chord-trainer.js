@@ -34,6 +34,8 @@
     const keyStore = () => mode() === 'minor' ? KEY_STORE + '-minor' : KEY_STORE;
     // The numeral to show for a chord id, e.g. mV -> V.
     const roman = (id) => CH.CHORDS[id].roman;
+    // Inversion levels (a, b, c with figures): the bass note gives the answer.
+    const positioned = () => !!(LV[state.level - 1] && LV[state.level - 1].chords.some(CH.isPositioned));
 
     const state = {
         levels: cfg.levels || [],
@@ -123,7 +125,7 @@
             else if (r.max_score) badge = '<span class="badge badge-ghost badge-sm ml-1">Best ' + r.best_score + '/' + r.max_score + '</span>';
             const names = r.new_chords.map(roman).join(', ');
             const minorLevel = LV[r.n - 1] && LV[r.n - 1].mode === 'minor';
-            const first = r.n === 1 || (minorLevel && !(LV[r.n - 2] && LV[r.n - 2].mode === 'minor'));
+            const first = r.n === 1 || !!(LV[r.n - 1] && LV[r.n - 1].first);
             btn.innerHTML = '<span class="font-bold">Level ' + r.n + badge + '</span><span class="text-xs font-normal opacity-80">' +
                 (minorLevel ? 'Minor: ' : '') + (first ? names : '+ ' + names) + '</span>';
             btn.addEventListener('click', () => selectLevel(r.n));
@@ -234,7 +236,7 @@
             btn.type = 'button';
             btn.className = 'btn btn-outline h-auto py-2 justify-start text-left';
             const c = CH.CHORDS[id];
-            const built = c.mode === 'minor'
+            const built = c.mode === 'minor' && !CH.isPositioned(id)
                 ? (c.seventh ? 'Chord V with re added on top'
                     : 'Built on ' + CH.rootSolfa(id) + ', a ' + (c.minor ? 'minor' : 'major') + ' chord' + (c.base === 'V' ? ' (si is the raised 7th)' : ''))
                 : c.base
@@ -262,7 +264,7 @@
         $('practice-score').classList.add('hidden');
         const what = context() === 'cadence'
             ? "You'll hear the key chord, then a chord, then V and I. Which chord comes before V–I?"
-            : "You'll hear the key chord, then another chord. Which chord is it" + (STAGE === 2 && mode() !== 'minor' ? ', and which note is in the bass?' : '?');
+            : "You'll hear the key chord, then another chord. Which chord is it" + (positioned() ? ', and which note is in the bass?' : '?');
         $('part-intro').textContent = testing ? what : what + " Use the hint if you're not sure.";
         delete $('part-intro').dataset.what;
         $('practise-btn').classList.toggle('btn-active', !testing);
@@ -368,12 +370,15 @@
         if (!q || state.part === 'test') return;
         const el = $('hint-text');
         el.className = 'alert mb-4';
-        if (STAGE === 2 && mode() !== 'minor') {
+        if (positioned()) {
             // Stage 2: the bass note tells you the chord and its position.
             const options = ORDER.filter(id => currentChords(row(state.level)).includes(id));
-            el.innerHTML = '<i class="fas fa-lightbulb"></i><span>Listen to the lowest notes: first doh, then the bass of the chord. Sing up from doh to find it: ' +
-                andList(options.map(id => CH.bassSolfa(id) + ' is ' + id)) + '.' +
-                (options.includes('Ic') ? ' Both Ic and V have soh in the bass, but in Ic the upper notes are still chord I, waiting to move.' : '') +
+            const home = mode() === 'minor' ? 'la' : 'doh';
+            el.innerHTML = '<i class="fas fa-lightbulb"></i><span>Listen to the lowest notes: first ' + home + ', then the bass of the chord. Sing up from ' + home + ' to find it: ' +
+                andList(options.map(id => CH.bassSolfa(id) + ' is ' + roman(id))) + '.' +
+                (options.some(id => roman(id) === 'Ic') ? ' Both Ic and V have ' + CH.bassSolfa(options.find(id => roman(id) === 'Ic')) +
+                    ' in the bass, but in Ic the upper notes are still chord I, waiting to move.' : '') +
+                (options.includes('mIIb') ? ' IIb and IVa both have re in the bass: listen above it for ti (IIb) or la (IVa).' : '') +
                 '</span>';
             state.playing = true;
             setPlayButtons(true);

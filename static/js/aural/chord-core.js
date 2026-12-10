@@ -7,7 +7,8 @@
  * Levels (agreed 9 Dec 2026; must match apps/aural_training/chord_levels.py):
  *   1 I, IV, V   2 + VI   3 + II   4 + V7
  * Stage 2: 1-4 inversions in major (Ia/Ib, Va/Vb, IVa/IVb, Ic); 5-8 minor keys in
- * root position (I and V, + IV, + VI, + V7).
+ * root position (I and V, + IV, + VI, + V7); 9-13 minor inversions (Ia/Ib, Va/Vb,
+ * IVa/IVb, Ic before V-I, IIb before V-I).
  * Roman numerals are capitals throughout, minor chords included (agreed 9 Dec 2026).
  */
 (function (root) {
@@ -76,7 +77,28 @@
         mI: minorChord('I', true), mIV: minorChord('IV', true), mV: minorChord('V', false),
         mV7: Object.assign(minorChord('V7', false), { term: 'Dominant 7th' }), mVI: minorChord('VI', false),
     });
-    const ORDER2 = ['Ia', 'Ib', 'Ic', 'IVa', 'IVb', 'Va', 'Vb', 'mI', 'mIV', 'mV', 'mV7', 'mVI'];
+    /*
+     * Stage 2, minor inversions (agreed 10 Dec 2026): as in major, plus IIb
+     * (II is diminished in a minor key, ti re fa; IIb has re in the bass).
+     * Buttons show the figures only, as in major.
+     */
+    function minorInverted(base, letter, inversion, extra) {
+        return Object.assign(inverted(base, letter, inversion), {
+            mode: 'minor', minor: base === 'I' || base === 'IV',
+        }, extra || {});
+    }
+    Object.assign(CHORDS, {
+        mIa: minorInverted('I', 'a', 0), mIb: minorInverted('I', 'b', 1), mIc: minorInverted('I', 'c', 2),
+        mIVa: minorInverted('IV', 'a', 0), mIVb: minorInverted('IV', 'b', 1),
+        mVa: minorInverted('V', 'a', 0), mVb: minorInverted('V', 'b', 1),
+        mIIb: minorInverted('II', 'b', 1, { minor: false, dim: true }),
+    });
+    const ORDER2 = ['Ia', 'Ib', 'Ic', 'IVa', 'IVb', 'Va', 'Vb', 'mI', 'mIV', 'mV', 'mV7', 'mVI',
+        'mIa', 'mIb', 'mIc', 'mIIb', 'mIVa', 'mIVb', 'mVa', 'mVb'];
+    // Is this an inversion-style chord (named a, b or c, with figures)?
+    function isPositioned(id) {
+        return CHORDS[id].inversion !== undefined;
+    }
 
     // Stage 2 levels (must match apps/aural_training/chord_levels.py). Level 3
     // asks which chord comes before V–I, the place where Ic (the cadential 6/4) lives.
@@ -103,7 +125,7 @@
         },
         // Minor keys, root position (agreed 10 Dec 2026): I and V first, then one chord at a time.
         {
-            n: 5, newChords: ['mI', 'mV'], chords: ['mI', 'mV'], mode: 'minor',
+            n: 5, newChords: ['mI', 'mV'], chords: ['mI', 'mV'], mode: 'minor', first: true,
             title: 'Minor keys: chords I and V',
             description: 'Now in minor keys, where the key note is la. Chord I (la doh mi) is a minor chord. Chord V (mi si ti) is a major chord: si is the raised 7th, which pulls up to la.',
         },
@@ -121,6 +143,32 @@
             n: 8, newChords: ['mV7'], chords: ['mI', 'mIV', 'mV', 'mV7', 'mVI'], mode: 'minor',
             title: 'Minor keys: add V7',
             description: 'Adds V7, the dominant 7th: chord V (mi si ti) with re added on top, which wants to move on to chord I.',
+        },
+        // Minor inversions (agreed 10 Dec 2026): as in major, V before IV, then IIb before the cadence.
+        {
+            n: 9, newChords: ['mIa', 'mIb'], chords: ['mIa', 'mIb'], mode: 'minor', first: true,
+            title: 'Minor keys: chord I, root position or first inversion',
+            description: 'Chord I in a minor key with la in the bass is Ia, figured 5/3. With doh in the bass it is Ib, figured 6/3. Listen to the bass.',
+        },
+        {
+            n: 10, newChords: ['mVa', 'mVb'], chords: ['mIa', 'mIb', 'mVa', 'mVb'], mode: 'minor',
+            title: 'Minor keys: chord V, root position or first inversion',
+            description: 'Adds chord V. With mi in the bass it is Va (5/3). With si in the bass it is Vb (6/3): si is the raised 7th, and pulls up to la. Practice starts with just Va and Vb, then mixes in chord I.',
+        },
+        {
+            n: 11, newChords: ['mIVa', 'mIVb'], chords: ['mIa', 'mIb', 'mIVa', 'mIVb', 'mVa', 'mVb'], mode: 'minor',
+            title: 'Minor keys: chord IV, root position or first inversion',
+            description: 'Adds chord IV. With re in the bass it is IVa (5/3). With fa in the bass it is IVb (6/3). Practice starts with just IVa and IVb, then mixes in chords I and V.',
+        },
+        {
+            n: 12, newChords: ['mIc'], chords: ['mIa', 'mIb', 'mIc', 'mIVa', 'mIVb'], mode: 'minor', context: 'cadence',
+            title: 'Minor keys, before the cadence: the cadential 6/4 (Ic)',
+            description: 'You hear a chord, then V and I. Which chord comes before V–I? Listen for Ic, chord I with mi in the bass (6/4), which pushes on to V.',
+        },
+        {
+            n: 13, newChords: ['mIIb'], chords: ['mIa', 'mIb', 'mIc', 'mIIb', 'mIVa', 'mIVb'], mode: 'minor', context: 'cadence',
+            title: 'Minor keys, before the cadence: add IIb',
+            description: 'Adds IIb: chord II (ti re fa) with re in the bass (6/3). In a minor key it is a diminished chord, and IIb, V, I is a favourite way to end. IVa has re in the bass too: listen above it for ti (IIb) or la (IVa).',
         },
     ];
 
@@ -183,10 +231,15 @@
         Va: VOICINGS.V,
         // Minor keys: the same shapes (degrees count from la; realise() raises the 7th in V).
         mI: VOICINGS.I, mIV: VOICINGS.IV, mV: VOICINGS.V, mV7: VOICINGS.V7, mVI: VOICINGS.VI,
+        mIa: VOICINGS.I, mIVa: VOICINGS.IV, mVa: VOICINGS.V,
         Vb: [
             [[2, 2], [5, 1], [2, 1], [7, -1]],
             [[5, 1], [2, 1], [5, 0], [7, -1]],
         ],
+    });
+    Object.assign(VOICINGS, {
+        mIb: VOICINGS.Ib, mIc: VOICINGS.Ic, mIVb: VOICINGS.IVb, mVb: VOICINGS.Vb,
+        mIIb: [[[2, 2], [6, 1], [4, 1], [4, 0]]],
     });
     // Before the cadence (Stage 2, level 3): the chord, then V and I. The upper
     // voices start on the same notes each time, so only the bass gives it away.
@@ -197,6 +250,12 @@
         IVa: [[1, 2], [6, 1], [4, 1], [4, 0]],
         IVb: [[1, 2], [4, 1], [1, 1], [6, 0]],
     };
+    // Minor keys: the same voicings; IIb doubles its bass (re), as is usual.
+    Object.assign(CADENCE_VOICINGS, {
+        mIa: CADENCE_VOICINGS.Ia, mIb: CADENCE_VOICINGS.Ib, mIc: CADENCE_VOICINGS.Ic,
+        mIVa: CADENCE_VOICINGS.IVa, mIVb: CADENCE_VOICINGS.IVb,
+        mIIb: [[2, 2], [6, 1], [4, 1], [4, 0]],
+    });
     const CADENCE_V = [[7, 1], [5, 1], [2, 1], [5, 0]];
     const CADENCE_I = [[1, 2], [5, 1], [3, 1], [1, 0]];
 
@@ -216,7 +275,7 @@
     function chordName(key, id) {
         const c = CHORDS[id];
         const rootNote = CC.spellNote(key, c.root, 0, 0);
-        return noteLetters(rootNote) + (c.minor ? 'm' : '') + (c.seventh ? '7' : '');
+        return noteLetters(rootNote) + (c.minor ? 'm' : '') + (c.dim ? '°' : '') + (c.seventh ? '7' : '');
     }
 
     // The chord's notes from the root up, as letters, e.g. "G B D F", "E G♯ B".
@@ -262,9 +321,10 @@
      * Returns {chord, key, context, chords}.
      */
     function makeQuestion(id, key, rand = Math.random, context = null) {
-        const home = key.mode === 'minor' ? 'mI' : 'I';
+        const m = key.mode === 'minor' ? 'm' : '';
+        const home = m + 'I';
         const items = context === 'cadence'
-            ? [['I', KEY_CHORD], [id, CADENCE_VOICINGS[id]], ['Va', CADENCE_V], ['Ia', CADENCE_I]]
+            ? [[home, KEY_CHORD], [id, CADENCE_VOICINGS[id]], [m + 'Va', CADENCE_V], [m + 'Ia', CADENCE_I]]
             : [[home, KEY_CHORD], [id, pick(VOICINGS[id], rand)]];
         return { chord: id, key, context, chords: realise(key, items) };
     }
@@ -330,7 +390,7 @@
     function explain(question) {
         const { key, chord: id } = question;
         const c = CHORDS[id];
-        if (c.mode === 'minor') return explainMinor(question);
+        if (c.mode === 'minor' && !isPositioned(id)) return explainMinor(question);
         if (c.base) return explainInversion(question);
         const solfa = SOLFA[c.root - 1];
         const what = chordName(key, id) + ' (' + chordLetters(key, id) + ') in ' + CC.keyLabel(key) + '.';
@@ -375,13 +435,14 @@
         const { key, chord: id } = question;
         const c = CHORDS[id];
         const bassDegree = c.degrees[c.inversion];
-        const bassLetter = noteLetters(CC.spellNote(key, bassDegree, 0, 0));
+        const bassLetter = noteLetters(CC.spellNote(key, bassDegree, 0, alt(key, id, bassDegree)));
         const parts = [chordName(key, id) + ' (' + chordLetters(key, id) + ') in ' + CC.keyLabel(key) +
-            ', chord ' + c.base + ', with ' + bassLetter + ' (' + SOLFA[bassDegree - 1] + ') in the bass.'];
+            ', chord ' + c.base + ', with ' + bassLetter + ' (' + solfaFor(id, bassDegree) + ') in the bass.'];
         if (c.inversion === 0) parts.push('The root is in the bass, so it\'s in root position: ' + c.roman + ', figured 5/3 (the other notes are a 5th and a 3rd above the bass).');
         if (c.inversion === 1) parts.push('The 3rd of the chord is in the bass, so it\'s in first inversion: ' + c.roman + ', figured 6/3 (the other notes are a 6th and a 3rd above the bass).');
         if (c.inversion === 2) parts.push('The 5th of the chord is in the bass, so it\'s in second inversion: ' + c.roman + ', figured 6/4 (the other notes are a 6th and a 4th above the bass).');
-        if (id === 'Ic' && question.context === 'cadence') parts.push('Ic, then V, then I is the cadential 6/4: it sounds like a big push towards V.');
+        if (c.base === 'I' && c.inversion === 2 && question.context === 'cadence') parts.push('Ic, then V, then I is the cadential 6/4: it sounds like a big push towards V.');
+        if (id === 'mIIb') parts.push('In a minor key chord II (ti re fa) is diminished. With re in the bass it sounds softer, and IIb, V, I is a favourite way to end.');
         return parts.join(' ');
     }
 
@@ -444,7 +505,7 @@
         CHORDS, ORDER, LEVELS, VOICINGS, KEY_CHORD,
         POSITIONS, ORDER2, LEVELS2, CADENCE_VOICINGS, minEachNew, bassSolfa, WARMUP, warmupLength,
         chordName, chordLetters, realise, makeQuestion, keyChord, practiceChord, buildTestRound,
-        levelChords, label, explain, bassHint, rootSolfa, randomKeyId, homeChordSing, SOLFA_MINOR, solfaFor,
+        levelChords, label, explain, bassHint, rootSolfa, randomKeyId, homeChordSing, SOLFA_MINOR, solfaFor, isPositioned,
         SING_ORDER, singChord,
     };
     if (typeof module !== 'undefined' && module.exports) module.exports = api;

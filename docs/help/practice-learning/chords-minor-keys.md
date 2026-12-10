@@ -1,12 +1,12 @@
 ---
 title: Chords in minor keys
-summary: Stage 2 of Chords, levels 5 to 8. Hear chords I, IV, V, VI and V7 in a minor key, with la-based solfa.
+summary: Stage 2 of Chords, levels 5 to 13. Hear chords I, IV, V, VI and V7 in a minor key with la-based solfa, then their inversions with figured bass.
 order: 13
 related: [chord-inversions, chord-training, cadence-training, aural-training]
 last_reviewed: 2026-12-10
 ---
 
-After the inversion levels, Stage 2 of Chords moves to **minor keys**. You hear the key chord of a minor key, then one more chord, and name it by what it does in the key, just as in Stage 1. All the chords are in root position.
+After the inversion levels, Stage 2 of Chords moves to **minor keys**. You hear the key chord of a minor key, then one more chord, and name it by what it does in the key, just as in Stage 1. Levels 5 to 8 have the chords in root position. Levels 9 to 13 add inversions, named with figured bass as in major keys.
 
 Open **Aural Training**, select **Stage 2** above the tabs, then the **Chords** tab, and choose **level 5**. Parents: choose your child under **Who is practising?** first. Levels 5 to 8 open after the inversion levels (see [Chord inversions and figured bass](article:chord-inversions)), and the key list shows minor keys while you're on them.
 
@@ -48,4 +48,38 @@ If you're not sure, select **Hint: hear the bass**. You hear la, the key note, t
 !!! tip "Listening tip"
     In a minor key, listen for the bright chords. V and VI are major chords, so they stand out against the darker I and IV.
 
-Inversions in minor keys and singing the minor scale are coming next in Stage 2.
+## Inversions in minor keys
+
+Levels 9 to 13 work like the major-key inversion levels (see [Chord inversions and figured bass](article:chord-inversions)), with the same names and figures, but in minor keys and with la-based solfa. Listen to the bass note:
+
+| Chord | Bass note | Figures |
+|---|---|---|
+| **Ia** | la | {5/3} |
+| **Ib** | doh | {6/3} |
+| **Ic** | mi | {6/4} |
+| **IVa** | re | {5/3} |
+| **IVb** | fa | {6/3} |
+| **Va** | mi | {5/3} |
+| **Vb** | si | {6/3} |
+| **IIb** | re | {6/3} |
+
+| Level | You choose between |
+|---|---|
+| 9 | Ia and Ib |
+| 10 | Adds Va and Vb |
+| 11 | Adds IVa and IVb |
+| 12 | Before the cadence: you hear a chord, then V and I. Which chord came first: Ia, Ib, Ic, IVa or IVb? |
+| 13 | Before the cadence: adds IIb |
+
+Chord V comes before IV, as in major keys: Vb has si in the bass, which pulls up to la and is easy to hear. Levels 10 and 11 start with a warm-up of 6 questions on just the two new chords.
+
+**IIb** is chord II (ti re fa) with re in the bass. In a minor key, chord II is a **diminished** chord. In first inversion it sounds softer, and **IIb, V, I** is a favourite way to end in a minor key.
+
+Two pairs of chords share a bass note, so listen above the bass too:
+
+- **Ic and Va** both have mi in the bass. In Ic, the upper notes are still chord I, waiting to move on.
+- **IIb and IVa** both have re in the bass. IIb has ti above it; IVa has la.
+
+![An answered question before the cadence in a minor key](shot:pupil-aural-chords-minor-inversions)
+
+Singing the minor scale is coming next in Stage 2.
