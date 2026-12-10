@@ -3,7 +3,6 @@ title: Chords in minor keys
 summary: Stage 2 of Chords, levels 5 to 8. Hear chords I, IV, V, VI and V7 in a minor key, with la-based solfa.
 order: 13
 related: [chord-inversions, chord-training, cadence-training, aural-training]
-status: draft
 last_reviewed: 2026-12-10
 ---
 
