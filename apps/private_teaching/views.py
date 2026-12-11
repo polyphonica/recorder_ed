@@ -3428,6 +3428,12 @@ class BookWithTeacherView(StudentProfileCompletedMixin, StudentOnlyMixin, Templa
         from .setup import has_open_calendar
         context['calendar_enabled'] = has_open_calendar(self.teacher)
 
+        # Who the calendar may book for: only learners this teacher accepted
+        from .learners import accepted_learners
+        learners = accepted_learners(self.request.user, self.teacher)
+        context['booking_children'] = [child for child in learners if child]
+        context['booking_self_allowed'] = None in learners
+
         # Slot times are the teacher's clock time; say which zone that is
         context['teacher_timezone'] = teacher_timezone(self.teacher)
         context['teacher_timezone_label'] = timezone_label(context['teacher_timezone'])

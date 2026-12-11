@@ -255,6 +255,18 @@ class SubmitBookingAPIView(APIView):
         try:
             teacher = User.objects.get(id=request.data['teacher_id'])
 
+            # A guardian must book for a child the teacher accepted; the calendar
+            # page used to let them submit with no child chosen
+            from apps.private_teaching.learners import booking_learner_error
+            learner_error = booking_learner_error(
+                request.user, teacher, request.data.get('child_profile_id')
+            )
+            if learner_error:
+                return Response({
+                    'success': False,
+                    'error': learner_error
+                }, status=status.HTTP_400_BAD_REQUEST)
+
             # Create LessonRequest
             lesson_request = LessonRequest.objects.create(
                 student=request.user
