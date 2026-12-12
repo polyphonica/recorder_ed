@@ -95,7 +95,8 @@ test('Which line?: the right number of different lines, one of them the answer',
             for (const line of q.lines) {
                 assert.ok(M.valid(level, line), `level ${level.n}: ${M.sig(line)}`);
                 assert.strictEqual(line.meter, q.lines[q.answer].meter);
-                if (level.distance !== 'far') assert.strictEqual(line.notes.length, q.lines[q.answer].notes.length);
+                // Pitch only: every line has the answer's rhythm.
+                assert.deepStrictEqual(line.notes.map(n => n.dur), q.lines[q.answer].notes.map(n => n.dur), 'same rhythm');
             }
             const answer = q.lines[q.answer];
             for (const line of q.lines) {
@@ -104,9 +105,9 @@ test('Which line?: the right number of different lines, one of them the answer',
                     assert.notStrictEqual(M.contour(line), M.contour(answer), 'far: different shape');
                     continue;
                 }
-                const diffs = line.notes.filter((n, i) => n.s !== answer.notes[i].s || n.dur !== answer.notes[i].dur).length;
+                const diffs = line.notes.filter((n, i) => n.s !== answer.notes[i].s).length;
                 if (level.distance === 'mid') assert.ok(diffs >= 1 && diffs <= 2, `mid: ${diffs} notes differ`);
-                if (level.distance === 'near') assert.ok(diffs >= 1 && diffs <= 2, `near: ${diffs} notes differ`);
+                if (level.distance === 'near') assert.strictEqual(diffs, 1, `near: ${diffs} notes differ`);
             }
         }
     }

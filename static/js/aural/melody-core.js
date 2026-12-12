@@ -217,18 +217,6 @@
         };
     }
 
-    // Index of the first note in each bar, and which bar each note is in.
-    function bars(melody) {
-        const out = [];
-        let t = 0;
-        melody.notes.forEach((n, i) => {
-            if (t % melody.barLen === 0) out.push([]);
-            out[out.length - 1].push(i);
-            t += n.dur;
-        });
-        return out;
-    }
-
     // A melody still within the level's range and free of awkward steps.
     function valid(level, melody) {
         const ss = melody.notes.map(n => n.s);
@@ -258,22 +246,6 @@
         return null;
     }
 
-    // Swap two neighbouring notes of different lengths in the same bar.
-    function changeRhythm(melody, rand) {
-        const pairs = [];
-        for (const bar of bars(melody)) {
-            for (let k = 0; k < bar.length - 1; k++) {
-                const i = bar[k];
-                if (i >= 1 && i + 1 < melody.notes.length - 1 && melody.notes[i].dur !== melody.notes[i + 1].dur) pairs.push(i);
-            }
-        }
-        if (!pairs.length) return null;
-        const i = pick(pairs, rand);
-        const m = clone(melody);
-        [m.notes[i].dur, m.notes[i + 1].dur] = [m.notes[i + 1].dur, m.notes[i].dur];
-        return { melody: m, indices: [i, i + 1], kind: 'rhythm' };
-    }
-
     // ---------------------------------------------------------------- Which line?
 
     // How many notes differ in pitch (same rhythm).
@@ -286,16 +258,14 @@
     }
 
     function makeWrongLine(level, answer, rand) {
+        // Wrong lines always have the answer's rhythm: only pitches differ
+        // (user, 12 Dec 2026: rhythm will have its own part).
         if (level.distance === 'far') {
-            // A different tune with a different shape, to the same rhythm if one
-            // fits (at level 1 some rhythms allow only one tune), otherwise any.
+            // A different tune with a different shape. Some rhythms allow only
+            // one tune at level 1: then null, and the question picks a new answer.
             for (let tries = 0; tries < 40; tries++) {
                 const m = generate(level, { rand, meter: answer.meter, durs: answer.notes.map(n => n.dur) });
                 if (m && contour(m) !== contour(answer) && pitchDiffs(m, answer) >= 2) return m;
-            }
-            for (let tries = 0; tries < 40; tries++) {
-                const m = generate(level, { rand, meter: answer.meter });
-                if (contour(m) !== contour(answer)) return m;
             }
             return null;
         }
@@ -306,11 +276,7 @@
             const two = changePitch(level, one.melody, rand, one.indices);
             return two && two.melody;
         }
-        // 'near': one note, in pitch or (when the level has varied rhythms) rhythm.
-        if (level.rhythm !== 'plain' && rand() < 0.35) {
-            const r = changeRhythm(answer, rand);
-            if (r) return r.melody;
-        }
+        // 'near': one note changed.
         const p = changePitch(level, answer, rand);
         return p && p.melody;
     }
@@ -322,7 +288,7 @@
             const answer = generate(level, { rand, meter: opts.meter });
             const lines = [answer];
             const seen = new Set([sig(answer)]);
-            for (let k = 0; k < 200 && lines.length < level.options; k++) {
+            for (let k = 0; k < 120 && lines.length < level.options; k++) {
                 const m = makeWrongLine(level, answer, rand);
                 if (m && !seen.has(sig(m))) {
                     seen.add(sig(m));
@@ -418,8 +384,8 @@
 
     const api = {
         METERS, RHYTHMS, LEVELS, LEVELS2, SOLFA,
-        levelFor, semis, awkward, solfa, generate, bars, valid, makeRhythm, makePitches,
-        changePitch, changeRhythm, whichLineQuestion, spotChangeQuestion, makeWrongLine,
+        levelFor, semis, awkward, solfa, generate, valid, makeRhythm, makePitches,
+        changePitch, whichLineQuestion, spotChangeQuestion, makeWrongLine,
         writtenShift, realise, soundMidis, singKeyNear, durSeconds, sig, contour,
     };
     if (typeof module !== 'undefined' && module.exports) module.exports = api;
