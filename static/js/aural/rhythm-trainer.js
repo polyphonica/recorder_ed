@@ -40,8 +40,8 @@
             'Adds crotchet and minim rests: a silent beat still counts.',
             'Adds pairs of quavers: two notes in one beat.',
             'Adds the dotted crotchet and quaver: long, short.',
-            'Four bars, now with semiquavers: four notes in one beat.',
-            'Six-eight time: two beats in a bar, each split into three quavers.',
+            'Adds semiquavers: four notes in one beat.',
+            'Six-eight time: two dotted-crotchet beats in a bar, each a dotted crotchet, a crotchet and quaver, or three quavers.',
         ],
         beat: [
             'A short piece plays. Tap along with the beat, then say whether it has two or three beats in a bar. The first beat of each bar is clearly the strongest.',
@@ -697,7 +697,8 @@
             let phrase = null;
             for (let tries = 0; tries < 50 && !phrase; tries++) {
                 if (meter === '6/8') {
-                    const r = R.generate(R.LEVELS[6]);
+                    // Four-bar phrases (the level itself has two bars).
+                    const r = R.generate(Object.assign({}, R.LEVELS[6], { bars: 4, minNotes: 6, maxNotes: 20 }));
                     if (r.notes.some(n => n.rest)) continue;
                     phrase = M.generate(mLevel, { meter: '3/4', durs: r.notes.map(n => n.dur) });
                 } else {

@@ -39,7 +39,6 @@
         // compound time (beat = dotted crotchet)
         c6: { notes: [[6]], end: true, compound: true },
         cq: { notes: [[4], [2]], compound: true },
-        qc: { notes: [[2], [4]], compound: true },
         qqq: { notes: [[2], [2], [2]], compound: true },
         c12: { notes: [[12]], end: true, compound: true },
         c6r: { notes: [[6, true]], compound: true },
@@ -57,8 +56,11 @@
         { title: 'Rests', short: 'rests', adds: ['qr', 'hr'], meters: ['4/4', '3/4', '2/4'], bars: 2, options: 3, distance: 'far', minNotes: 3, maxNotes: 8 },
         { title: 'Quavers', short: 'quavers', adds: ['qq'], meters: ['4/4', '3/4', '2/4'], bars: 2, options: 4, distance: 'mid', minNotes: 4, maxNotes: 12 },
         { title: 'Dotted crotchets', short: 'dotted crotchets', adds: ['dq'], meters: ['4/4', '3/4', '2/4'], bars: 2, options: 4, distance: 'mid', minNotes: 4, maxNotes: 12 },
-        { title: 'Four bars and semiquavers', short: '4 bars, semiquavers', adds: ['ssss', 'qss', 'ssq'], meters: ['4/4', '3/4', '2/4'], bars: 4, options: 4, distance: 'near', minNotes: 7, maxNotes: 24 },
-        { title: 'Six-eight time', short: '6/8', adds: ['c6', 'cq', 'qc', 'qqq', 'c12', 'c6r'], meters: ['6/8'], bars: 4, options: 4, distance: 'near', minNotes: 6, maxNotes: 20 },
+        // Two bars throughout: four were too long for younger pupils (user, 12 Dec 2026).
+        { title: 'Semiquavers', short: 'semiquavers', adds: ['ssss', 'qss', 'ssq'], meters: ['4/4', '3/4', '2/4'], bars: 2, options: 4, distance: 'near', minNotes: 4, maxNotes: 16 },
+        // 6/8 beats split only as crotchet-quaver or three quavers, never
+        // quaver-crotchet (too advanced; user, 12 Dec 2026).
+        { title: 'Six-eight time', short: '6/8', adds: ['c6', 'cq', 'qqq', 'c12', 'c6r'], meters: ['6/8'], bars: 2, options: 4, distance: 'near', minNotes: 3, maxNotes: 12 },
     ];
     const LEVELS = LADDER.map((l, i) => {
         const simple = LADDER.slice(0, i + 1).flatMap(x => x.adds).filter(c => !CELLS[c].compound);

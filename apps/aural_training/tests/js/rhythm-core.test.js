@@ -190,3 +190,31 @@ test('Feel the beat: feedback', () => {
     assert.strictEqual(R.beatsAnswer('3/4'), 3);
     R.BEAT_LEVELS.forEach(l => l.meters.forEach(m => assert.ok(l.answers.includes(R.beatsAnswer(m)))));
 });
+
+test('every rhythm level is two bars; 6/8 beats never split quaver-crotchet', () => {
+    R.LEVELS.forEach(level => assert.strictEqual(level.bars, 2, 'level ' + level.n));
+    assert.ok(!('qc' in R.CELLS));
+    const level = R.LEVELS[6];
+    const rand = seeded(7);
+    for (let k = 0; k < RUNS; k++) {
+        const r = R.generate(level, { rand });
+        assert.strictEqual(total(r), 24);
+        let t = 0;
+        r.notes.forEach((n, i) => {
+            // A quaver starting a dotted-crotchet beat is followed by another quaver.
+            if (t % 6 === 0 && n.dur === 2) assert.strictEqual(r.notes[i + 1].dur, 2, R.sig(r));
+            t += n.dur;
+        });
+    }
+    // Which rhythm? and Spot the change keep to the same cells.
+    for (let k = 0; k < 50; k++) {
+        const q = R.changeQuestion(level, { rand });
+        [q.written, q.played].forEach(r => {
+            let t = 0;
+            r.notes.forEach((n, i) => {
+                if (t % 6 === 0 && n.dur === 2) assert.strictEqual(r.notes[i + 1].dur, 2, R.sig(r));
+                t += n.dur;
+            });
+        });
+    }
+});

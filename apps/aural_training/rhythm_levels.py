@@ -46,7 +46,7 @@ LEVEL_TITLES = [
     'Rests',
     'Quavers',
     'Dotted crotchets',
-    'Four bars and semiquavers',
+    'Semiquavers',
     'Six-eight time',
 ]
 BEAT_LEVEL_TITLES = [
