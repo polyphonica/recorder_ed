@@ -263,6 +263,47 @@ shots:
       - click: '#answer-buttons button >> nth=0'
       - wait: 800
 
+  # Melodies: level 1 of each activity. Spot the change only takes an answer once both playings have finished.
+  - id: pupil-aural-melodies-which
+    role: pupil
+    url: /aural-training/melodies/
+    crop: '#training-section'
+    steps:
+      - wait: 2000
+      - click: '#activity-switch [data-activity=which]'
+      - click: '#start-btn'
+      - wait: 2500
+      - click: '#lines .line-choice >> nth=1'
+      - wait: 1200
+
+  - id: pupil-aural-melodies-change
+    role: pupil
+    url: /aural-training/melodies/
+    crop: '#training-section'
+    steps:
+      - wait: 2000
+      - click: '#activity-switch [data-activity=change]'
+      - click: '#start-btn'
+      - wait: 20000
+      - click: '#change-staff .melody-note-btn >> nth=2'
+      - wait: 1200
+
+  # No microphone in headless Chrome, so this is the "check yourself" path.
+  - id: pupil-aural-melodies-sing
+    role: pupil
+    url: /aural-training/melodies/
+    crop: '#training-section'
+    steps:
+      - wait: 2000
+      - click: '#activity-switch [data-activity=sing]'
+      - click: '#sing-play [data-answer-with=sing]'
+      - click: '#start-btn'
+      - wait: 15000
+      - click: '#stop-btn'
+      - wait: 9000
+      - click: '#self-yes'
+      - wait: 1200
+
   - id: pupil-aural-chords-answer
     role: pupil
     url: /aural-training/chords/
