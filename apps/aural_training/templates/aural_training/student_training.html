@@ -197,6 +197,7 @@
                 <!-- Test result -->
                 <div class="hidden mb-6" id="test-result">
                     <div class="alert mb-3" id="test-result-text"></div>
+                    {% include 'aural_training/_teacher_help.html' %}
                     <div class="flex flex-wrap gap-2">
                         <button class="btn btn-outline" id="test-again-btn"><i class="fas fa-rotate-right mr-2"></i>Try the test again</button>
                         <button class="btn btn-outline" id="test-practise-btn"><i class="fas fa-music mr-2"></i>Practise</button>
@@ -843,6 +844,7 @@
         resultEl.innerHTML = `<i class="fas ${passed ? 'fa-star' : 'fa-music'}"></i><span>${text}</span>`;
         const nextRow = levelRow(level + 1);
         document.getElementById('test-next-level-btn').classList.toggle('hidden', !(passed && nextRow && nextRow.open));
+        if (window.AuralTeacherHelp) AuralTeacherHelp.show(!passed);
         document.getElementById('test-result').classList.remove('hidden');
         test = null;
         renderLevels();

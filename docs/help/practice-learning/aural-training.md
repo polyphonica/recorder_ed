@@ -49,6 +49,10 @@ Your child's teacher sees only that child's progress.
 
 Each part has its own reset: **Start again** on Sing the Scale, **Reset All** on Intervals and **Reset levels** on Melodies, Rhythm, Chords and Cadences (each can also reset a single level with **Reset this level**). On Melodies, Chords and Cadences, a reset clears only the stage you're in. A reset clears only that part, and only for the person chosen in **Who is practising?**. It can't be undone.
 
+## Getting help from a teacher
+
+If a test or round doesn't go well, the page suggests where to get help. If you don't have a recorder-ed teacher yet, select **Find a teacher** to choose one for lessons and expert help. If you already have a teacher, it reminds you that they can see how you're getting on, so you can ask about it in your next lesson. The **Overview** shows the same suggestion, and mentions any level you've been working hard on.
+
 ## Aural Tests
 
 The **Aural Tests** tab has practice tests your teacher has shared, often exam-style recordings. Play each one and answer as you would in the exam. Some have extra versions (**Version A**, **Version B**) for more practice. If the tab is empty, your teacher hasn't shared any yet.

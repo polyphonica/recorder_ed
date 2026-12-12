@@ -1,0 +1,19 @@
+{# Shown under a test result after a failed test (agreed 12 Dec 2026). The trainer calls AuralTeacherHelp.show(failed). #}
+<div class="alert alert-soft mb-3 hidden" id="teacher-help" data-teacher-help="{{ teacher_help|default:'' }}">
+    {% if teacher_help == 'find' %}
+    <i class="fas fa-chalkboard-user"></i>
+    <span>This level is a tricky one. {% if selected_child %}A teacher can show {{ selected_child.first_name }}{% else %}A teacher can show you{% endif %} how to hear it, and see {% if selected_child %}their{% else %}your{% endif %} progress here.</span>
+    <a href="{% url 'private_teaching:find_teacher' %}?from=aural" class="btn btn-sm btn-primary">Find a teacher</a>
+    {% elif teacher_help == 'ask' %}
+    <i class="fas fa-chalkboard-user"></i>
+    <span>Finding this level hard? {% if selected_child %}{{ selected_child.first_name }}'s teacher{% else %}Your teacher{% endif %} can see how {% if selected_child %}they're{% else %}you're{% endif %} getting on here: mention it in the next lesson.</span>
+    {% endif %}
+</div>
+<script>
+    window.AuralTeacherHelp = {
+        show(failed) {
+            const el = document.getElementById('teacher-help');
+            if (el) el.classList.toggle('hidden', !(failed && el.dataset.teacherHelp));
+        },
+    };
+</script>

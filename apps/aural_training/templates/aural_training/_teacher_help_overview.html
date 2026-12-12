@@ -1,0 +1,16 @@
+{# Overview: expert help (agreed 12 Dec 2026). Learners without a teacher are offered one; those with a teacher are reminded they can see this. Never for teachers practising as themselves. #}
+{% if teacher_help == 'find' %}
+<div class="alert mt-6" id="teacher-help-overview">
+    <i class="fas fa-chalkboard-user"></i>
+    <div>
+        <h3 class="font-bold">Want expert help?</h3>
+        <p class="text-sm">{% if summary.stuck %}{% if selected_child %}{{ selected_child.first_name }} has{% else %}You've{% endif %} been working hard on {{ summary.stuck.0.short }}. {% endif %}A recorder-ed teacher can guide {% if selected_child %}{{ selected_child.first_name }}'s{% else %}your{% endif %} aural training and see how {% if selected_child %}they're{% else %}you're{% endif %} getting on here.</p>
+    </div>
+    <a href="{% url 'private_teaching:find_teacher' %}?from=aural" class="btn btn-sm btn-primary">Find a teacher</a>
+</div>
+{% elif teacher_help == 'ask' and summary.stuck %}
+<div class="alert mt-6" id="teacher-help-overview">
+    <i class="fas fa-chalkboard-user"></i>
+    <p class="text-sm">{% if selected_child %}{{ selected_child.first_name }} has{% else %}You've{% endif %} been working hard on {{ summary.stuck.0.short }}. {% if selected_child %}Their{% else %}Your{% endif %} teacher can see this too: ask about it in the next lesson.</p>
+</div>
+{% endif %}

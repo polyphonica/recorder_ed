@@ -225,6 +225,23 @@ User decisions (9 Dec 2026): everything built before is **Stage 1** (major keys,
 - **Tested** (12 Dec 2026) in headless Chromium: space-bar taps timed to playback (exact → all right; one note early → "Note 4 was early"), touch taps at phone width, Feel the beat tapping. **Not yet** on a real iPad or phone (touch latency, double-tap zoom).
 - **Not built yet:** clapping into the mic; syncopation and triplets; writing a rhythm down.
 
+## 3e. Expert help (12 Dec 2026)
+
+**User decision (12 Dec 2026):** the Aural Trainer stays completely free; it nudges learners towards lessons when they struggle. `teacher_help_mode(user, child)` in `views.py` (in `learner_context`, so every page has `teacher_help`):
+- `'find'`: the learner has no teacher yet
+- `'ask'`: they have an accepted `TeacherStudentApplication`, or an accepted lesson, for that learner (`learner_has_teacher`)
+- `None`: a teacher practising as themselves
+
+`_teacher_help.html` sits under the test result in Intervals, Chords, Melodies and Rhythm, and under the round result in Cadences. It is hidden until the trainer calls `AuralTeacherHelp.show(!passed)`.
+- Find: "This level is a tricky one…" with **Find a teacher** (`/private-teaching/teachers/?from=aural`, to measure the funnel).
+- Ask: "your teacher can see how you're getting on".
+
+`_teacher_help_overview.html` is on both Overview stages:
+- Find: always, naming the first `stuck` item if there is one.
+- Ask: only when stuck.
+
+Sing the Scale (steps, not tests) has no prompt. Tests: `tests/test_teacher_help.py`.
+
 ## 4. Teacher view
 
 My Students → View Progress → **Aural Training** shows one card per learner the teacher teaches (each child separately; the account holder too if they have their own lessons): voice and key, the Sing the Scale steps (seven, or six in five-note mode), Intervals levels 1–10 (result, best test, tests, last passed, re-test due) / unlocked / mastered / recent sessions, and Cadences levels 1–8. Built by `apps/aural_training/summary.py` (`learner_aural_summary`). The tab badge is "steps and levels passed": Sing the Scale steps + Intervals levels passed + Cadences levels.
@@ -361,3 +378,9 @@ Claude Code's project memory is stored per machine, so it won't come across. Thi
    - **Hear it** (build first): chords *in a key*, by function, not chord type. The key chord plays, then one chord; the pupil answers I / IV / V … Grand staff after the answer, Hear the answer / Hear what you chose, keys and "Surprise me" as in Cadences (not the Intervals clef settings). Levels: I IV V → add the minor chords *within the major key* (user's meaning of "add minor": vi, ii, iii) → add V7 → and so on (minor keys, inversions later). Reuse `cadence-core.js` voicings; V7, ii, iii need new voicings with the same Node checks.
    - **Sing it** (build last): uses the Sing the Scale voice and ladder. The home chord (doh mi soh doh') is its first level (moved here from the idea of a Sing the Scale step 8). Watch out for the mic hearing the piano chord while it dies away; chord V goes above doh' (range).
    - Still to decide: order of vi/ii/iii, Intervals-style levels (practise + test + re-test) or Cadences-style rounds, button wording (Roman numerals, friendly names?), six tabs on a phone.
+9. **Sight-sing it: a fourth Melodies activity (agreed 12 Dec 2026, to build later).** Sing or play it back stays as it is: memory only, with the music shown only after answering (that matches ABRSM's sing-back test, and its passes stay comparable). Sight-singing is a separate skill, so it gets its own activity with its own levels and tests:
+   - Show the tune with its key from the start. Play only the key chord and the starting note, as in the exam, never the tune first.
+   - The pupil sings from the page; the mic marks the notes as in Sing or play it back (any octave, solfa underneath).
+   - After answering, play the tune, with the notes green or red.
+   - Its own, gentler ladder: short stepwise tunes first, since reading is harder than echoing. Reuse `MelodyCore.generate`, `MelodyStaff.draw` and the Sing it back mic marking.
+   - Not wanted (user, 12 Dec 2026): a "show the music while I answer" switch on Sing or play it back.

@@ -17,6 +17,29 @@ def teacher_preview(user, child_profile=None):
     return child_profile is None and hasattr(user, 'profile') and bool(user.profile.is_teacher)
 
 
+def learner_has_teacher(user, child_profile=None):
+    """True if this learner (the user, or one of their children) has a teacher on recorder-ed."""
+    from apps.private_teaching.models import TeacherStudentApplication
+    from lessons.models import Lesson
+
+    if TeacherStudentApplication.objects.filter(applicant=user, child_profile=child_profile, status='accepted').exists():
+        return True
+    return Lesson.objects.filter(
+        student=user, lesson_request__child_profile=child_profile, approved_status=Lesson.ApprovalStatus.ACCEPTED,
+    ).exists()
+
+
+def teacher_help_mode(user, child_profile=None):
+    """
+    What the trainer says when a learner is struggling (agreed 12 Dec 2026):
+    'find' (no teacher yet: suggest one), 'ask' (they have a teacher, who can
+    see their progress), or None (teachers practising as themselves).
+    """
+    if teacher_preview(user, child_profile):
+        return None
+    return 'ask' if learner_has_teacher(user, child_profile) else 'find'
+
+
 def learner_context(request):
     """
     Who is practising: the user themselves, or one of their children
@@ -59,6 +82,7 @@ def learner_context(request):
         'voice_settings': voice,
         'scale_passed': scale_passed,
         'teacher_preview': teacher_preview(user, selected_child),
+        'teacher_help': teacher_help_mode(user, selected_child),
     }
 
 
