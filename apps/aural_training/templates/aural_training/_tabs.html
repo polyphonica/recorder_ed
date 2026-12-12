@@ -1,5 +1,5 @@
 <style>
-    /* Six tabs don't fit on a phone: they stay on one line and scroll sideways. */
+    /* Seven tabs don't fit on a phone: they stay on one line and scroll sideways. */
     .aural-tabs { display: flex; flex-wrap: nowrap; overflow-x: auto; -webkit-overflow-scrolling: touch; scrollbar-width: thin; }
     .aural-tabs .tab { flex: 0 0 auto; white-space: nowrap; }
 </style>
@@ -23,6 +23,9 @@
     </a>
     <a href="{% url 'aural_training:student_training' %}{{ child_query }}" class="tab{% if active_tab == 'intervals' %} tab-active{% endif %}">
         <i class="fas fa-music mr-2"></i>Intervals
+    </a>
+    <a href="{% url 'aural_training:melody_training' %}{{ child_query }}" class="tab{% if active_tab == 'melodies' %} tab-active{% endif %}">
+        <i class="fas fa-wave-square mr-2"></i>Melodies
     </a>
     <a href="{% url 'aural_training:chord_training' %}{{ child_query }}" class="tab{% if active_tab == 'chords' %} tab-active{% endif %}">
         <i class="fas fa-layer-group mr-2"></i>Chords

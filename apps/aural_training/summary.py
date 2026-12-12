@@ -1,6 +1,6 @@
 """
 A learner's progress across the whole aural trainer (Sing the Scale,
-Intervals, Chords and Cadences), for the teacher's student progress page.
+Intervals, Melodies, Chords and Cadences), for the teacher's student progress page.
 
 A learner is a student, or one of a guardian's children: each child's
 progress is kept separately.
@@ -10,7 +10,7 @@ from datetime import timedelta
 from django.utils import timezone
 from django.utils.timesince import timesince
 
-from . import chord_levels
+from . import chord_levels, melody_levels
 from .interval_levels import LEVEL_COUNT as INTERVAL_LEVEL_COUNT, current_level, learner_level_rows
 from .models import (
     AuralPracticeDay, AuralTrainingSession, IntervalSettings, SkillProgress, StudentIntervalProgress, VoiceSettings,
@@ -127,7 +127,29 @@ def learner_aural_summary(student, child_profile=None):
     chord2_retests_due = [row['n'] for row in chord2_rows if row['retest_due']]
     chords2_tried = any(row['attempts'] or row['last_practised'] for row in chord2_rows)
 
-    dates = [row['last_practised'] for row in scale_steps + cadence_levels + interval_levels + chord_rows + chord2_rows
+    # Melodies: three activities (Which line?, Spot the change, Sing or play it
+    # back), each with its own levels, in Stage 1 (major) and Stage 2 (minor).
+    melody_skills = {k: v for k, v in skills.items() if k.startswith('melody.')}
+    melody_activities = []
+    for stage in (1, 2):
+        for activity in melody_levels.ACTIVITIES:
+            rows = melody_levels.level_rows(melody_skills, activity, stage=stage)
+            passed = sum(1 for row in rows if row['passed'])
+            melody_activities.append({
+                'stage': stage,
+                'activity': activity,
+                'name': melody_levels.ACTIVITY_NAMES[activity],
+                'rows': rows,
+                'passed': passed,
+                'level': next(row['n'] for row in rows if row['current']),
+                'retests_due': [row['n'] for row in rows if row['retest_due']],
+                'tried': passed > 0 or any(row['attempts'] or row['last_practised'] for row in rows),
+            })
+    melody_rows = [row for a in melody_activities for row in a['rows']]
+    melodies_passed = {s: sum(a['passed'] for a in melody_activities if a['stage'] == s) for s in (1, 2)}
+    melodies_tried = {s: any(a['tried'] for a in melody_activities if a['stage'] == s) for s in (1, 2)}
+
+    dates = [row['last_practised'] for row in scale_steps + cadence_levels + interval_levels + chord_rows + chord2_rows + melody_rows
              if row['last_practised']]
     if sessions:
         dates.append(sessions[0].started_at)
@@ -171,6 +193,14 @@ def learner_aural_summary(student, child_profile=None):
                     stuck.append({'short': f"{name} {row['n']}",
                                   'text': f"{name} {row['n']} ({row['label']}): {row['attempts']} tests, best {row['best_score']}/{row['max_score']}"})
                 break
+    for a in melody_activities:
+        for row in a['rows']:
+            if not row['passed']:
+                if row['attempts'] >= STUCK_MIN_ATTEMPTS:
+                    name = f"Melodies{' Stage 2' if a['stage'] == 2 else ''}: {a['name']} level {row['n']}"
+                    stuck.append({'short': name,
+                                  'text': f"{name} ({row['label']}): {row['attempts']} tests, best {row['best_score']}/{row['max_score']}"})
+                break
     for stage in (1, 2):
         for row in (r for r in cadence_levels if r['stage'] == stage):
             if not row['passed']:
@@ -210,12 +240,20 @@ def learner_aural_summary(student, child_profile=None):
         'chord2_levels_total': chord_levels.STAGE2_COUNT,
         'chord2_retests_due': chord2_retests_due,
         'chords2_tried': chords2_tried,
+        'melody_activities': melody_activities,
+        'melodies_passed': melodies_passed[1],
+        'melodies2_passed': melodies_passed[2],
+        'melodies_tried': melodies_tried[1],
+        'melodies2_tried': melodies_tried[2],
+        # Per stage: every level of all three activities.
+        'melody_levels_total': melody_levels.LEVEL_COUNT * len(melody_levels.ACTIVITIES),
         'cadence_levels': cadence_levels,
         'cadences_passed': cadences_passed,
         'cadences_passed_stage1': cadences_passed_stage[1],
         'cadences_passed_stage2': cadences_passed_stage[2],
-        # Sing the Scale steps and Intervals, Chords and Cadences levels passed (both stages).
-        'steps_and_levels_passed': scale_passed + intervals_passed + chords_passed + chords2_passed + cadences_passed,
+        # Sing the Scale steps and Intervals, Melodies, Chords and Cadences levels passed (both stages).
+        'steps_and_levels_passed': (scale_passed + intervals_passed + melodies_passed[1] + melodies_passed[2]
+                                    + chords_passed + chords2_passed + cadences_passed),
         'last_practised': max(dates) if dates else None,
         'started': bool(skills or attempts or sessions),
         'days_practised_14': days_practised_14,
@@ -232,8 +270,8 @@ def learner_aural_summary(student, child_profile=None):
 def aural_one_line(summary):
     """
     One line for the lesson page, e.g. "Practised 3 days ago (4 days in the last
-    2 weeks) · Intervals level 4 of 10 · Chords 1/4 · Cadences 2/8 · finds Minor 6th, Major 7th hard".
-    Chords is left out until the learner has tried it.
+    2 weeks) · Intervals level 4 of 10 · Melodies 3/21 · Chords 1/4 · Cadences 2/8 · finds Minor 6th, Major 7th hard".
+    Melodies and Chords are left out until the learner has tried them.
     """
     if not summary['started']:
         return 'No aural training yet'
@@ -251,6 +289,9 @@ def aural_one_line(summary):
         due = summary['interval_retests_due']
         intervals += f" (re-test due on level{'s' if len(due) > 1 else ''} {', '.join(map(str, due))})"
     parts.append(intervals)
+    for key, passed, label in (('melodies_tried', 'melodies_passed', 'Melodies'), ('melodies2_tried', 'melodies2_passed', 'Melodies Stage 2')):
+        if summary[key]:
+            parts.append(f"{label} {summary[passed]}/{summary['melody_levels_total']}")
     if summary['chords_passed'] or any(row['attempts'] or row['last_practised'] for row in summary['chord_levels']):
         chords = f"Chords {summary['chords_passed']}/{summary['chord_levels_total']}"
         if summary['chord_retests_due']:

@@ -9,6 +9,8 @@
     </div>
     {% if carry_on == 'chords' %}
     <a href="{% url 'aural_training:chord_training' %}{{ child_query }}" class="btn btn-primary">Carry on with Chords</a>
+    {% elif carry_on == 'melodies' %}
+    <a href="{% url 'aural_training:melody_training' %}{{ child_query }}" class="btn btn-primary">Carry on with Melodies</a>
     {% else %}
     <a href="{% url 'aural_training:cadence_training' %}{{ child_query }}" class="btn btn-primary">Carry on with Cadences</a>
     {% endif %}
@@ -47,11 +49,24 @@
         </div>
     </a>
 
+    <!-- Melodies -->
+    <a href="{% url 'aural_training:melody_training' %}{{ child_query }}" class="card card-section shadow-xl hover:shadow-2xl transition-shadow" data-part="melodies">
+        <div class="card-body">
+            <h2 class="card-title"><i class="fas fa-wave-square text-primary"></i><span class="opacity-50">3.</span> Melodies: minor keys</h2>
+            <p class="text-base-content/70">The same three activities in minor keys, with la-based solfa (la is the key note).</p>
+            <div class="mt-auto pt-2">
+                <p class="font-semibold">{{ summary.melodies2_passed }} of {{ summary.melody_levels_total }} levels passed</p>
+                <progress class="progress progress-primary w-full" value="{{ summary.melodies2_passed }}" max="{{ summary.melody_levels_total }}"></progress>
+                <p class="text-sm text-base-content/70">{% for a in summary.melody_activities %}{% if a.stage == 2 %}{{ a.name }}: level {{ a.level }}{% if a.retests_due %} (re-test due){% endif %}{% if not forloop.last and a.activity != 'sing' %} &middot; {% endif %}{% endif %}{% endfor %}</p>
+            </div>
+        </div>
+    </a>
+
     <!-- Chords: inversions, then minor keys -->
     <a href="{% url 'aural_training:chord_training' %}{{ child_query }}" class="card card-section shadow-xl hover:shadow-2xl transition-shadow{% if not carry_on %} border-2 border-primary{% endif %}" data-part="chords">
         <div class="card-body">
             <div class="flex items-center justify-between gap-2">
-                <h2 class="card-title"><i class="fas fa-layer-group text-primary"></i><span class="opacity-50">3.</span> Chords: inversions and minor keys</h2>
+                <h2 class="card-title"><i class="fas fa-layer-group text-primary"></i><span class="opacity-50">4.</span> Chords: inversions and minor keys</h2>
                 {% if not carry_on %}<span class="badge badge-primary">Start here</span>{% endif %}
             </div>
             <p class="text-base-content/70">Root position or inversion? Hear which note is in the bass and name the chord the figured-bass way: {{ "Ia (5/3), Ib (6/3), Ic (6/4)."|figures }} Then chords I, IV, V, VI and V7 in minor keys, and inversions in minor keys.</p>
@@ -66,7 +81,7 @@
     <!-- Cadences: minor keys -->
     <a href="{% url 'aural_training:cadence_training' %}{{ child_query }}" class="card card-section shadow-xl hover:shadow-2xl transition-shadow" data-part="cadences">
         <div class="card-body">
-            <h2 class="card-title"><i class="fas fa-flag-checkered text-primary"></i><span class="opacity-50">4.</span> Cadences: minor keys</h2>
+            <h2 class="card-title"><i class="fas fa-flag-checkered text-primary"></i><span class="opacity-50">5.</span> Cadences: minor keys</h2>
             <p class="text-base-content/70">Perfect, plagal, imperfect and interrupted cadences in minor keys.</p>
             <div class="mt-auto pt-2">
                 <p class="font-semibold">{{ summary.cadences_passed_stage2 }} of {{ cadences_total }} levels passed</p>
@@ -78,7 +93,7 @@
     <!-- Aural Tests: the same in both stages -->
     <a href="{% url 'aural_training:aural_tests' %}{{ child_query }}" class="card card-section shadow-xl hover:shadow-2xl transition-shadow" data-part="tests">
         <div class="card-body">
-            <h2 class="card-title"><i class="fas fa-headphones text-primary"></i><span class="opacity-50">5.</span> Aural Tests</h2>
+            <h2 class="card-title"><i class="fas fa-headphones text-primary"></i><span class="opacity-50">6.</span> Aural Tests</h2>
             <p class="text-base-content/70">Exam-style practice tests{% if not user.profile.is_teacher %} shared by your teacher{% endif %}. The same in both stages.</p>
             <div class="mt-auto pt-2">
                 {% if test_sets %}

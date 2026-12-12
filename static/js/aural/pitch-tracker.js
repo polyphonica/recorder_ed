@@ -25,6 +25,7 @@
     let audioCtx = null;
     let rafId = null;
     let frameHandler = null;
+    let range = { minHz: MIN_HZ, maxHz: MAX_HZ };
     let stalledSince = null;
     let stalled = false;
     let lastClock = null;
@@ -62,10 +63,13 @@
      * Ask for the mic and start calling onFrame({midi, clarity, time}) about
      * 60 times a second. midi is null when there's no clear pitch.
      * Throws if permission is refused.
+     * options.minHz / maxHz widen the pitch range, e.g. for instruments
+     * (Melodies: Play mode); the default suits voices.
      */
-    async function start(onFrame) {
+    async function start(onFrame, options) {
         stop();
         frameHandler = onFrame;
+        if (options) range = { minHz: options.minHz || MIN_HZ, maxHz: options.maxHz || MAX_HZ };
         const { PitchDetector } = await import(PITCHY_URL);
         stream = await navigator.mediaDevices.getUserMedia({
             audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false },
@@ -118,7 +122,7 @@
             if (level >= MIN_LEVEL) {
                 const [hz, c] = detector.findPitch(input, ctx.sampleRate);
                 clarity = c;
-                if (c >= MIN_CLARITY && hz >= MIN_HZ && hz <= MAX_HZ) midi = toMidi(hz);
+                if (c >= MIN_CLARITY && hz >= range.minHz && hz <= range.maxHz) midi = toMidi(hz);
             }
             onFrame({ midi, clarity, level, time: now });
             rafId = requestAnimationFrame(tick);
@@ -155,6 +159,11 @@
         stoppedHandler = fn;
     }
 
+    // Change the pitch range while the mic is on (Sing / Play switch).
+    function setRange(options) {
+        range = { minHz: (options && options.minHz) || MIN_HZ, maxHz: (options && options.maxHz) || MAX_HZ };
+    }
+
     function stop() {
         if (rafId) cancelAnimationFrame(rafId);
         rafId = null;
@@ -166,5 +175,5 @@
     }
 
     window.addEventListener('pagehide', stop);
-    window.AuralPitch = { isSupported, isRunning, start, stop, wake, onStopped };
+    window.AuralPitch = { isSupported, isRunning, start, stop, wake, onStopped, setRange };
 })();

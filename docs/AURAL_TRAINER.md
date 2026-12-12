@@ -8,13 +8,14 @@ This is the hand-over record for carrying on with the Aural Trainer from another
 
 ## 1. What students see
 
-`/aural-training/` has six tabs (Overview and five parts, numbered 1–5 on the Overview cards). On a phone the tab bar scrolls sideways and starts scrolled to the open tab (9 Dec 2026). They come from the shared include `apps/aural_training/templates/aural_training/_tabs.html`:
+`/aural-training/` has seven tabs (Overview and six parts, numbered 1–6 on the Overview cards; Melodies is part 3 since 12 Dec 2026). On a phone the tab bar scrolls sideways and starts scrolled to the open tab (9 Dec 2026). They come from the shared include `apps/aural_training/templates/aural_training/_tabs.html`:
 
 | Tab | URL | Purpose |
 |---|---|---|
 | **Sing the Scale** | `/aural-training/scale/` | Learn to sing the major scale in a key that suits the student's voice |
 | **Overview** | `/aural-training/` | Front page (`OverviewView`, `overview.html`): a card per part with the learner's progress (from `learner_aural_summary`), a **Carry on** button to the part practised last, "Start here" on Sing the Scale until a step is passed, and a count of test sets with tests (`visible_test_sets`). Added 7 Dec 2026 |
 | **Intervals** | `/aural-training/intervals/` | Name intervals by ear. Not tied to the singing voice: random starting notes in the clef, starting notes and directions the learner chooses (Dec 2026 rework) |
+| **Melodies** | `/aural-training/melodies/` | Hold a whole tune in your head: Which line?, Spot the change, Sing or play it back (added 12 Dec 2026, see §3c) |
 | **Chords** | `/aural-training/chords/` | Name a chord by what it does in a major key: I, IV, V, then VI, II, V7 (added 9 Dec 2026, see §3a) |
 | **Cadences** | `/aural-training/cadences/` | Recognise perfect, plagal, imperfect and interrupted cadences |
 | **Aural Tests** | `/aural-training/tests/` | Teacher-uploaded audio tests (unchanged) |
@@ -180,6 +181,24 @@ User decisions (9 Dec 2026): everything built before is **Stage 1** (major keys,
   - *Open questions for the user:* (1) la on their doh, or relative minor? (2) all three scales, or natural and harmonic only? (3) 8 steps, or add From top la? (4) harmonic before melodic (ties in with si in chord V), or melodic first (avoids the fa–si leap going up)?
 - **Next (agreed order):** minor root position chords, then minor inversions; singing the minor scale (la-based); Sing it inversions.
 
+## 3c. Melodies (12 Dec 2026)
+
+**User decisions (12 Dec 2026):** a tab after Intervals; **rhythm will be a separate part** later, so the early levels use plain rhythms only; first release has three activities; Sing it back accepts **singing or playing on any instrument** (teachers of other instruments may use it); the level ladder below.
+
+- **Which line?** 3 lines (levels 1–3) or 4 (levels 4–7) are written out, one is played after a bar of clicks; tap it. Wrong lines: a different tune (levels 1–3; same rhythm if one fits, else any), two notes changed (4–5), one note's pitch or rhythm changed (6–7).
+- **Spot the change** (as in ABRSM): clicks + the line as written, a bar's rest, clicks + the line with one change (never the first or last note). Tap the note (a real button over each note). From level 6 a change can be rhythm (two neighbouring notes in a bar swap lengths; either note counts) and the learner also says pitch or rhythm.
+- **Sing or play it back:** clicks, the tune, another bar of clicks, then the mic marks the pitches (any octave, ±50 cents, held 0.18 s; `SequenceMatcher`), not the rhythm. A tune counts if every note is right, or all but one when it has 6 or more. Gives up after 7 s with nothing, or 5 s with no new note; "I've finished" ends it. No mic: the tune plays again and the learner says Yes / Not quite.
+  - **Sing / Play** switch (localStorage). Sing: the key's tonic is within 3 semitones of the learner's doh from Sing the Scale and the sound is in their register. Play: the key picker (sound = written pitch); the mic range widens to 40–2500 Hz (`AuralPitch.start(onFrame, {minHz, maxHz})` / `setRange`; voices stay 70–1100 Hz). Transposing instruments need nothing special: marking is by sounding pitch in any octave.
+- **Levels** (`MelodyCore.LEVELS`, titles also in `melody_levels.py`): 1 doh–mi steps (2 bars 4/4, crotchets and minims) · 2 doh–soh steps · 3 + leaps in doh–mi–soh · 4 + la and the low soh (a 6th) · 5 low soh to doh', leaps up to a 5th · 6 4 bars, 4/4 3/4 2/4, quavers · 7 dotted rhythms, endings on soh. Stage 2 = the same in minor keys (harmonic minor, la-based solfa: "La, ti and doh" ...).
+- **Tests:** Which line? and Spot the change 10 questions, 8 to pass; Sing it back 5 tunes, 4 to pass. One extra hearing per question in a test. Re-test due 30 days after a pass. Skills `melody.<which|change|sing>.levelN` and `melody.s2.…` (migration 0020, choices only). Each activity opens its own levels.
+- **Keys:** Cadences' major/minor keys; "Surprise me" uses only C G F (a e d) at levels 1–3. Clef from the Intervals setting (treble, bass, mixed).
+- **Tempo:** crotchet 60 / 76 / 92 for Slow / Steady / Quick (Sing the Scale speed).
+- **Generator rules** (`melody-core.js`, Node-tested): start on doh, mi or soh (or the low soh); end on doh (or soh at level 7) by step or soh→doh; no tritone, no augmented 2nd in minor; at most 2 leaps running; a leap of a 4th or more is followed by a step back; at most one repeated note in a row; at least 3 different notes.
+- **Files:** `static/js/aural/melody-core.js` (pure), `melody-staff.js` (`MelodyStaff.draw`: one stave with clef, key, time, bars, beams, dots, coloured notes, note buttons, solfa; on a narrow screen two bars to a row and scaled down to 60%), `melody-trainer.js` (page), `audio-engine.js` `playTimed()` (notes + metronome clicks, each scheduled just before it sounds so `stop()` silences the rest), `melody_levels.py`, `MelodyTrainingView`, `templates/aural_training/melody_training.html`, `tests/test_melodies.py`, `tests/js/melody-core.test.js`.
+- **Summary / teacher:** `melody_activities` (per stage and activity), `melodies_passed`, `melodies2_passed`, `melody_levels_total` (21 per stage); counted in steps-and-levels, Stuck, Carry on and the lesson one-line (once tried); a table per activity tried on the teacher progress card; Overview cards in both stages.
+- **Tested** (12 Dec 2026) in headless Chromium with a fake mic playing a WAV: a voice-range tune in Sing mode and a descant-range tune (C6–E6) in Play mode both marked 5/5; the descant tune in Sing mode heard only C6, as expected. **Not yet** with a real voice or instrument, or on iPad/Android.
+- **Not built yet:** help article and screenshots; Write it down (note entry); the Rhythm part. Five-note-mode voices aren't limited to doh–soh in Sing mode (levels 4+ go beyond).
+
 ## 4. Teacher view
 
 My Students → View Progress → **Aural Training** shows one card per learner the teacher teaches (each child separately; the account holder too if they have their own lessons): voice and key, the Sing the Scale steps (seven, or six in five-note mode), Intervals levels 1–10 (result, best test, tests, last passed, re-test due) / unlocked / mastered / recent sessions, and Cadences levels 1–8. Built by `apps/aural_training/summary.py` (`learner_aural_summary`). The tab badge is "steps and levels passed": Sing the Scale steps + Intervals levels passed + Cadences levels.
@@ -259,12 +278,14 @@ PYTHONPATH=/tmp/nomig python manage.py test \
   apps.aural_training.tests.test_doh_and_back \
   apps.aural_training.tests.test_interval_scored_levels \
   apps.aural_training.tests.test_chords \
+  apps.aural_training.tests.test_melodies \
   --settings=nomig_settings
 
 node --test apps/aural_training/tests/js/aural-core.test.js     # 15 tests
 node --test apps/aural_training/tests/js/interval-core.test.js  # 9 tests
 node --test apps/aural_training/tests/js/cadence-core.test.js   # 8 tests
 node --test apps/aural_training/tests/js/chord-core.test.js     # 21 tests
+node --test apps/aural_training/tests/js/melody-core.test.js    # 9 tests
 ```
 
 Pass module paths, not `apps.aural_training.tests`, because discovery on the package crashes.

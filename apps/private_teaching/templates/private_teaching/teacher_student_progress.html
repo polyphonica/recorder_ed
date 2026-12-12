@@ -717,6 +717,38 @@
                 </div>
                 {% endif %}
 
+                <!-- Melodies: three activities, each with its own levels (a table for each one tried) -->
+                <h3 class="font-bold text-lg mb-1"><i class="fas fa-wave-square mr-2"></i>Melodies</h3>
+                <p class="text-base-content/70 mb-3" data-melody-summary>
+                    Which line?, Spot the change, and Sing or play it back &middot; {% if learner.melodies_tried or learner.melodies2_tried %}{{ learner.melodies_passed }} of {{ learner.melody_levels_total }} levels passed{% if learner.melodies2_tried %}; Stage 2 (minor keys): {{ learner.melodies2_passed }} of {{ learner.melody_levels_total }}{% endif %}{% else %}Not tried yet{% endif %}
+                </p>
+                {% for a in learner.melody_activities %}{% if a.tried %}
+                <h4 class="font-semibold mb-1">{{ a.name }}{% if a.stage == 2 %}: Stage 2 (minor keys){% endif %}</h4>
+                <div class="overflow-x-auto mb-4" data-melody-levels="{{ a.activity }}-{{ a.stage }}">
+                    <table class="table table-zebra w-full text-base">
+                        <thead><tr><th>Level</th><th>Result</th><th>Best test</th><th>Tests</th><th>Last passed</th><th>Last practised</th></tr></thead>
+                        <tbody>
+                            {% for row in a.rows %}
+                            <tr>
+                                <td>{{ row.n }}. {{ row.label }}</td>
+                                <td>
+                                    {% if row.passed %}<span class="badge badge-success">Passed</span>{% if row.retest_due %} <span class="badge badge-warning">Re-test due</span>{% endif %}
+                                    {% elif row.attempts or row.last_practised %}<span class="badge badge-warning">Working on it</span>
+                                    {% elif row.open %}<span class="badge badge-ghost">Not tried</span>
+                                    {% else %}<span class="badge badge-ghost">Locked</span>{% endif %}
+                                </td>
+                                <td>{% if row.max_score %}{{ row.best_score }}/{{ row.max_score }}{% else %}—{% endif %}</td>
+                                <td>{{ row.attempts|default:"—" }}</td>
+                                <td>{{ row.passed_at|date:"j M Y"|default:"—" }}</td>
+                                <td>{{ row.last_practised|date:"j M Y"|default:"—" }}</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                {% endif %}{% endfor %}
+                <div class="mb-6"></div>
+
                 <!-- Chords: a 10-question test per level, 8 to pass; a re-test is due 30 days after passing -->
                 <h3 class="font-bold text-lg mb-1"><i class="fas fa-layer-group mr-2"></i>Chords</h3>
                 <p class="text-base-content/70 mb-3">

@@ -52,6 +52,8 @@
         <a href="{% url 'aural_training:scale_training' %}{{ child_query }}" class="btn btn-primary">Carry on with Sing the Scale</a>
         {% elif carry_on == 'intervals' %}
         <a href="{% url 'aural_training:student_training' %}{{ child_query }}" class="btn btn-primary">Carry on with Intervals</a>
+        {% elif carry_on == 'melodies' %}
+        <a href="{% url 'aural_training:melody_training' %}{{ child_query }}" class="btn btn-primary">Carry on with Melodies</a>
         {% elif carry_on == 'chords' %}
         <a href="{% url 'aural_training:chord_training' %}{{ child_query }}" class="btn btn-primary">Carry on with Chords</a>
         {% else %}
@@ -99,10 +101,23 @@
             </div>
         </a>
 
+        <!-- Melodies -->
+        <a href="{% url 'aural_training:melody_training' %}{{ child_query }}" class="card card-section shadow-xl hover:shadow-2xl transition-shadow" data-part="melodies">
+            <div class="card-body">
+                <h2 class="card-title"><i class="fas fa-wave-square text-primary"></i><span class="opacity-50">3.</span> Melodies</h2>
+                <p class="text-base-content/70">Hold a whole tune in your head: pick out the line you heard, spot the note that changed, and sing or play it back.</p>
+                <div class="mt-auto pt-2">
+                    <p class="font-semibold">{{ summary.melodies_passed }} of {{ summary.melody_levels_total }} levels passed</p>
+                    <progress class="progress progress-primary w-full" value="{{ summary.melodies_passed }}" max="{{ summary.melody_levels_total }}"></progress>
+                    <p class="text-sm text-base-content/70">{% for a in summary.melody_activities %}{% if a.stage == 1 %}{{ a.name }}: level {{ a.level }}{% if a.retests_due %} (re-test due){% endif %}{% if not forloop.last and a.activity != 'sing' %} &middot; {% endif %}{% endif %}{% endfor %}</p>
+                </div>
+            </div>
+        </a>
+
         <!-- Chords -->
         <a href="{% url 'aural_training:chord_training' %}{{ child_query }}" class="card card-section shadow-xl hover:shadow-2xl transition-shadow" data-part="chords">
             <div class="card-body">
-                <h2 class="card-title"><i class="fas fa-layer-group text-primary"></i><span class="opacity-50">3.</span> Chords</h2>
+                <h2 class="card-title"><i class="fas fa-layer-group text-primary"></i><span class="opacity-50">4.</span> Chords</h2>
                 <p class="text-base-content/70">Hear a chord and name it: tonic, subdominant, dominant and more. The way into cadences.</p>
                 <div class="mt-auto pt-2">
                     <p class="font-semibold">{% if summary.chords_passed == summary.chord_levels_total %}All {{ summary.chord_levels_total }} levels passed{% else %}Level {{ summary.chord_level }} of {{ summary.chord_levels_total }}{% endif %}</p>
@@ -115,7 +130,7 @@
         <!-- Cadences -->
         <a href="{% url 'aural_training:cadence_training' %}{{ child_query }}" class="card card-section shadow-xl hover:shadow-2xl transition-shadow" data-part="cadences">
             <div class="card-body">
-                <h2 class="card-title"><i class="fas fa-flag-checkered text-primary"></i><span class="opacity-50">4.</span> Cadences</h2>
+                <h2 class="card-title"><i class="fas fa-flag-checkered text-primary"></i><span class="opacity-50">5.</span> Cadences</h2>
                 <p class="text-base-content/70">Hear the last two chords of a phrase and name the cadence: perfect, plagal, imperfect or interrupted, in major keys.</p>
                 <div class="mt-auto pt-2">
                     <p class="font-semibold">{{ summary.cadences_passed_stage1 }} of {{ cadences_total }} levels passed</p>
@@ -127,7 +142,7 @@
         <!-- Aural Tests -->
         <a href="{% url 'aural_training:aural_tests' %}{{ child_query }}" class="card card-section shadow-xl hover:shadow-2xl transition-shadow" data-part="tests">
             <div class="card-body">
-                <h2 class="card-title"><i class="fas fa-headphones text-primary"></i><span class="opacity-50">5.</span> Aural Tests</h2>
+                <h2 class="card-title"><i class="fas fa-headphones text-primary"></i><span class="opacity-50">6.</span> Aural Tests</h2>
                 <p class="text-base-content/70">Exam-style practice tests{% if not user.profile.is_teacher %} shared by your teacher{% endif %}.</p>
                 <div class="mt-auto pt-2">
                     {% if test_sets %}

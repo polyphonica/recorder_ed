@@ -31,6 +31,8 @@
     let piano = null;
     let pianoLoaded = false;
     let backup = null;
+    let click = null;            // metronome click (Melodies count-in)
+    let timedTimers = [];        // playTimed: notes and clicks not yet started
     let pianoWait = null;        // settles once: piano loaded, failed or timed out
     let restartWaiters = [];     // plays waiting for the "Sound stopped" bar
     let bar = null;
@@ -41,6 +43,11 @@
     function build() {
         pianoLoaded = false;
         backup = new Tone.PolySynth(Tone.Synth).toDestination();
+        click = new Tone.Synth({
+            oscillator: { type: 'square' },
+            envelope: { attack: 0.001, decay: 0.04, sustain: 0, release: 0.01 },
+            volume: -14,
+        }).toDestination();
         backup.set({
             oscillator: { type: 'triangle8' },
             envelope: { attack: 0.005, decay: 0.3, sustain: 0.1, release: 1.2 },
@@ -204,10 +211,64 @@
         await wait((0.05 + (chords.length + 0.6) * gapSeconds) * 1000);
     }
 
+    /*
+     * Play notes and metronome clicks at set times (seconds from the start):
+     *   notes  [{midi, start, dur}]
+     *   clicks [{time, accent}]   accent: the first beat of the bar
+     * onNote(i) and onClick(i) are called as each sounds. Each sound is
+     * scheduled just before it is due, so stop() silences the rest at once.
+     * Resolves when everything has finished (or straight after stop()).
+     */
+    async function playTimed({ notes = [], clicks = [], onNote = null, onClick = null } = {}) {
+        const s = await ready();
+        clearTimed();
+        try { s.releaseAll(); } catch (e) { /* nothing playing */ }
+        const LOOKAHEAD = 0.12;
+        const t0 = Tone.now() + 0.15;
+        const startedAt = performance.now();
+        const at = (sec, fn) => {
+            const ms = Math.max(0, (sec - LOOKAHEAD) * 1000 + 150);
+            timedTimers.push(setTimeout(fn, ms));
+        };
+        const cue = (sec, fn) => {
+            if (!fn) return;
+            timedTimers.push(setTimeout(fn, sec * 1000 + 150));
+        };
+        clicks.forEach((c, i) => {
+            at(c.time, () => {
+                try { click.triggerAttackRelease(c.accent ? 'C7' : 'G6', 0.03, t0 + c.time); } catch (e) { console.error(e); }
+            });
+            cue(c.time, onClick && (() => onClick(i)));
+        });
+        notes.forEach((n, i) => {
+            at(n.start, () => {
+                try { current().triggerAttackRelease(name(n.midi), Math.max(0.1, n.dur * 0.92), t0 + n.start); } catch (e) { console.error(e); }
+            });
+            cue(n.start, onNote && (() => onNote(i)));
+        });
+        const end = Math.max(0, ...notes.map(n => n.start + n.dur), ...clicks.map(c => c.time + 0.1));
+        const run = timedRun = {};
+        await new Promise(resolve => {
+            run.resolve = resolve;
+            timedTimers.push(setTimeout(resolve, end * 1000 + 150));
+        });
+        if (timedRun === run) timedRun = null;
+        return performance.now() - startedAt;
+    }
+    let timedRun = null;
+
+    function clearTimed() {
+        timedTimers.forEach(t => clearTimeout(t));
+        timedTimers = [];
+        if (timedRun && timedRun.resolve) timedRun.resolve();
+        timedRun = null;
+    }
+
     function stop() {
+        clearTimed();
         [piano, backup].forEach(s => { try { if (s) s.releaseAll(); } catch (e) { /* not loaded yet */ } });
     }
 
     build();
-    window.AuralAudio = { ready, play, playSequence, playChords, stop };
+    window.AuralAudio = { ready, play, playSequence, playChords, playTimed, stop };
 })();

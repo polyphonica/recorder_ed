@@ -98,16 +98,18 @@ class OverviewView(LoginRequiredMixin, TemplateView):
 
         stage = context['stage']
         if stage == 2:
-            # Stage 2 so far: Chords (inversions) and Cadences (minor keys).
+            # Stage 2 so far: Melodies and Cadences (minor keys) and Chords (inversions, minor keys).
             last = {
                 'cadences': latest(r['last_practised'] for r in summary['cadence_levels'] if r['stage'] == 2),
                 'chords': latest(r['last_practised'] for r in summary['chord2_levels']),
+                'melodies': latest(r['last_practised'] for a in summary['melody_activities'] if a['stage'] == 2 for r in a['rows']),
             }
         else:
             last = {
                 'scale': latest(r['last_practised'] for r in summary['scale_steps']),
                 'cadences': latest(r['last_practised'] for r in summary['cadence_levels'] if r['stage'] == 1),
                 'chords': latest(r['last_practised'] for r in summary['chord_levels']),
+                'melodies': latest(r['last_practised'] for a in summary['melody_activities'] if a['stage'] == 1 for r in a['rows']),
                 'intervals': latest(
                     [s.started_at for s in summary['recent_sessions']]
                     + [p.updated_at for p in summary['interval_progress'] if p.attempts]
@@ -270,6 +272,46 @@ class ChordTrainingView(LoginRequiredMixin, TemplateView):
             'minEachNew': chord_levels.TEST_MIN_EACH_NEW,
             # Sing it: sung in the key chosen in Sing the Scale.
             'voice': voice_settings_payload(voice, child),
+        }
+        return context
+
+
+class MelodyTrainingView(LoginRequiredMixin, TemplateView):
+    """
+    Melodies: hold a whole melody in your head (agreed 12 Dec 2026).
+    Which line?, Spot the change, and Sing or play it back, each with its own
+    levels (melody_levels.py). Stage 1 major keys, Stage 2 minor.
+    """
+    template_name = 'aural_training/melody_training.html'
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        context.update(learner_context(self.request))
+        context['active_tab'] = 'melodies'
+
+        from django.middleware.csrf import get_token
+        from . import melody_levels
+        from .api.views import voice_settings_payload
+        from .models import IntervalSettings
+        child = context['selected_child']
+        voice = context['voice_settings']
+        stage = context['stage']
+        rows = melody_levels.learner_melody_rows(self.request.user, child, stage=stage, open_all=context['teacher_preview'])
+        interval_settings = IntervalSettings.objects.filter(student=self.request.user, child_profile=child).first()
+        context['activities'] = [(a, melody_levels.ACTIVITY_NAMES[a]) for a in melody_levels.ACTIVITIES]
+        context['trainer_config'] = {
+            'stage': stage,
+            'apiBase': context['api_base_url'],
+            'csrfToken': get_token(self.request),
+            'childProfile': str(child.id) if child else None,
+            'playbackSpeed': voice.playback_speed if voice else 'steady',
+            'levels': melody_levels.rows_for_page(rows),
+            'openAll': context['teacher_preview'],
+            'tests': {a: {'length': n, 'pass': p} for a, (n, p) in melody_levels.TESTS.items()},
+            # Sing mode: keys near the learner's doh from Sing the Scale.
+            'voice': voice_settings_payload(voice, child),
+            # Written lines use the clef chosen in Intervals.
+            'clef': interval_settings.clef if interval_settings else 'treble',
         }
         return context
 
