@@ -191,30 +191,37 @@ test('Feel the beat: feedback', () => {
     R.BEAT_LEVELS.forEach(l => l.meters.forEach(m => assert.ok(l.answers.includes(R.beatsAnswer(m)))));
 });
 
-test('every rhythm level is two bars; 6/8 beats never split quaver-crotchet', () => {
-    R.LEVELS.forEach(level => assert.strictEqual(level.bars, 2, 'level ' + level.n));
-    assert.ok(!('qc' in R.CELLS));
-    const level = R.LEVELS[6];
+// No dotted-crotchet beat starts quaver then crotchet.
+function noQuaverCrotchet(r) {
+    let t = 0;
+    return r.notes.every((n, i) => {
+        const bad = t % 6 === 0 && n.dur === 2 && r.notes[i + 1].dur !== 2;
+        t += n.dur;
+        return !bad;
+    });
+}
+
+test('Tap it back: levels 6 and 7 are two bars, and 6/8 beats never split quaver-crotchet', () => {
     const rand = seeded(7);
-    for (let k = 0; k < RUNS; k++) {
-        const r = R.generate(level, { rand });
-        assert.strictEqual(total(r), 24);
-        let t = 0;
-        r.notes.forEach((n, i) => {
-            // A quaver starting a dotted-crotchet beat is followed by another quaver.
-            if (t % 6 === 0 && n.dur === 2) assert.strictEqual(r.notes[i + 1].dur, 2, R.sig(r));
-            t += n.dur;
-        });
-    }
-    // Which rhythm? and Spot the change keep to the same cells.
-    for (let k = 0; k < 50; k++) {
-        const q = R.changeQuestion(level, { rand });
-        [q.written, q.played].forEach(r => {
-            let t = 0;
-            r.notes.forEach((n, i) => {
-                if (t % 6 === 0 && n.dur === 2) assert.strictEqual(r.notes[i + 1].dur, 2, R.sig(r));
-                t += n.dur;
-            });
-        });
-    }
+    [6, 7].forEach(n => {
+        const tap = R.levelFor(n, 'tap');
+        assert.strictEqual(tap.bars, 2);
+        for (let k = 0; k < RUNS; k++) {
+            const r = R.generate(tap, { rand });
+            assert.strictEqual(total(r), r.barLen * 2, R.sig(r));
+            if (n === 7) assert.ok(noQuaverCrotchet(r), R.sig(r));
+        }
+    });
+    assert.strictEqual(R.levelFor(5, 'tap'), R.levelFor(5));
+});
+
+test('Which rhythm? and Spot the change keep four bars at levels 6 and 7, with quaver-crotchet in 6/8', () => {
+    const rand = seeded(9);
+    [6, 7].forEach(n => {
+        ['which', 'change'].forEach(activity => assert.strictEqual(R.levelFor(n, activity).bars, 4));
+    });
+    assert.ok(R.levelFor(7, 'which').cells.includes('qc'));
+    let seen = false;
+    for (let k = 0; k < RUNS && !seen; k++) seen = !noQuaverCrotchet(R.generate(R.levelFor(7, 'change'), { rand }));
+    assert.ok(seen, 'quaver-crotchet appears at level 7');
 });

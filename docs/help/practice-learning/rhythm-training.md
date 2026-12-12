@@ -50,7 +50,7 @@ Only your answer is marked. Your tapping isn't scored, but the message tells you
 
 ## The levels
 
-Tap it back, Which rhythm? and Spot the change share these seven levels. Every rhythm is two bars long.
+Tap it back, Which rhythm? and Spot the change share these seven levels:
 
 | Level | What's new |
 |---|---|
@@ -59,8 +59,8 @@ Tap it back, Which rhythm? and Spot the change share these seven levels. Every r
 | 3 | Rests |
 | 4 | Quavers |
 | 5 | Dotted crotchets followed by a quaver |
-| 6 | Semiquavers |
-| 7 | 6/8 time: each beat is a dotted crotchet, a crotchet and a quaver, or three quavers |
+| 6 | Semiquavers, in four bars (two in Tap it back) |
+| 7 | 6/8 time, in four bars (two in Tap it back, where each beat is a dotted crotchet, a crotchet and a quaver, or three quavers) |
 
 Each level has everything from the levels before it (level 7 has only 6/8 rhythms).
 

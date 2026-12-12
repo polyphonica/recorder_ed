@@ -39,6 +39,7 @@
         // compound time (beat = dotted crotchet)
         c6: { notes: [[6]], end: true, compound: true },
         cq: { notes: [[4], [2]], compound: true },
+        qc: { notes: [[2], [4]], compound: true },
         qqq: { notes: [[2], [2], [2]], compound: true },
         c12: { notes: [[12]], end: true, compound: true },
         c6r: { notes: [[6, true]], compound: true },
@@ -56,11 +57,14 @@
         { title: 'Rests', short: 'rests', adds: ['qr', 'hr'], meters: ['4/4', '3/4', '2/4'], bars: 2, options: 3, distance: 'far', minNotes: 3, maxNotes: 8 },
         { title: 'Quavers', short: 'quavers', adds: ['qq'], meters: ['4/4', '3/4', '2/4'], bars: 2, options: 4, distance: 'mid', minNotes: 4, maxNotes: 12 },
         { title: 'Dotted crotchets', short: 'dotted crotchets', adds: ['dq'], meters: ['4/4', '3/4', '2/4'], bars: 2, options: 4, distance: 'mid', minNotes: 4, maxNotes: 12 },
-        // Two bars throughout: four were too long for younger pupils (user, 12 Dec 2026).
-        { title: 'Semiquavers', short: 'semiquavers', adds: ['ssss', 'qss', 'ssq'], meters: ['4/4', '3/4', '2/4'], bars: 2, options: 4, distance: 'near', minNotes: 4, maxNotes: 16 },
-        // 6/8 beats split only as crotchet-quaver or three quavers, never
-        // quaver-crotchet (too advanced; user, 12 Dec 2026).
-        { title: 'Six-eight time', short: '6/8', adds: ['c6', 'cq', 'qqq', 'c12', 'c6r'], meters: ['6/8'], bars: 2, options: 4, distance: 'near', minNotes: 3, maxNotes: 12 },
+        // tap: Tap it back's own version (user, 12 Dec 2026): four bars are too
+        // long to tap back for younger pupils, and in 6/8 a beat splits only as
+        // crotchet-quaver or three quavers (quaver-crotchet is too advanced).
+        // Which rhythm? and Spot the change keep four bars and every cell.
+        { title: 'Semiquavers', short: 'semiquavers', adds: ['ssss', 'qss', 'ssq'], meters: ['4/4', '3/4', '2/4'], bars: 4, options: 4, distance: 'near', minNotes: 7, maxNotes: 24,
+          tap: { bars: 2, minNotes: 4, maxNotes: 16 } },
+        { title: 'Six-eight time', short: '6/8', adds: ['c6', 'cq', 'qc', 'qqq', 'c12', 'c6r'], meters: ['6/8'], bars: 4, options: 4, distance: 'near', minNotes: 6, maxNotes: 20,
+          tap: { bars: 2, minNotes: 3, maxNotes: 12, without: ['qc'] } },
     ];
     const LEVELS = LADDER.map((l, i) => {
         const simple = LADDER.slice(0, i + 1).flatMap(x => x.adds).filter(c => !CELLS[c].compound);
@@ -85,8 +89,13 @@
         return list[Math.floor(rand() * list.length)];
     }
 
-    function levelFor(n) {
-        return LEVELS[Math.min(Math.max(n, 1), LEVELS.length) - 1];
+    // A level as an activity uses it: Tap it back has its own version of some.
+    function levelFor(n, activity) {
+        const level = LEVELS[Math.min(Math.max(n, 1), LEVELS.length) - 1];
+        if (activity !== 'tap' || !level.tap) return level;
+        const without = level.tap.without || [];
+        const keep = c => !without.includes(c);
+        return Object.assign({}, level, level.tap, { cells: level.cells.filter(keep), adds: level.adds.filter(keep) });
     }
 
     // ---------------------------------------------------------------- Building

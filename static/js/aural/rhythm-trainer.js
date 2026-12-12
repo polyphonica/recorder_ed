@@ -40,9 +40,14 @@
             'Adds crotchet and minim rests: a silent beat still counts.',
             'Adds pairs of quavers: two notes in one beat.',
             'Adds the dotted crotchet and quaver: long, short.',
-            'Adds semiquavers: four notes in one beat.',
-            'Six-eight time: two dotted-crotchet beats in a bar, each a dotted crotchet, a crotchet and quaver, or three quavers.',
+            'Adds semiquavers: four notes in one beat. Four bars.',
+            'Six-eight time: two beats in a bar, each split into three quavers. Four bars.',
         ],
+        // Tap it back's own versions (two bars; simpler 6/8 beats).
+        tap: {
+            6: 'Adds semiquavers: four notes in one beat.',
+            7: 'Six-eight time: two beats in a bar, each a dotted crotchet, a crotchet and quaver, or three quavers.',
+        },
         beat: [
             'A short piece plays. Tap along with the beat, then say whether it has two or three beats in a bar. The first beat of each bar is clearly the strongest.',
             'Two, three or four beats in a bar.',
@@ -92,7 +97,7 @@
     const row = (n) => rows().find(r => r.n === n);
     const levelOf = (activity, n) => activity === 'beat'
         ? R.BEAT_LEVELS[Math.min(Math.max(n, 1), R.BEAT_LEVELS.length) - 1]
-        : R.levelFor(n);
+        : R.levelFor(n, activity);
     const level = () => levelOf(state.activity, state.level);
     const testInfo = () => (cfg.tests && cfg.tests[state.activity]) || { length: 10, pass: 8 };
     const skill = (activity, n) => 'rhythm.' + activity + '.level' + n;
@@ -155,7 +160,8 @@
         if (!r) return;
         const t = testInfo();
         $('level-title').textContent = 'Level ' + r.n + ': ' + level().title;
-        $('level-description').textContent = DESCRIPTIONS[state.activity === 'beat' ? 'beat' : 'rhythm'][r.n - 1];
+        $('level-description').textContent = (state.activity === 'tap' && DESCRIPTIONS.tap[r.n])
+            || DESCRIPTIONS[state.activity === 'beat' ? 'beat' : 'rhythm'][r.n - 1];
         let status;
         if (r.retest_due) status = "Passed, but it's been a while: take the test again to keep it fresh.";
         else if (r.passed) status = 'Passed. Your best score: ' + r.best_score + ' out of ' + r.max_score + '.';
@@ -697,8 +703,7 @@
             let phrase = null;
             for (let tries = 0; tries < 50 && !phrase; tries++) {
                 if (meter === '6/8') {
-                    // Four-bar phrases (the level itself has two bars).
-                    const r = R.generate(Object.assign({}, R.LEVELS[6], { bars: 4, minNotes: 6, maxNotes: 20 }));
+                    const r = R.generate(R.LEVELS[6]);
                     if (r.notes.some(n => n.rest)) continue;
                     phrase = M.generate(mLevel, { meter: '3/4', durs: r.notes.map(n => n.dur) });
                 } else {
