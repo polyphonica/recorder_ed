@@ -36,7 +36,7 @@ Select **Edit** on the child's card, make your changes and select **Update Child
 
 Select **Delete** on the child's card. The next page shows exactly what will happen before you confirm:
 
-- Your child's profile and their **Memory Trainer** pieces are deleted.
+- Your child's profile, their **Memory Trainer** pieces, and their **Aural Training** levels, voice and settings are deleted.
 - Everything else (lessons, bookings, course enrolments, practice log, exam entries, messages and payment records) is kept on your account, but is no longer marked as your child's.
 
 !!! warning

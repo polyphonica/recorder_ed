@@ -3,7 +3,7 @@ Tests for practice clips: upload, processing, access, replies, limits,
 notifications and clean-up.
 
 Processing tests need ffmpeg/ffprobe and are skipped without them.
-Celery runs tasks eagerly in tests (CELERY_TASK_ALWAYS_EAGER).
+Celery runs tasks eagerly in tests, with no Redis (see the Celery settings).
 """
 
 import os

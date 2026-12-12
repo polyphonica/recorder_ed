@@ -21,6 +21,28 @@ from apps.scheduling.availability_engine import (
 )
 from lessons.models import Lesson
 from apps.accounts.models import UserProfile
+from apps.private_teaching.models import LessonRequest
+from datetime import timezone as dt_timezone
+
+# A week that is always bookable: the next Monday at least 3 days away
+# (past the 24-hour notice, well inside the 90-day window). Fixed dates went
+# stale once they were in the past.
+def _next_monday():
+    d = date.today() + timedelta(days=3)
+    while d.weekday() != 0:
+        d += timedelta(days=1)
+    return d
+
+
+MONDAY = _next_monday()
+TUESDAY = MONDAY + timedelta(days=1)
+WEDNESDAY = MONDAY + timedelta(days=2)
+FRIDAY = MONDAY + timedelta(days=4)
+
+
+def at(hour, minute):
+    """Monday at this time, in UTC (the teacher's time zone in these tests)."""
+    return datetime.combine(MONDAY, time(hour, minute), tzinfo=dt_timezone.utc)
 
 User = get_user_model()
 
@@ -127,7 +149,7 @@ class AvailabilityEngineTestCase(TestCase):
     def test_get_available_ranges_for_date(self):
         """Test getting available ranges for a specific date"""
         # Monday
-        monday = date(2025, 6, 16)
+        monday = MONDAY
         ranges = _get_available_ranges_for_date(self.teacher, monday)
 
         self.assertEqual(len(ranges), 1)
@@ -135,12 +157,12 @@ class AvailabilityEngineTestCase(TestCase):
         self.assertEqual(ranges[0]['end'], time(17, 0))
 
         # Tuesday (no availability)
-        tuesday = date(2025, 6, 17)
+        tuesday = TUESDAY
         ranges = _get_available_ranges_for_date(self.teacher, tuesday)
         self.assertEqual(len(ranges), 0)
 
         # Wednesday
-        wednesday = date(2025, 6, 18)
+        wednesday = WEDNESDAY
         ranges = _get_available_ranges_for_date(self.teacher, wednesday)
         self.assertEqual(len(ranges), 1)
         self.assertEqual(ranges[0]['start'], time(10, 0))
@@ -148,12 +170,12 @@ class AvailabilityEngineTestCase(TestCase):
 
     def test_blocked_exception(self):
         """Test that blocked exceptions remove availability"""
-        monday = date(2025, 6, 16)
+        monday = MONDAY
 
         # Block 11:00-13:00 on this specific Monday
         AvailabilityException.objects.create(
             teacher=self.teacher,
-            exception_type='blocked',
+            exception_type='block',
             date=monday,
             start_time=time(11, 0),
             end_time=time(13, 0),
@@ -172,7 +194,7 @@ class AvailabilityEngineTestCase(TestCase):
     def test_available_exception(self):
         """Test that available exceptions add availability"""
         # Tuesday normally has no availability
-        tuesday = date(2025, 6, 17)
+        tuesday = TUESDAY
 
         # Add special hours 14:00-16:00
         AvailabilityException.objects.create(
@@ -192,8 +214,8 @@ class AvailabilityEngineTestCase(TestCase):
 
     def test_calculate_available_slots(self):
         """Test full slot calculation for a date range"""
-        start_date = date(2025, 6, 16)  # Monday
-        end_date = date(2025, 6, 18)    # Wednesday
+        start_date = MONDAY  # Monday
+        end_date = WEDNESDAY    # Wednesday
 
         slots = calculate_available_slots(
             teacher=self.teacher,
@@ -279,10 +301,11 @@ class AvailabilityEngineTestCase(TestCase):
 
         # Create existing lesson on Monday at 10:00
         existing_lesson = Lesson.objects.create(
+            lesson_request=LessonRequest.objects.create(student=student),
             student=student,
             teacher=self.teacher,
             subject=subject,
-            lesson_date=date(2025, 6, 16),
+            lesson_date=MONDAY,
             lesson_time=time(10, 0),
             duration_in_minutes=60,
             location='Online',
@@ -292,7 +315,7 @@ class AvailabilityEngineTestCase(TestCase):
         )
 
         # Try to book same time
-        slot_datetime = datetime(2025, 6, 16, 10, 0)
+        slot_datetime = at(10, 0)
 
         is_available, reason = check_slot_availability(
             teacher=self.teacher,
@@ -325,10 +348,11 @@ class AvailabilityEngineTestCase(TestCase):
 
         # Create lesson 10:00-11:00
         Lesson.objects.create(
+            lesson_request=LessonRequest.objects.create(student=student),
             student=student,
             teacher=self.teacher,
             subject=subject,
-            lesson_date=date(2025, 6, 16),
+            lesson_date=MONDAY,
             lesson_time=time(10, 0),
             duration_in_minutes=60,
             location='Online',
@@ -338,7 +362,7 @@ class AvailabilityEngineTestCase(TestCase):
         )
 
         # Try to book 11:00-12:00 (should fail due to 15-min buffer)
-        slot_datetime = datetime(2025, 6, 16, 11, 0)
+        slot_datetime = at(11, 0)
         is_available, reason = check_slot_availability(
             teacher=self.teacher,
             slot_datetime=slot_datetime,
@@ -346,10 +370,11 @@ class AvailabilityEngineTestCase(TestCase):
         )
 
         self.assertFalse(is_available)
-        self.assertIn('buffer', reason.lower())
+        # The buffer counts as part of the lesson, so it's reported as a conflict.
+        self.assertIn('conflict', reason.lower())
 
         # Try to book 11:15-12:15 (should succeed)
-        slot_datetime = datetime(2025, 6, 16, 11, 15)
+        slot_datetime = at(11, 15)
         is_available, reason = check_slot_availability(
             teacher=self.teacher,
             slot_datetime=slot_datetime,
@@ -396,16 +421,16 @@ class AvailabilityEngineTestCase(TestCase):
         )
 
         self.assertFalse(is_available)
-        self.assertIn('too far', reason.lower())
+        self.assertIn('90 days in advance', reason.lower())
 
     def test_full_day_block(self):
         """Test blocking an entire day"""
-        monday = date(2025, 6, 16)
+        monday = MONDAY
 
         # Block entire day (no start/end times)
         AvailabilityException.objects.create(
             teacher=self.teacher,
-            exception_type='blocked',
+            exception_type='block',
             date=monday,
             start_time=None,
             end_time=None,
@@ -425,7 +450,7 @@ class AvailabilityEngineTestCase(TestCase):
             day_of_week=0
         ).update(is_active=False)
 
-        monday = date(2025, 6, 16)
+        monday = MONDAY
         ranges = _get_available_ranges_for_date(self.teacher, monday)
 
         # Should have no availability on Monday
@@ -452,7 +477,7 @@ class AvailabilityEngineTestCase(TestCase):
             end_time=time(17, 0)
         )
 
-        monday = date(2025, 6, 16)
+        monday = MONDAY
         ranges = _get_available_ranges_for_date(self.teacher, monday)
 
         # Should have 2 ranges
@@ -489,15 +514,15 @@ class AvailabilityModelTestCase(TestCase):
         """Test creating availability exception"""
         exception = AvailabilityException.objects.create(
             teacher=self.teacher,
-            exception_type='blocked',
-            date=date(2025, 6, 20),
+            exception_type='block',
+            date=FRIDAY,
             start_time=time(9, 0),
             end_time=time(12, 0),
             reason='Conference'
         )
 
         self.assertTrue(exception.is_active)
-        self.assertEqual(exception.exception_type, 'blocked')
+        self.assertEqual(exception.exception_type, 'block')
 
     def test_teacher_availability_settings_defaults(self):
         """Test default settings creation"""

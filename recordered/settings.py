@@ -293,6 +293,13 @@ CELERY_RESULT_BACKEND = None  # No result tracking needed for email tasks
 CELERY_TASK_ALWAYS_EAGER = config('CELERY_TASK_ALWAYS_EAGER', default=False, cast=bool)
 CELERY_TASK_EAGER_PROPAGATES = True  # Surface exceptions in eager/test mode
 
+# Tests run tasks in-process and never need Redis. The in-memory broker matters:
+# Celery 5.6 still opens a broker connection in eager mode.
+import sys  # noqa: E402
+if len(sys.argv) > 1 and sys.argv[1] == 'test':
+    CELERY_TASK_ALWAYS_EAGER = True
+    CELERY_BROKER_URL = 'memory://'
+
 # Cache — used for rate limiting. Must be shared by all gunicorn workers in
 # production, so point CACHE_REDIS_URL at Redis (a different database number
 # from the Celery broker, e.g. redis://localhost:6379/1). Without it, each

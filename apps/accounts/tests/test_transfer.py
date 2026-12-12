@@ -56,6 +56,29 @@ class TransferTests(TestCase):
         self.assertEqual(conversation.participant_2, self.new_user)
         self.assertEqual(Message.objects.get(content='From Poppy').sender, self.new_user)
 
+    def test_aural_training_progress_and_settings_move(self):
+        from datetime import date
+        from apps.aural_training.models import AuralPracticeDay, IntervalSettings, SkillProgress, VoiceSettings
+
+        mine = dict(student=self.parent, child_profile=self.child)
+        SkillProgress.objects.filter(**mine).delete()
+        VoiceSettings.objects.filter(**mine).delete()
+        IntervalSettings.objects.filter(**mine).delete()
+        AuralPracticeDay.objects.filter(**mine).delete()
+        SkillProgress.objects.create(**mine, skill='rhythm.tap.level1', passed=True, attempts=1, best_score=5, max_score=5)
+        VoiceSettings.objects.create(**mine, voice_type='child', tonic_midi=62)
+        IntervalSettings.objects.create(**mine, clef='bass')
+        AuralPracticeDay.objects.create(**mine, date=date.today())
+
+        transfer_child_records(self.child, self.new_user)
+        self.child.delete()
+
+        theirs = dict(student=self.new_user, child_profile=None)
+        self.assertTrue(SkillProgress.objects.get(**theirs, skill='rhythm.tap.level1').passed)
+        self.assertEqual(VoiceSettings.objects.get(**theirs).tonic_midi, 62)
+        self.assertEqual(IntervalSettings.objects.get(**theirs).clef, 'bass')
+        self.assertTrue(AuralPracticeDay.objects.filter(**theirs).exists())
+
 
 class DeleteChildPageTests(TransferTests):
     def test_the_warning_says_what_is_kept_and_what_is_deleted(self):
@@ -67,3 +90,5 @@ class DeleteChildPageTests(TransferTests):
         self.assertContains(response, '3 practice log entries')
         self.assertContains(response, '1 workshop booking<')
         self.assertNotContains(response, 'permanently deleted')
+        # Aural levels and settings go with the profile (they can't merge into the parent's own).
+        self.assertContains(response, 'Aural Training levels, voice and settings')

@@ -13,7 +13,7 @@
                 <svg xmlns="http://www.w3.org/2000/svg" class="stroke-current shrink-0 h-6 w-6" fill="none" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" /></svg>
                 <div>
                     <h3 class="font-bold">This can't be undone</h3>
-                    <div class="text-sm">{{ child.first_name }}'s profile and Memory Trainer pieces will be deleted. Everything else is kept on your account, but no longer marked as {{ child.first_name }}'s.</div>
+                    <div class="text-sm">{{ child.first_name }}'s profile, Memory Trainer pieces and Aural Training levels and settings will be deleted. Everything else is kept on your account, but no longer marked as {{ child.first_name }}'s.</div>
                 </div>
             </div>
 
@@ -32,7 +32,7 @@
                     <li>{{ child.practice_entries.count }} practice log entr{{ child.practice_entries.count|pluralize:"y,ies" }}, with any clips</li>
                     <li>Exam entries, assignments, quizzes, purchases, messages with teachers and payment records</li>
                 </ul>
-                <p class="text-sm text-base-content/70 mt-3"><strong>Deleted:</strong> {{ child.memory_assignments.count }} Memory Trainer piece{{ child.memory_assignments.count|pluralize }}, with their progress.</p>
+                <p class="text-sm text-base-content/70 mt-3"><strong>Deleted:</strong> {{ child.memory_assignments.count }} Memory Trainer piece{{ child.memory_assignments.count|pluralize }}, with their progress, and {{ child.first_name }}'s Aural Training levels, voice and settings.</p>
                 {% if child.is_adult %}
                 <p class="text-sm mt-3">{{ child.first_name }} is 18 or over: to give them their own account with all of this, use <strong>Transfer Account</strong> on the Guardian Dashboard instead.</p>
                 {% endif %}

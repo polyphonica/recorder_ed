@@ -28,6 +28,10 @@ CHILD_RECORDS = [
     ('lessons.LessonAssignment', 'student'),
     ('aural_training.StudentIntervalProgress', 'student'),
     ('aural_training.AuralTrainingSession', 'student'),
+    ('aural_training.SkillProgress', 'student'),
+    ('aural_training.VoiceSettings', 'student'),
+    ('aural_training.IntervalSettings', 'student'),
+    ('aural_training.AuralPracticeDay', 'student'),
     ('sight_reading.SightReadingAssignment', 'student'),
     ('memory_trainer.MemoryAssignment', 'student'),
 ]
