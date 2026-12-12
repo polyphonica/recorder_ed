@@ -1,5 +1,5 @@
 <style>
-    /* Seven tabs don't fit on a phone: they stay on one line and scroll sideways. */
+    /* Eight tabs don't fit on a phone: they stay on one line and scroll sideways. */
     .aural-tabs { display: flex; flex-wrap: nowrap; overflow-x: auto; -webkit-overflow-scrolling: touch; scrollbar-width: thin; }
     .aural-tabs .tab { flex: 0 0 auto; white-space: nowrap; }
 </style>
@@ -27,6 +27,9 @@
     <a href="{% url 'aural_training:melody_training' %}{{ child_query }}" class="tab{% if active_tab == 'melodies' %} tab-active{% endif %}">
         <i class="fas fa-wave-square mr-2"></i>Melodies
     </a>
+    <a href="{% url 'aural_training:rhythm_training' %}{{ child_query }}" class="tab{% if active_tab == 'rhythm' %} tab-active{% endif %}">
+        <i class="fas fa-drum mr-2"></i>Rhythm
+    </a>
     <a href="{% url 'aural_training:chord_training' %}{{ child_query }}" class="tab{% if active_tab == 'chords' %} tab-active{% endif %}">
         <i class="fas fa-layer-group mr-2"></i>Chords
     </a>
@@ -41,6 +44,8 @@
 <div class="alert mb-6" data-stage-note><i class="fas fa-circle-info"></i><span>Singing the minor scale is coming to Stage 2. Until then, Sing the Scale is the same in both stages.</span></div>
 {% elif stage == 2 and active_tab == 'intervals' %}
 <div class="alert mb-6" data-stage-note><i class="fas fa-circle-info"></i><span>Intervals is the same in both stages: your levels carry on here.</span></div>
+{% elif stage == 2 and active_tab == 'rhythm' %}
+<div class="alert mb-6" data-stage-note><i class="fas fa-circle-info"></i><span>Rhythm is the same in both stages: your levels carry on here.</span></div>
 {% elif stage == 2 and active_tab == 'tests' %}
 <div class="alert mb-6" data-stage-note><i class="fas fa-circle-info"></i><span>Aural Tests are the same in both stages.</span></div>
 {% endif %}

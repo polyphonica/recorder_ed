@@ -347,7 +347,7 @@ class SkillPractisedAPIView(APIView):
             # Practice with no levels (Chords: Sing it): just the practice day.
             AuralPracticeDay.mark(request.user, child)
             return Response({'skill': skill})
-        if skill not in dict(SKILL_CHOICES) or not skill.startswith(('chord.', 'melody.')):
+        if skill not in dict(SKILL_CHOICES) or not skill.startswith(('chord.', 'melody.', 'rhythm.')):
             return Response({'error': 'unknown skill'}, status=status.HTTP_400_BAD_REQUEST)
         progress, _ = SkillProgress.objects.get_or_create(
             student=request.user, child_profile=child, skill=skill,
@@ -370,6 +370,8 @@ class ResetProgressAPIView(APIView):
       scope 'chords': clear Chords levels (back to level 1); with level N, as for cadences.
       scope 'melodies': clear one Melodies activity ('which', 'change' or 'sing')
       for one stage; with level N, only that level.
+      scope 'rhythm': clear one Rhythm activity ('tap', 'which', 'change' or
+      'beat'); with level N, only that level.
     Session history is kept.
     """
     permission_classes = [IsAuthenticated]
@@ -404,6 +406,21 @@ class ResetProgressAPIView(APIView):
                 return Response({'reset': scope, 'activity': activity, 'stage': stage, 'level': int(level)})
             records.filter(skill__startswith=skill_prefix(activity, stage)).delete()
             return Response({'reset': scope, 'activity': activity, 'stage': stage})
+        elif scope == 'rhythm':
+            from ..rhythm_levels import ACTIVITIES as RHYTHM_ACTIVITIES, skill_name as rhythm_skill, skill_prefix as rhythm_prefix
+            activity = request.data.get('activity')
+            if activity not in RHYTHM_ACTIVITIES:
+                return Response({'error': 'unknown activity'}, status=status.HTTP_400_BAD_REQUEST)
+            records = SkillProgress.objects.filter(student=request.user, child_profile=child)
+            level = request.data.get('level')
+            if level is not None:
+                skill = rhythm_skill(activity, level)
+                if skill not in dict(SKILL_CHOICES):
+                    return Response({'error': 'unknown level'}, status=status.HTTP_400_BAD_REQUEST)
+                records.filter(skill=skill).delete()
+                return Response({'reset': scope, 'activity': activity, 'level': int(level)})
+            records.filter(skill__startswith=rhythm_prefix(activity)).delete()
+            return Response({'reset': scope, 'activity': activity})
         elif scope in ('cadences', 'chords'):
             stage = request.data.get('stage')
             chord_stage2 = scope == 'chords' and stage in (2, '2')
@@ -431,6 +448,6 @@ class ResetProgressAPIView(APIView):
             records.filter(skill__startswith=prefix).delete()
         else:
             return Response(
-                {'error': "scope must be 'intervals', 'scale', 'cadences', 'chords' or 'melodies'"}, status=status.HTTP_400_BAD_REQUEST,
+                {'error': "scope must be 'intervals', 'scale', 'cadences', 'chords', 'melodies' or 'rhythm'"}, status=status.HTTP_400_BAD_REQUEST,
             )
         return Response({'reset': scope})

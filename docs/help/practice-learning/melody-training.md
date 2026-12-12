@@ -2,7 +2,7 @@
 title: Remember and sing back melodies
 summary: Hear a short tune and hold it in your head. Pick the line you heard, spot the note that changed, or sing or play the tune back, level by level, with a test to pass at each level.
 order: 11
-related: [interval-training, sing-the-scale, aural-training]
+related: [interval-training, sing-the-scale, rhythm-training, aural-training]
 last_reviewed: 2026-12-12
 ---
 

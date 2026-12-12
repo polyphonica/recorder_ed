@@ -304,6 +304,76 @@ shots:
       - click: '#self-yes'
       - wait: 1200
 
+  - id: pupil-aural-rhythm-which
+    role: pupil
+    url: /aural-training/rhythm/
+    crop: '#training-section'
+    steps:
+      - wait: 2000
+      - click: '#activity-switch [data-activity=which]'
+      - click: '#start-btn'
+      - wait: 2500
+      - click: '#lines .line-choice >> nth=1'
+      - wait: 1200
+
+  - id: pupil-aural-rhythm-change
+    role: pupil
+    url: /aural-training/rhythm/
+    crop: '#training-section'
+    steps:
+      - wait: 2000
+      - click: '#activity-switch [data-activity=change]'
+      - click: '#start-btn'
+      - wait: 20000
+      - click: '#change-staff .melody-note-btn >> nth=2'
+      - wait: 1200
+
+  # Taps at a steady speed after the count-in and the rhythm: some land, some
+  # don't, which shows the green and red marking. Tapping ends by itself.
+  - id: pupil-aural-rhythm-tap
+    role: pupil
+    url: /aural-training/rhythm/
+    crop: '#training-section'
+    steps:
+      - wait: 2000
+      - click: '#activity-switch [data-activity=tap]'
+      - click: '#start-btn'
+      - wait: 10500
+      - click: '#tap-pad'
+      - wait: 780
+      - click: '#tap-pad'
+      - wait: 780
+      - click: '#tap-pad'
+      - wait: 780
+      - click: '#tap-pad'
+      - wait: 780
+      - click: '#tap-pad'
+      - wait: 6000
+
+  - id: pupil-aural-rhythm-beat
+    role: pupil
+    url: /aural-training/rhythm/
+    crop: '#training-section'
+    steps:
+      - wait: 2000
+      - click: '#activity-switch [data-activity=beat]'
+      - click: '#start-btn'
+      - wait: 3000
+      - click: '#tap-pad'
+      - wait: 750
+      - click: '#tap-pad'
+      - wait: 750
+      - click: '#tap-pad'
+      - wait: 750
+      - click: '#tap-pad'
+      - wait: 750
+      - click: '#tap-pad'
+      - wait: 750
+      - click: '#tap-pad'
+      - wait: 500
+      - click: '#beat-buttons .btn >> nth=1'
+      - wait: 1200
+
   - id: pupil-aural-chords-answer
     role: pupil
     url: /aural-training/chords/

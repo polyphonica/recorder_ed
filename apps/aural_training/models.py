@@ -4,6 +4,7 @@ from django.core.validators import MinValueValidator, MaxValueValidator
 import uuid
 
 from .melody_levels import skill_choices as melody_skill_choices
+from .rhythm_levels import skill_choices as rhythm_skill_choices
 
 User = get_user_model()
 
@@ -439,7 +440,9 @@ SKILL_CHOICES = [
     ('chord.s2.level13', 'Chords: stage 2, level 13 (minor inversions: adds IIb before V-I)'),
     # Melodies (12 Dec 2026): Which line?, Spot the change, Sing or play it back;
     # seven levels each, Stage 1 (major) and Stage 2 (minor).
-] + melody_skill_choices()
+    # Rhythm (12 Dec 2026): Tap it back, Which rhythm?, Spot the change (seven
+    # levels each) and Feel the beat (four); the same in both stages.
+] + melody_skill_choices() + rhythm_skill_choices()
 
 
 class SkillProgress(models.Model):

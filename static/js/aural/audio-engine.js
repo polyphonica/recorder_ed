@@ -32,6 +32,7 @@
     let pianoLoaded = false;
     let backup = null;
     let click = null;            // metronome click (Melodies count-in)
+    let drum = null;             // Rhythm: the rhythms, and the learner's taps
     let timedTimers = [];        // playTimed: notes and clicks not yet started
     let pianoWait = null;        // settles once: piano loaded, failed or timed out
     let restartWaiters = [];     // plays waiting for the "Sound stopped" bar
@@ -47,6 +48,11 @@
             oscillator: { type: 'square' },
             envelope: { attack: 0.001, decay: 0.04, sustain: 0, release: 0.01 },
             volume: -14,
+        }).toDestination();
+        drum = new Tone.MembraneSynth({
+            pitchDecay: 0.008, octaves: 2,
+            envelope: { attack: 0.001, decay: 0.18, sustain: 0, release: 0.05 },
+            volume: -4,
         }).toDestination();
         backup.set({
             oscillator: { type: 'triangle8' },
@@ -213,7 +219,8 @@
 
     /*
      * Play notes and metronome clicks at set times (seconds from the start):
-     *   notes  [{midi, start, dur}]
+     *   notes  [{midi, start, dur, vel, drum}]   vel 0-1 (default 1); drum: the
+ *          drum sound instead of the piano (midi ignored)
      *   clicks [{time, accent}]   accent: the first beat of the bar
      * onNote(i) and onClick(i) are called as each sounds. Each sound is
      * scheduled just before it is due, so stop() silences the rest at once.
@@ -242,7 +249,10 @@
         });
         notes.forEach((n, i) => {
             at(n.start, () => {
-                try { current().triggerAttackRelease(name(n.midi), Math.max(0.1, n.dur * 0.92), t0 + n.start); } catch (e) { console.error(e); }
+                try {
+                    if (n.drum) drum.triggerAttackRelease('G4', 0.1, t0 + n.start, n.vel === undefined ? 1 : n.vel);
+                    else current().triggerAttackRelease(name(n.midi), Math.max(0.1, n.dur * 0.92), t0 + n.start, n.vel === undefined ? 1 : n.vel);
+                } catch (e) { console.error(e); }
             });
             cue(n.start, onNote && (() => onNote(i)));
         });
@@ -270,5 +280,11 @@
     }
 
     build();
-    window.AuralAudio = { ready, play, playSequence, playChords, playTimed, stop };
+    // A short knock straight away (Rhythm: the learner's own taps).
+    function tapSound() {
+        if (!drum || Tone.getContext().state !== 'running') return;
+        try { drum.triggerAttackRelease('D4', 0.08, Tone.now(), 0.6); } catch (e) { /* ignore */ }
+    }
+
+    window.AuralAudio = { ready, play, playSequence, playChords, playTimed, stop, tapSound };
 })();

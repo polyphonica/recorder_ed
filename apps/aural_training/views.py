@@ -98,8 +98,11 @@ class OverviewView(LoginRequiredMixin, TemplateView):
 
         stage = context['stage']
         if stage == 2:
-            # Stage 2 so far: Melodies and Cadences (minor keys) and Chords (inversions, minor keys).
+            # Stage 2 so far: Melodies and Cadences (minor keys) and Chords (inversions,
+            # minor keys); Rhythm is the same in both stages.
+            rhythm_last = latest(r['last_practised'] for a in summary['rhythm_activities'] for r in a['rows'])
             last = {
+                'rhythm': rhythm_last,
                 'cadences': latest(r['last_practised'] for r in summary['cadence_levels'] if r['stage'] == 2),
                 'chords': latest(r['last_practised'] for r in summary['chord2_levels']),
                 'melodies': latest(r['last_practised'] for a in summary['melody_activities'] if a['stage'] == 2 for r in a['rows']),
@@ -110,6 +113,7 @@ class OverviewView(LoginRequiredMixin, TemplateView):
                 'cadences': latest(r['last_practised'] for r in summary['cadence_levels'] if r['stage'] == 1),
                 'chords': latest(r['last_practised'] for r in summary['chord_levels']),
                 'melodies': latest(r['last_practised'] for a in summary['melody_activities'] if a['stage'] == 1 for r in a['rows']),
+                'rhythm': latest(r['last_practised'] for a in summary['rhythm_activities'] for r in a['rows']),
                 'intervals': latest(
                     [s.started_at for s in summary['recent_sessions']]
                     + [p.updated_at for p in summary['interval_progress'] if p.attempts]
@@ -312,6 +316,37 @@ class MelodyTrainingView(LoginRequiredMixin, TemplateView):
             'voice': voice_settings_payload(voice, child),
             # Written lines use the clef chosen in Intervals.
             'clef': interval_settings.clef if interval_settings else 'treble',
+        }
+        return context
+
+
+class RhythmTrainingView(LoginRequiredMixin, TemplateView):
+    """
+    Rhythm (agreed 12 Dec 2026): Tap it back, Which rhythm?, Spot the change
+    and Feel the beat, each with its own levels (rhythm_levels.py). The same
+    in both stages.
+    """
+    template_name = 'aural_training/rhythm_training.html'
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        context.update(learner_context(self.request))
+        context['active_tab'] = 'rhythm'
+
+        from django.middleware.csrf import get_token
+        from . import rhythm_levels
+        child = context['selected_child']
+        voice = context['voice_settings']
+        rows = rhythm_levels.learner_rhythm_rows(self.request.user, child, open_all=context['teacher_preview'])
+        context['activities'] = [(a, rhythm_levels.ACTIVITY_NAMES[a]) for a in rhythm_levels.ACTIVITIES]
+        context['trainer_config'] = {
+            'apiBase': context['api_base_url'],
+            'csrfToken': get_token(self.request),
+            'childProfile': str(child.id) if child else None,
+            'playbackSpeed': voice.playback_speed if voice else 'steady',
+            'levels': rhythm_levels.rows_for_page(rows),
+            'openAll': context['teacher_preview'],
+            'tests': {a: {'length': n, 'pass': p} for a, (n, p) in rhythm_levels.TESTS.items()},
         }
         return context
 

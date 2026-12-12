@@ -198,7 +198,32 @@ User decisions (9 Dec 2026): everything built before is **Stage 1** (major keys,
 - **Files:** `static/js/aural/melody-core.js` (pure), `melody-staff.js` (`MelodyStaff.draw`: one stave with clef, key, time, bars, beams, dots, coloured notes, note buttons, solfa; on a narrow screen two bars to a row and scaled down to 60%), `melody-trainer.js` (page), `audio-engine.js` `playTimed()` (notes + metronome clicks, each scheduled just before it sounds so `stop()` silences the rest), `melody_levels.py`, `MelodyTrainingView`, `templates/aural_training/melody_training.html`, `tests/test_melodies.py`, `tests/js/melody-core.test.js`.
 - **Summary / teacher:** `melody_activities` (per stage and activity), `melodies_passed`, `melodies2_passed`, `melody_levels_total` (21 per stage); counted in steps-and-levels, Stuck, Carry on and the lesson one-line (once tried); a table per activity tried on the teacher progress card; Overview cards in both stages.
 - **Tested** (12 Dec 2026) in headless Chromium with a fake mic playing a WAV: a voice-range tune in Sing mode and a descant-range tune (C6–E6) in Play mode both marked 5/5; the descant tune in Sing mode heard only C6, as expected. **Not yet** with a real voice or instrument, or on iPad/Android.
-- **Not built yet:** help article and screenshots; Write it down (note entry); the Rhythm part. Five-note-mode voices aren't limited to doh–soh in Sing mode (levels 4+ go beyond).
+- **Not built yet:** Write it down (note entry). (Help article done 12 Dec 2026; the Rhythm part is §3d.) Five-note-mode voices aren't limited to doh–soh in Sing mode (levels 4+ go beyond).
+
+## 3d. Rhythm (12 Dec 2026)
+
+**User decisions (12 Dec 2026):** its own tab after Melodies (Overview part 4; Chords, Cadences and Aural Tests renumbered 5–7); all four activities in the first release; **tap first, clap later** (an on-screen drum pad or the space bar; clapping into the mic comes after testing on real devices). The same in both stages (no `s2` skills), like Intervals.
+
+- **Tap it back:** a bar of clicks, the rhythm on a drum sound, then the learner taps it back. No clicks while tapping (they keep the beat themselves, as in the exam). Tapping ends 1.5 beats (×1.2) after the last tap once every note has a tap, otherwise after the longest gap in the rhythm plus 1.5 beats (×1.2), after 7 s with no tap, or on **I've finished**. Marking (`RhythmCore.markTaps`, Node-tested):
+  - the first tap is the anchor, which cancels screen/touch/Bluetooth latency (no calibration)
+  - starting tempos 0.8–1.2 are tried, and the one with the cheapest edit-distance alignment of taps to notes wins
+  - least-squares refit of tempo and offset
+  - a note is right within max(90 ms, 15% of a beat)
+  - a lone spare tap next to a missed note is reported as that note early or late
+  - tempo is judged from the tap span when the tap count is within one of the notes ('fast' / 'slow' outside ±20%)
+  - right only when every note is hit and there are no extra taps
+  - Feedback names early, late and missed notes, extra taps and the tempo; the rhythm is drawn with notes green or red; **Hear the rhythm** / **Hear your taps**.
+- **Which rhythm?** 3–4 rhythms (same meter and length), one played after a bar of clicks. Wrong lines: a different rhythm (levels 1–3), two beats different (4–5), one beat different (6–7).
+- **Spot the change:** clicks, the rhythm as written, a 2-beat gap, then again with one change. A change replaces whole cells covering 1 or 2 beats (sometimes a whole bar), never the first or last note. Tapping any written note in the changed span is right; the feedback says where ("bar 2, beat 1", "beats 3 and 4", "the whole of bar 3").
+- **Feel the beat:** a tune (`MelodyCore.generate` level 6, or a 6/8 RhythmCore rhythm with MelodyCore pitches) over an oom-pah accompaniment (I/IV/V per bar, accented first beat). The learner taps along (feedback only: "with the beat for 6 of the last 8 beats", or faster / slower / half / double speed) and answers **2 time / 3 time / 4 time** (answer buttons work during playback). 6/8 is answered as 2 time. **Hear it with the beats counted** afterwards.
+- **Levels** (`RhythmCore.LEVELS`, titles in `rhythm_levels.py`): rhythms are built from cells that fill whole beats (semiquaver units). 1 crotchets and minims (4/4, 2 bars) · 2 + dotted minims, semibreves, 3/4 and 2/4 · 3 + rests · 4 + quavers · 5 + dotted crotchet–quaver · 6 four bars, semiquavers · 7 6/8 (compound cells only, 4 bars). 75% of questions use a cell new at that level. Feel the beat: 1 two or three time · 2 + four time · 3 lighter accents, wider tempos · 4 + 6/8.
+- **Tests:** Tap it back 5 rhythms, 4 to pass; Which rhythm? and Spot the change 10, 8 to pass; Feel the beat 8, 6 to pass. Re-test due 30 days after a pass. Skills `rhythm.<tap|which|change|beat>.levelN` (migration 0021, choices only); 25 levels in all. Reset scope `rhythm` (+ `activity`, optional `level`).
+- **Tempo:** crotchet 60 / 76 / 92 from the Sing the Scale speed (compound beat × 0.7). Feel the beat sets its own range per level.
+- **Notation:** `MelodyStaff.draw(..., {rhythm: true})`: a five-line stave with only the middle line showing (a real one-line stave misplaced the time signature and hid bar lines in VexFlow 3.0.9), notes on b/4 stems up, rests, dots, and beams done by hand per beat (`beamsFor`; VexFlow's own grouping lost the beat after a dotted note). On a phone, rhythm rows drop to one bar if two won't fit; each rhythm bar is at least 80 px wide.
+- **Files:** `static/js/aural/rhythm-core.js` (pure), `rhythm-trainer.js` (page), `melody-staff.js` (rhythm drawing), `audio-engine.js` (`drum` MembraneSynth voice, `vel` and `drum: true` on `playTimed` notes, `tapSound()`), `rhythm_levels.py`, `RhythmTrainingView`, `templates/aural_training/rhythm_training.html`, `tests/test_rhythm.py`, `tests/js/rhythm-core.test.js`.
+- **Summary / teacher:** `rhythm_activities`, `rhythm_passed`, `rhythm_tried`, `rhythm_levels_total` (25); counted in steps-and-levels, Stuck, Carry on (both stages) and the lesson one-line (once tried); a table per activity tried on the teacher progress card.
+- **Tested** (12 Dec 2026) in headless Chromium: space-bar taps timed to playback (exact → all right; one note early → "Note 4 was early"), touch taps at phone width, Feel the beat tapping. **Not yet** on a real iPad or phone (touch latency, double-tap zoom).
+- **Not built yet:** clapping into the mic; syncopation and triplets; writing a rhythm down.
 
 ## 4. Teacher view
 

@@ -174,3 +174,13 @@ class TeacherSeesAllAuralProgressTests(TestCase):
                                      attempts=1, best_score=1, max_score=1, passed=True)
         url = reverse('private_teaching:teacher_student_progress', args=[self.parent.id]) + '?filter=aural'
         self.assertContains(self.client.get(url), 'B♭ major (doh = B♭)')
+
+    def test_progress_page_shows_rhythm_tables_for_activities_tried(self):
+        SkillProgress.objects.create(student=self.parent, child_profile=self.amy, skill='rhythm.tap.level1',
+                                     attempts=1, best_score=4, max_score=5, passed=True)
+        url = reverse('private_teaching:teacher_student_progress', args=[self.parent.id]) + '?filter=aural'
+        res = self.client.get(url)
+        self.assertContains(res, 'data-rhythm-summary')
+        self.assertContains(res, '1 of 25 levels passed')
+        self.assertContains(res, 'data-rhythm-levels="tap"')
+        self.assertNotContains(res, 'data-rhythm-levels="beat"')

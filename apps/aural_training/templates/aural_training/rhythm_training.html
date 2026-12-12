@@ -1,0 +1,231 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Aural Training - Rhythm{% endblock %}
+
+{% block extra_head %}
+<script src="https://cdn.jsdelivr.net/npm/tone@14.8.49/build/Tone.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/vexflow/4.2.2/vexflow-min.js"></script>
+<style>
+    .aural-training-container { max-width: 960px; margin: 0 auto; }
+    .hidden { display: none !important; }
+    .level-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px; }
+    .level-btn { height: auto; min-height: 3.5rem; flex-direction: column; align-items: flex-start; text-align: left; padding-top: .5rem; padding-bottom: .5rem; }
+    .notation-box { background: #fff; color: #000; border-radius: 1rem; padding: 8px; overflow-x: auto; }
+    .notation-box svg { display: block; }
+    /* Which rhythm?: each line is a button */
+    .line-choice { display: flex; align-items: center; gap: .75rem; width: 100%; text-align: left; background: #fff; color: #000;
+                   border: 3px solid color-mix(in oklab, var(--color-base-content) 20%, transparent); border-radius: 1rem; padding: 6px 10px; overflow-x: auto; cursor: pointer; }
+    .line-choice:hover, .line-choice:focus-visible { border-color: var(--color-primary); }
+    .line-choice .line-staff { display: block; flex: 1 1 auto; min-width: 0; }
+    .line-choice .line-letter { flex: 0 0 auto; font-weight: 800; font-size: 1.5rem; width: 2rem; text-align: center; color: #333; }
+    .line-choice.right { border-color: var(--color-success); background: color-mix(in oklab, var(--color-success) 12%, #fff); }
+    .line-choice.wrong { border-color: var(--color-error); background: color-mix(in oklab, var(--color-error) 10%, #fff); }
+    .lines.answered .line-choice { cursor: default; }
+    @media (max-width: 480px) {
+        .line-choice { flex-direction: column; align-items: flex-start; gap: 0; }
+        .line-choice .line-letter { font-size: 1.15rem; width: auto; }
+        .line-choice .line-staff { width: 100%; }
+    }
+    /* Spot the change: a button over each note */
+    .melody-note-btn { position: absolute; top: 20px; width: 34px; height: 85px; border-radius: 10px; border: 2px solid transparent; background: transparent; cursor: pointer; }
+    .melody-note-btn:hover, .melody-note-btn:focus-visible { border-color: var(--color-primary); background: color-mix(in oklab, var(--color-primary) 12%, transparent); outline: none; }
+    .answered .melody-note-btn { pointer-events: none; }
+    /* Count-in */
+    .beats { display: flex; justify-content: center; gap: 10px; min-height: 1.5rem; }
+    .beat { width: 1.1rem; height: 1.1rem; border-radius: 999px; border: 2px solid color-mix(in oklab, var(--color-base-content) 40%, transparent); }
+    .beat.on { background: var(--color-primary); border-color: var(--color-primary); }
+    .beat.on.accent { background: var(--color-secondary); border-color: var(--color-secondary); }
+    /* The tap pad: one tap = one note (or one beat) */
+    .tap-pad { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .25rem;
+               width: min(100%, 22rem); height: 9rem; margin: 0 auto; border-radius: 1.5rem; font-size: 1.35rem; font-weight: 800;
+               background: color-mix(in oklab, var(--color-primary) 18%, var(--color-base-100)); color: var(--color-base-content);
+               border: 3px solid var(--color-primary); cursor: pointer;
+               touch-action: manipulation; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; }
+    .tap-pad small { font-size: .8rem; font-weight: 500; opacity: .75; }
+    .tap-pad.hit { background: var(--color-primary); color: var(--color-primary-content); }
+    .tap-pad:disabled { opacity: .45; cursor: default; }
+    .tap-dots { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; min-height: 1rem; }
+    .tap-dot { width: .8rem; height: .8rem; border-radius: 999px; background: var(--color-primary); }
+    .status-line { min-height: 1.75rem; }
+    #play-bar:not(:has(.btn:not(.hidden))) { display: none; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="section-private-teaching">
+<div class="container mx-auto px-4 py-8">
+    <div class="mb-6">
+        <div class="flex flex-wrap items-center justify-between gap-4">
+            <div>
+                <h1 class="text-4xl font-bold mb-2">Aural Training</h1>
+                <p class="text-base-content/70">Feel the beat, and hear, read and tap rhythms</p>
+            </div>
+            {% if user.profile.is_teacher %}
+            <a href="{% url 'private_teaching:teacher_dashboard' %}" class="btn btn-outline">
+                <i class="fas fa-arrow-left mr-2"></i>Back to Dashboard
+            </a>
+            {% else %}
+            <a href="{% url 'private_teaching:student_dashboard' %}" class="btn btn-outline">
+                <i class="fas fa-arrow-left mr-2"></i>Back to Dashboard
+            </a>
+            {% endif %}
+        </div>
+    </div>
+
+    {% include 'aural_training/_tabs.html' %}
+
+    <div class="aural-training-container">
+
+        {% if child_profiles %}
+        <div class="flex flex-wrap items-center gap-3 mb-4">
+            <label for="learner-select" class="font-semibold">Who is practising?</label>
+            <select id="learner-select" class="select select-bordered select-sm">
+                <option value="">Me</option>
+                {% for child in child_profiles %}
+                <option value="{{ child.id }}" {% if selected_child and selected_child.id == child.id %}selected{% endif %}>{{ child.first_name }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        {% endif %}
+
+        <!-- Four activities, each with its own levels -->
+        <div class="flex flex-wrap gap-2 mb-4" id="activity-switch" role="group" aria-label="What to practise">
+            {% for value, name in activities %}
+            <button type="button" class="btn" data-activity="{{ value }}">
+                <i class="fas {% if value == 'tap' %}fa-hand-pointer{% elif value == 'which' %}fa-list-ol{% elif value == 'change' %}fa-magnifying-glass{% else %}fa-heart-pulse{% endif %} mr-2"></i>{{ name }}
+            </button>
+            {% endfor %}
+        </div>
+
+        <!-- Levels: practise, then pass a test -->
+        <div class="card card-section shadow-xl mb-6">
+            <div class="card-body">
+                <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+                    <h2 class="card-title text-2xl" id="activity-title">Tap it back</h2>
+                    <button type="button" class="btn btn-sm btn-outline btn-error" id="start-again"><i class="fas fa-rotate-left mr-1"></i>Reset levels</button>
+                </div>
+                <p class="text-base-content/70 mb-3" id="activity-intro"></p>
+                <div class="alert alert-warning mb-3 hidden" id="retest-nudge"></div>
+                <div class="level-grid mb-4" id="level-list"></div>
+                <div class="bg-info/10 border border-info/30 rounded-box p-4">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <h3 class="font-bold text-xl" id="level-title">Level 1</h3>
+                        <button type="button" class="btn btn-xs btn-ghost text-error hidden" id="reset-level"><i class="fas fa-rotate-left mr-1"></i>Reset this level</button>
+                    </div>
+                    <p class="text-base mt-1" id="level-description"></p>
+                    <p class="text-sm mt-2 opacity-80" id="level-progress-text"></p>
+                    <div class="flex flex-wrap gap-2 mt-3">
+                        <button type="button" class="btn btn-primary" id="practise-btn"><i class="fas fa-music mr-2"></i>Practise</button>
+                        <button type="button" class="btn btn-secondary" id="test-btn"><i class="fas fa-clipboard-check mr-2"></i>Take the test</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Questions -->
+        <div class="card card-section shadow-xl mb-6" id="training-section">
+            <div class="card-body">
+                <div class="bg-secondary/10 rounded-box p-4 mb-4 hidden" id="test-progress">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <h3 class="font-bold text-lg" id="test-title">Level 1 test</h3>
+                        <span class="font-bold" id="test-count">Question 1 of 10</span>
+                    </div>
+                    <progress class="progress progress-primary w-full mt-2" id="test-bar" value="0" max="10"></progress>
+                    <p class="text-sm opacity-80 mt-1" id="test-rules"></p>
+                </div>
+
+                <div class="flex flex-wrap items-center justify-between gap-2 mb-2" id="practice-head">
+                    <h3 class="card-title text-xl">Practise</h3>
+                    <span class="badge badge-lg badge-primary hidden" id="practice-score">0 right in a row</span>
+                </div>
+                <p class="text-base-content/70 mb-4" id="part-intro"></p>
+
+                <div class="flex flex-wrap justify-center gap-3 mb-3 p-4 bg-primary/10 rounded-box" id="play-bar">
+                    <button type="button" class="btn btn-primary btn-lg" id="start-btn"><i class="fas fa-play mr-2"></i>Start practising</button>
+                    <button type="button" class="btn btn-primary btn-lg hidden" id="play-btn"><i class="fas fa-rotate-right mr-2"></i>Hear it again</button>
+                    <button type="button" class="btn btn-outline btn-lg hidden" id="stop-btn"><i class="fas fa-stop mr-2"></i>I've finished</button>
+                </div>
+
+                <div class="beats mb-2" id="beats" aria-hidden="true"></div>
+                <p class="status-line text-center text-lg font-semibold mb-3" id="status" aria-live="polite"></p>
+
+                <!-- Which rhythm? -->
+                <div class="lines grid gap-3 mb-4 hidden" id="lines"></div>
+
+                <!-- Spot the change -->
+                <div class="mb-4 hidden" id="change-box">
+                    <div class="notation-box" id="change-staff"></div>
+                </div>
+
+                <!-- Tap it back, and Feel the beat: the tap pad (or the space bar) -->
+                <div class="mb-4 hidden" id="pad-box">
+                    <button type="button" class="tap-pad" id="tap-pad" aria-describedby="pad-help">
+                        <span><i class="fas fa-hand-pointer mr-2"></i>Tap here</span>
+                        <small id="pad-help">or press the space bar</small>
+                    </button>
+                    <div class="tap-dots mt-3" id="tap-dots" aria-hidden="true"></div>
+                </div>
+
+                <!-- Feel the beat: how many beats in a bar? -->
+                <div class="mb-4 hidden" id="beat-answers">
+                    <p class="text-center font-semibold mb-2">How many beats in a bar?</p>
+                    <div class="flex flex-wrap justify-center gap-2" id="beat-buttons"></div>
+                </div>
+
+                <div id="feedback" class="alert mb-4 hidden" aria-live="polite"></div>
+
+                <div id="notation-section" class="mb-4 hidden">
+                    <div class="notation-box" id="notation-output"></div>
+                    <p class="text-sm opacity-70 mt-2 text-center" id="notation-caption"></p>
+                </div>
+
+                <div class="flex flex-wrap gap-2 mb-2 hidden" id="compare-buttons"></div>
+
+                <div id="test-nudge" class="alert alert-success mb-2 hidden"></div>
+
+                <div id="test-result" class="mb-2 hidden">
+                    <div class="alert mb-3" id="test-result-text" aria-live="polite"></div>
+                    <div class="flex flex-wrap gap-2">
+                        <button type="button" class="btn btn-outline" id="test-again-btn"><i class="fas fa-rotate-right mr-2"></i>Try the test again</button>
+                        <button type="button" class="btn btn-outline" id="test-practise-btn"><i class="fas fa-music mr-2"></i>Practise</button>
+                        <button type="button" class="btn btn-primary hidden" id="test-next-level-btn">Go to the next level <i class="fas fa-arrow-right ml-2"></i></button>
+                    </div>
+                </div>
+
+                <div class="flex flex-wrap gap-2">
+                    <button type="button" class="btn btn-primary hidden" id="next-btn">Next question <i class="fas fa-arrow-right ml-2"></i></button>
+                </div>
+            </div>
+        </div>
+
+        <div class="alert">
+            <i class="fas fa-gauge"></i>
+            <span>Rhythms play at your speed from <a class="link link-primary" href="{% url 'aural_training:scale_training' %}{{ child_query }}">Sing the Scale</a> (Slow, Steady or Quick). Headphones or a speaker close by help you hear each note start.</span>
+        </div>
+    </div>
+</div>
+</div>
+
+<dialog id="start-again-dialog" class="modal">
+    <div class="modal-box">
+        <h3 class="font-bold text-lg" id="start-again-title">Reset your levels?</h3>
+        <p class="py-3" id="start-again-text"></p>
+        <p class="text-error text-sm hidden" id="start-again-error">Sorry, that didn't work. Please try again.</p>
+        <div class="modal-action">
+            <form method="dialog"><button class="btn btn-ghost">Cancel</button></form>
+            <button type="button" class="btn btn-error" id="start-again-confirm">Reset levels</button>
+        </div>
+    </div>
+    <form method="dialog" class="modal-backdrop"><button>close</button></form>
+</dialog>
+
+{{ trainer_config|json_script:"rhythm-config" }}
+<script src="{% static 'js/aural/aural-core.js' %}"></script>
+<script src="{% static 'js/aural/audio-engine.js' %}"></script>
+<script src="{% static 'js/aural/cadence-core.js' %}"></script>
+<script src="{% static 'js/aural/melody-core.js' %}"></script>
+<script src="{% static 'js/aural/melody-staff.js' %}"></script>
+<script src="{% static 'js/aural/rhythm-core.js' %}"></script>
+<script src="{% static 'js/aural/rhythm-trainer.js' %}"></script>
+{% endblock %}
