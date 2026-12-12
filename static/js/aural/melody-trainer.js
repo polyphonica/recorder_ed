@@ -28,7 +28,9 @@
     const ACTIVITIES = ['which', 'change', 'sing'];
     const ACTIVITY_NAMES = { which: 'Which line?', change: 'Spot the change', sing: 'Sing or play it back' };
     const NUDGE_AFTER = 5;
-    const BPM = { slow: 60, steady: 76, quick: 92 };   // crotchet beats a minute
+    // Crotchet beats a minute. Each page has its own Speed choice (user, 12 Dec
+    // 2026); it starts at the Sing the Scale speed. Fast is for experienced pupils.
+    const BPM = { slow: 60, steady: 76, quick: 92, fast: 112 };
     const TEST_REPLAYS = 1;
     const CHANGE_GAP_BEATS = 2;      // Spot the change: rest between the two playings          // in a test each melody can be heard once more (as in the exams)
     const RANDOM = 'random';
@@ -41,6 +43,7 @@
         activity: 'melody-activity',
         answerWith: 'melody-answer-with',
         key: STAGE === 2 ? 'melody-key-minor' : 'melody-key',
+        speed: 'melody-speed',
     };
     const COLOURS = { right: '#15803d', wrong: '#b91c1c', played: '#4338ca' };
 
@@ -85,6 +88,8 @@
     };
     if (!ACTIVITIES.includes(state.activity)) state.activity = 'which';
     if (!['sing', 'play'].includes(state.answerWith)) state.answerWith = 'sing';
+    state.speed = stored(STORE.speed, cfg.playbackSpeed);
+    if (!BPM[state.speed]) state.speed = 'steady';
 
     // ------------------------------------------------------------------ Helpers
 
@@ -111,7 +116,8 @@
     const level = () => M.levelFor(state.level, STAGE);
     const testInfo = () => (cfg.tests && cfg.tests[state.activity]) || { length: 10, pass: 8 };
     const skill = (n) => (STAGE === 2 ? 'melody.s2.' : 'melody.') + state.activity + '.level' + n;
-    const bpm = () => BPM[cfg.playbackSpeed] || BPM.steady;
+    // A question keeps the speed it was asked at (a test question never changes speed).
+    const bpm = () => (state.q && state.q.bpm) || BPM[state.speed];
     const singing = () => state.activity === 'sing' && state.answerWith === 'sing';
 
     function show(id, on = true) { $(id).classList.toggle('hidden', !on); }
@@ -250,6 +256,11 @@
                 'so it works for transposing instruments too. Play one note at a time.';
         }
         $('settings-note').textContent = note;
+        document.querySelectorAll('#speed [data-speed]').forEach(b => {
+            const on = b.dataset.speed === state.speed;
+            b.className = 'btn join-item ' + (on ? 'btn-primary' : 'btn-outline');
+            b.setAttribute('aria-pressed', on ? 'true' : 'false');
+        });
     }
 
     function renderKeySelect() {
@@ -346,6 +357,7 @@
 
     function setPlayButtons(disabled) {
         ['play-btn', 'start-btn', 'key-select', 'practise-btn', 'test-btn'].forEach(id => { $(id).disabled = disabled; });
+        document.querySelectorAll('#speed .btn').forEach(b => { b.disabled = disabled; });
         document.querySelectorAll('#compare-buttons .btn').forEach(b => { b.disabled = disabled; });
     }
 
@@ -429,7 +441,7 @@
     }
 
     /*
-     * A new key, or Sing / Play, chosen mid-question (agreed 12 Dec 2026):
+     * A new key, speed, or Sing / Play, chosen mid-question (agreed 12 Dec 2026):
      * in practice an unanswered question is redrawn in the new key (the same
      * tune) and played again; once answered, or in a test, it starts with the
      * next question (a test question is never played again for free).
@@ -439,6 +451,7 @@
         if (!q || state.answered || state.part === 'test') return;
         halt();
         q.answerWith = state.answerWith;
+        q.bpm = BPM[state.speed];
         chooseKey(q, q.key.id);
         if (q.activity === 'which') {
             renderLines();
@@ -454,7 +467,7 @@
     function makeQuestion() {
         const lv = level();
         const previousKeyId = state.q ? state.q.key.id : null;
-        const q = { activity: state.activity, replays: 0, clef: clefFor(), answerWith: state.answerWith };
+        const q = { activity: state.activity, replays: 0, clef: clefFor(), answerWith: state.answerWith, bpm: BPM[state.speed] };
         chooseKey(q, previousKeyId);
         if (state.activity === 'which') {
             Object.assign(q, M.whichLineQuestion(lv));
@@ -964,6 +977,13 @@
     $('test-again-btn').addEventListener('click', () => { if (!state.playing) startTest(); });
     $('test-practise-btn').addEventListener('click', () => { if (!state.playing) startPractice(); });
     $('test-next-level-btn').addEventListener('click', () => selectLevel(state.level + 1));
+    document.querySelectorAll('#speed [data-speed]').forEach(b => b.addEventListener('click', () => {
+        if (state.speed === b.dataset.speed || state.playing) return;
+        state.speed = b.dataset.speed;
+        store(STORE.speed, state.speed);
+        renderSettings();
+        applyNewChoice();
+    }));
     $('key-select').addEventListener('change', () => {
         store(STORE.key, $('key-select').value);
         applyNewChoice();

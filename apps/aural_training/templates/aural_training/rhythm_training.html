@@ -123,6 +123,25 @@
             </div>
         </div>
 
+        <!-- Settings -->
+        <div class="card card-section shadow-xl mb-6" id="settings-card">
+            <div class="card-body">
+                <div class="flex flex-wrap items-end gap-4">
+                    <div id="speed-box">
+                        <span class="label-text font-semibold block mb-1" id="speed-label">Speed</span>
+                        <div class="join" id="speed" role="group" aria-labelledby="speed-label">
+                            <button type="button" class="btn join-item" data-speed="slow">Slow</button>
+                            <button type="button" class="btn join-item" data-speed="steady">Steady</button>
+                            <button type="button" class="btn join-item" data-speed="quick">Quick</button>
+                            <button type="button" class="btn join-item" data-speed="fast">Fast</button>
+                        </div>
+                    </div>
+                </div>
+                <p class="text-sm opacity-80 mt-3 hidden" id="beat-speed-note">In Feel the beat each piece has its own speed, chosen by the level.</p>
+                <p class="text-sm font-semibold mt-2 hidden" id="test-choice-note"><i class="fas fa-circle-info mr-1"></i>In a test, a new speed starts with the next question.</p>
+            </div>
+        </div>
+
         <!-- Questions -->
         <div class="card card-section shadow-xl mb-6" id="training-section">
             <div class="card-body">
@@ -201,7 +220,7 @@
 
         <div class="alert">
             <i class="fas fa-gauge"></i>
-            <span>Rhythms play at your speed from <a class="link link-primary" href="{% url 'aural_training:scale_training' %}{{ child_query }}">Sing the Scale</a> (Slow, Steady or Quick). Headphones or a speaker close by help you hear each note start.</span>
+            <span>Choose a <strong>Speed</strong> above: it starts at your speed from <a class="link link-primary" href="{% url 'aural_training:scale_training' %}{{ child_query }}">Sing the Scale</a>, and this page remembers your own choice. Headphones or a speaker close by help you hear each note start.</span>
         </div>
     </div>
 </div>

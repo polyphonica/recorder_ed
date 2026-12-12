@@ -25,12 +25,15 @@
     const ACTIVITIES = ['tap', 'which', 'change', 'beat'];
     const ACTIVITY_NAMES = { tap: 'Tap it back', which: 'Which rhythm?', change: 'Spot the change', beat: 'Feel the beat' };
     const NUDGE_AFTER = 5;
-    const BPM = { slow: 60, steady: 76, quick: 92 };   // crotchet beats a minute
+    // Crotchet beats a minute. Each page has its own Speed choice (user, 12 Dec
+    // 2026); it starts at the Sing the Scale speed. Fast is for experienced pupils.
+    // Feel the beat ignores it: each level picks its own tempos.
+    const BPM = { slow: 60, steady: 76, quick: 92, fast: 112 };
     const TEST_REPLAYS = 1;           // in a test each one can be heard once more (as in the exams)
     const CHANGE_GAP_BEATS = 2;       // Spot the change: rest between the two playings
     const FIRST_TAP_WAIT_MS = 7000;   // Tap it back: give up if nothing is tapped for this long
     const LINE_LETTERS = 'ABCDE';
-    const STORE = { activity: 'rhythm-activity' };
+    const STORE = { activity: 'rhythm-activity', speed: 'rhythm-speed' };
     const COLOURS = { right: '#15803d', wrong: '#b91c1c', played: '#4338ca' };
 
     const DESCRIPTIONS = {
@@ -72,6 +75,8 @@
         runGen: 0,           // each playing of a question gets a number, so a restarted one stops the old
     };
     if (!ACTIVITIES.includes(state.activity)) state.activity = 'tap';
+    state.speed = stored(STORE.speed, cfg.playbackSpeed);
+    if (!BPM[state.speed]) state.speed = 'steady';
 
     // ------------------------------------------------------------------ Helpers
 
@@ -101,7 +106,8 @@
     const level = () => levelOf(state.activity, state.level);
     const testInfo = () => (cfg.tests && cfg.tests[state.activity]) || { length: 10, pass: 8 };
     const skill = (activity, n) => 'rhythm.' + activity + '.level' + n;
-    const bpm = () => BPM[cfg.playbackSpeed] || BPM.steady;
+    // A question keeps the speed it was asked at (a test question never changes speed).
+    const bpm = () => (state.q && state.q.bpm) || BPM[state.speed];
     const itemWord = () => state.activity === 'tap' ? 'rhythms' : state.activity === 'beat' ? 'pieces' : 'questions';
     const randInt = (lo, hi) => lo + Math.floor(Math.random() * (hi - lo + 1));
     const pick = (list) => list[Math.floor(Math.random() * list.length)];
@@ -129,6 +135,7 @@
             b.setAttribute('aria-pressed', on ? 'true' : 'false');
         });
         $('activity-title').textContent = ACTIVITY_NAMES[state.activity];
+        renderSpeed();
         $('activity-intro').textContent = {
             tap: 'Hear a rhythm, then tap it back: on the pad below, or with the space bar. Each tap is one note.',
             which: 'A few rhythms are written out and one of them is played. Which one did you hear?',
@@ -286,6 +293,7 @@
 
     function setPlayButtons(disabled) {
         ['play-btn', 'start-btn', 'practise-btn', 'test-btn'].forEach(id => { $(id).disabled = disabled; });
+        document.querySelectorAll('#speed .btn').forEach(b => { b.disabled = disabled; });
         document.querySelectorAll('#compare-buttons .btn').forEach(b => { b.disabled = disabled; });
     }
 
@@ -339,6 +347,32 @@
             beat: 'Tap along with the beat as the piece plays (on the pad or with the space bar). Then choose how many beats there are in a bar.',
         }[state.activity] + (testing ? ' You can hear each one once more.' : '');
         $('practise-btn').classList.toggle('btn-active', !testing);
+        show('test-choice-note', testing && state.activity !== 'beat');
+    }
+
+    function renderSpeed() {
+        const beat = state.activity === 'beat';
+        show('speed-box', !beat);
+        show('beat-speed-note', beat);
+        document.querySelectorAll('#speed [data-speed]').forEach(b => {
+            const on = b.dataset.speed === state.speed;
+            b.className = 'btn join-item ' + (on ? 'btn-primary' : 'btn-outline');
+            b.setAttribute('aria-pressed', on ? 'true' : 'false');
+        });
+    }
+
+    /*
+     * A new speed chosen mid-question: as with a new key in Melodies, an
+     * unanswered practice question plays again at the new speed; once answered,
+     * or in a test, it starts with the next question.
+     */
+    function applyNewSpeed() {
+        const q = state.q;
+        if (!q || state.answered || state.part === 'test' || q.activity === 'beat') return;
+        halt();
+        q.bpm = BPM[state.speed];
+        if (q.activity === 'tap') startTap(true);
+        else playQuestion();
     }
 
     function startPractice() {
@@ -384,7 +418,7 @@
 
     function makeQuestion() {
         const lv = level();
-        const q = { activity: state.activity, replays: 0 };
+        const q = { activity: state.activity, replays: 0, bpm: BPM[state.speed] };
         if (state.activity === 'which') {
             Object.assign(q, R.whichQuestion(lv));
             q.meter = q.lines[0].meter;
@@ -985,6 +1019,13 @@
     $('start-btn').addEventListener('click', () => { if (!state.playing) startPractice(); });
     $('test-btn').addEventListener('click', () => { if (!state.playing) startTest(); });
     $('play-btn').addEventListener('click', replay);
+    document.querySelectorAll('#speed [data-speed]').forEach(b => b.addEventListener('click', () => {
+        if (state.speed === b.dataset.speed || state.playing) return;
+        state.speed = b.dataset.speed;
+        store(STORE.speed, state.speed);
+        renderSpeed();
+        applyNewSpeed();
+    }));
     $('next-btn').addEventListener('click', () => { if (!state.playing) nextQuestion(); });
     $('test-again-btn').addEventListener('click', () => { if (!state.playing) startTest(); });
     $('test-practise-btn').addEventListener('click', () => { if (!state.playing) startPractice(); });

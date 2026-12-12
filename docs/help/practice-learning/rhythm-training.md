@@ -91,6 +91,8 @@ About a month after you pass a level, RECORDER-ED suggests a **re-test** to keep
 
 ## Speed
 
-Rhythms play at the speed you chose in [Sing the Scale](article:sing-the-scale) (**Slow**, **Steady** or **Quick**). Feel the beat uses a range of speeds at each level.
+Choose a **Speed**: **Slow**, **Steady**, **Quick** or **Fast**. It starts at the speed you chose in [Sing the Scale](article:sing-the-scale), and Rhythm then remembers its own choice. Rhythms are often easier to feel and remember at a quicker speed. If you change the speed while practising, the question is played again at the new speed. In a test, the new speed starts with the next question.
+
+Feel the beat doesn't use this setting: each level plays pieces at a range of speeds.
 
 **Reset this level** clears one level's test scores. **Reset levels** clears all the levels of the activity you're on.
