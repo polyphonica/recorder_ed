@@ -112,31 +112,21 @@ test('Which line?: the right number of different lines, one of them the answer',
     }
 });
 
-test('Spot the change: exactly one change, never the first or last note', () => {
+test('Spot the change: one note changes pitch, never the rhythm, the first or the last note', () => {
     for (const level of ALL_LEVELS) {
         const rand = seeded(500 + level.n);
-        const kinds = new Set();
         for (let r = 0; r < RUNS; r++) {
             const q = M.spotChangeQuestion(level, { rand });
-            kinds.add(q.kind);
             const w = q.written.notes, p = q.played.notes;
+            assert.strictEqual(q.kind, 'pitch', `level ${level.n}`);
             assert.strictEqual(w.length, p.length);
             assert.ok(M.valid(level, q.played));
-            const diff = w.map((n, i) => (n.s !== p[i].s || n.dur !== p[i].dur) ? i : -1).filter(i => i >= 0);
-            assert.deepStrictEqual(diff, q.indices, `level ${level.n} ${q.kind}`);
-            assert.ok(!diff.includes(0) && !diff.includes(w.length - 1), 'first and last note unchanged');
-            if (q.kind === 'pitch') {
-                assert.strictEqual(diff.length, 1);
-                assert.strictEqual(w[diff[0]].dur, p[diff[0]].dur);
-            } else {
-                // Two neighbouring notes swap lengths; pitches unchanged.
-                assert.strictEqual(diff.length, 2);
-                assert.deepStrictEqual(w.map(n => n.s), p.map(n => n.s));
-            }
-            assert.strictEqual(q.askKind, level.rhythm !== 'plain');
+            assert.deepStrictEqual(w.map(n => n.dur), p.map(n => n.dur), 'rhythm unchanged');
+            const diff = w.map((n, i) => n.s !== p[i].s ? i : -1).filter(i => i >= 0);
+            assert.deepStrictEqual(diff, q.indices, `level ${level.n}`);
+            assert.strictEqual(diff.length, 1);
+            assert.ok(diff[0] !== 0 && diff[0] !== w.length - 1, 'first and last note unchanged');
         }
-        if (level.rhythm === 'plain') assert.deepStrictEqual([...kinds], ['pitch']);
-        else assert.deepStrictEqual([...kinds].sort(), ['pitch', 'rhythm'], `level ${level.n} has both kinds`);
     }
 });
 

@@ -344,19 +344,15 @@
     // ---------------------------------------------------------------- Spot the change
 
     // `written` is shown and played first; `played` is the second playing with one change.
-    // Levels with varied rhythm also ask whether the pitch or the rhythm changed.
+    // Only a note's pitch changes, never the rhythm (user, 12 Dec 2026: rhythm
+    // will have its own part).
     function spotChangeQuestion(level, opts = {}) {
         const rand = opts.rand || Math.random;
         for (let tries = 0; tries < 40; tries++) {
             const written = generate(level, { rand, meter: opts.meter });
-            let change = null;
-            if (level.rhythm !== 'plain' && rand() < 0.4) change = changeRhythm(written, rand);
-            if (!change) change = changePitch(level, written, rand);
+            const change = changePitch(level, written, rand);
             if (!change) continue;
-            return {
-                written, played: change.melody, indices: change.indices, kind: change.kind,
-                askKind: level.rhythm !== 'plain',
-            };
+            return { written, played: change.melody, indices: change.indices, kind: change.kind };
         }
         throw new Error('No Spot the change question for level ' + level.n);
     }

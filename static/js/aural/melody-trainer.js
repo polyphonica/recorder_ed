@@ -29,7 +29,8 @@
     const ACTIVITY_NAMES = { which: 'Which line?', change: 'Spot the change', sing: 'Sing or play it back' };
     const NUDGE_AFTER = 5;
     const BPM = { slow: 60, steady: 76, quick: 92 };   // crotchet beats a minute
-    const TEST_REPLAYS = 1;          // in a test each melody can be heard once more (as in the exams)
+    const TEST_REPLAYS = 1;
+    const CHANGE_GAP_BEATS = 2;      // Spot the change: rest between the two playings          // in a test each melody can be heard once more (as in the exams)
     const RANDOM = 'random';
     const EASY_KEYS = { major: ['C', 'G', 'F'], minor: ['A', 'E', 'D'] };   // Surprise me, levels 1-3
     const LINE_LETTERS = 'ABCDE';
@@ -362,11 +363,9 @@
         show('test-result', false);
         show('test-nudge', false);
         show('practice-score', false);
-        const askKind = level().rhythm !== 'plain';
         $('part-intro').textContent = {
             which: "You'll hear a bar of clicks, then one of the lines. Tap the line you heard.",
-            change: "You'll hear a bar of clicks and the line as written, then the clicks and the line again with one change. Tap the note that changed" +
-                (askKind ? ', then say whether its pitch or its rhythm changed.' : '.'),
+            change: "You'll hear a bar of clicks and the line as written, then straight after it the line again with one note changed. Tap the note that changed.",
             sing: "You'll hear a bar of clicks and the tune, then another bar of clicks. Then it's your turn: " +
                 (state.answerWith === 'sing' ? 'sing it back (on "la", or any sound you like).' : 'play it back on your instrument.'),
         }[state.activity] + (testing ? ' You can hear each one once more.' : '');
@@ -401,7 +400,7 @@
     }
 
     function resetQuestionUi() {
-        ['feedback', 'notation-section', 'compare-buttons', 'next-btn', 'test-result', 'lines', 'change-box', 'kind-buttons',
+        ['feedback', 'notation-section', 'compare-buttons', 'next-btn', 'test-result', 'lines', 'change-box',
             'sing-box', 'self-mark', 'stop-btn'].forEach(id => show(id, false));
         $('lines').innerHTML = '';
         $('lines').classList.remove('answered');
@@ -477,11 +476,12 @@
         }
     }
 
+    // The line as written, two beats' rest, then the changed line at the same tempo.
     async function playChange(q) {
         const tl = timeline(q.meter, [
             { clicks: true }, { melody: q.written, midis: midisFor(q, q.written) },
-            { rest: M.METERS[q.meter].beats },
-            { clicks: true }, { melody: q.played, midis: midisFor(q, q.played) },
+            { rest: CHANGE_GAP_BEATS },
+            { melody: q.played, midis: midisFor(q, q.played) },
         ]);
         const secondStart = tl.starts[3];
         setStatus('First, as written...');
@@ -553,7 +553,6 @@
         const q = state.q;
         show('change-box');
         $('change-box').classList.remove('answered');
-        q.chosenIndex = null;
         const notes = M.realise(q.written, q.key, q.clef);
         q.writtenNotes = notes;
         Staff.draw($('change-staff'), q.key, notes, q.meter, {
@@ -566,22 +565,16 @@
     function tapNote(i) {
         const q = state.q;
         if (!q || state.answered || q.activity !== 'change' || state.playing) return;
-        if (!q.askKind) return answerChange(i, null);
-        q.chosenIndex = i;
-        document.querySelectorAll('#change-staff .melody-note-btn').forEach((b, k) => b.classList.toggle('chosen', k === i));
-        show('kind-buttons');
-        setStatus('Note ' + (i + 1) + '. Was it the pitch or the rhythm that changed?');
+        answerChange(i);
     }
 
-    function answerChange(i, kind) {
+    function answerChange(i) {
         const q = state.q;
         if (!q || state.answered) return;
         halt();
         const placeRight = q.indices.includes(i);
-        const kindRight = !q.askKind || kind === q.kind;
-        const correct = placeRight && kindRight;
+        const correct = placeRight;
         $('change-box').classList.add('answered');
-        show('kind-buttons', false);
 
         // The line as written, with the changed note(s) in green and a wrong choice in red.
         const colours = {};
@@ -590,18 +583,11 @@
         Staff.draw($('change-staff'), q.key, q.writtenNotes, q.meter, { clef: q.clef, colours });
 
         const n = q.indices[0];
-        const where = q.indices.length > 1 ? 'notes ' + (n + 1) + ' and ' + (n + 2) : 'note ' + (n + 1);
-        let what;
-        if (q.kind === 'pitch') {
-            const was = q.writtenNotes[n], now = M.realise(q.played, q.key, q.clef)[n];
-            what = 'The pitch of ' + where + ' changed: written ' + was.solfa + ', played ' + now.solfa + ' (' + (now.midi > was.midi ? 'higher' : 'lower') + ').';
-        } else {
-            what = 'The rhythm of ' + where + ' changed: their lengths were swapped.';
-        }
-        let text;
-        if (correct) text = '<strong>Yes!</strong> ' + what;
-        else if (placeRight) text = '<strong>Right place, but it was the ' + q.kind + '.</strong> ' + what;
-        else text = '<strong>Not quite.</strong> ' + what + ' You chose note ' + (i + 1) + (kind ? ' (' + kind + ')' : '') + '.';
+        const was = q.writtenNotes[n], now = M.realise(q.played, q.key, q.clef)[n];
+        const what = 'Note ' + (n + 1) + ' changed: written ' + was.solfa + ', played ' + now.solfa + ' (' + (now.midi > was.midi ? 'higher' : 'lower') + ').';
+        const text = correct
+            ? '<strong>Yes!</strong> ' + what
+            : '<strong>Not quite.</strong> ' + what + ' You chose note ' + (i + 1) + '.';
         feedback(correct, text);
 
         // What was played the second time.
@@ -933,10 +919,6 @@
             showPart();
             if (state.mic === 'on') Pitch.setRange(state.answerWith === 'play' ? PLAY_RANGE : null);
         }
-    }));
-    document.querySelectorAll('#kind-buttons [data-kind]').forEach(b => b.addEventListener('click', () => {
-        const q = state.q;
-        if (q && q.chosenIndex !== null && q.chosenIndex !== undefined) answerChange(q.chosenIndex, b.dataset.kind);
     }));
     $('practise-btn').addEventListener('click', () => { if (!state.playing) startPractice(); });
     $('start-btn').addEventListener('click', () => { if (!state.playing) startPractice(); });
