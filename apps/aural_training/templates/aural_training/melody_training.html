@@ -133,13 +133,22 @@
                             <button type="button" class="btn join-item" data-answer-with="play"><i class="fas fa-guitar mr-2"></i>Play</button>
                         </div>
                     </div>
+                    <div id="speed-box">
+                        <span class="label-text font-semibold block mb-1" id="speed-label">Speed</span>
+                        <div class="join" id="speed" role="group" aria-labelledby="speed-label">
+                            <button type="button" class="btn join-item" data-speed="slow">Slow</button>
+                            <button type="button" class="btn join-item" data-speed="steady">Steady</button>
+                            <button type="button" class="btn join-item" data-speed="quick">Quick</button>
+                            <button type="button" class="btn join-item" data-speed="fast">Fast</button>
+                        </div>
+                    </div>
                     <label class="form-control" id="key-box">
                         <span class="label-text font-semibold mb-1">Key</span>
                         <select id="key-select" class="select select-bordered"></select>
                     </label>
                 </div>
                 <p class="text-sm opacity-80 mt-3" id="settings-note"></p>
-                <p class="text-sm font-semibold mt-2 hidden" id="test-choice-note"><i class="fas fa-circle-info mr-1"></i>In a test, a new key or Sing / Play choice starts with the next question.</p>
+                <p class="text-sm font-semibold mt-2 hidden" id="test-choice-note"><i class="fas fa-circle-info mr-1"></i>In a test, a new key, speed or Sing / Play choice starts with the next question.</p>
             </div>
         </div>
 
@@ -216,7 +225,7 @@
 
         <div class="alert">
             <i class="fas fa-gauge"></i>
-            <span>Melodies play at your speed from <a class="link link-primary" href="{% url 'aural_training:scale_training' %}{{ child_query }}">Sing the Scale</a> (Slow, Steady or Quick). Lines are written in the clef you chose in <a class="link link-primary" href="{% url 'aural_training:student_training' %}{{ child_query }}">Intervals</a>.</span>
+            <span>Choose a <strong>Speed</strong> above: it starts at your speed from <a class="link link-primary" href="{% url 'aural_training:scale_training' %}{{ child_query }}">Sing the Scale</a>, and this page remembers your own choice. Lines are written in the clef you chose in <a class="link link-primary" href="{% url 'aural_training:student_training' %}{{ child_query }}">Intervals</a>.</span>
         </div>
     </div>
 </div>

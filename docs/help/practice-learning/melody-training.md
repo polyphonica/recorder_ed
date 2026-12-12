@@ -75,6 +75,8 @@ About a month after you pass a level, RECORDER-ED suggests a **re-test** to keep
 
 Choose the **Key**, or **Surprise me** for a different key each time. If you change the key while practising, the question is played again in the new key. In a test, the new key starts with the next question.
 
-Melodies play at the speed you chose in [Sing the Scale](article:sing-the-scale) (**Slow**, **Steady** or **Quick**), and are written in the clef you chose in [Intervals](article:interval-training).
+Choose a **Speed**: **Slow**, **Steady**, **Quick** or **Fast**. It starts at the speed you chose in [Sing the Scale](article:sing-the-scale), and Melodies then remembers its own choice. A quicker speed makes a tune easier to hold in your head once you're used to it. If you change the speed while practising, the question is played again at the new speed. In a test, the new speed starts with the next question.
+
+Lines are written in the clef you chose in [Intervals](article:interval-training).
 
 **Reset this level** clears one level's test scores. **Reset levels** clears all the levels of the activity you're on, in the stage you're in.
