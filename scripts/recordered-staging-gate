@@ -36,6 +36,17 @@ case "${SSH_ORIGINAL_COMMAND:-}" in
     # new articles arrive as drafts, nothing is published or unpublished.
     $DJ sync_help_articles $SETTINGS
     ;;
+  publish-help\ *)
+    # Publish one help article by slug: syncs that article's file and
+    # publishes it. One slug only; an unknown slug, or a file marked
+    # `status: draft`, is refused by the command.
+    slug="${SSH_ORIGINAL_COMMAND#publish-help }"
+    if [[ ! "$slug" =~ ^[a-z0-9][a-z0-9-]*$ ]]; then
+      echo "publish-help: give one article slug (lower-case letters, digits and hyphens)" >&2
+      exit 1
+    fi
+    $DJ sync_help_articles --only "$slug" --publish $SETTINGS
+    ;;
   *)
     echo "Not allowed: ${SSH_ORIGINAL_COMMAND:-<none>}" >&2
     exit 1
