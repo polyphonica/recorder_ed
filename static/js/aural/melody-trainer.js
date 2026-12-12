@@ -81,6 +81,7 @@
         mic: null,           // null, 'on' or 'unavailable'
         ignoreUntil: Infinity,
         practised: new Set(),
+        runGen: 0,          // each playing of a question gets a number, so a restarted one stops the old
     };
     if (!ACTIVITIES.includes(state.activity)) state.activity = 'which';
     if (!['sing', 'play'].includes(state.answerWith)) state.answerWith = 'sing';
@@ -370,6 +371,7 @@
                 (state.answerWith === 'sing' ? 'sing it back (on "la", or any sound you like).' : 'play it back on your instrument.'),
         }[state.activity] + (testing ? ' You can hear each one once more.' : '');
         $('practise-btn').classList.toggle('btn-active', !testing);
+        show('test-choice-note', testing);
     }
 
     function startPractice() {
@@ -411,11 +413,11 @@
         setStatus('');
     }
 
-    function makeQuestion() {
-        const lv = level();
-        const previousKeyId = state.q ? state.q.key.id : null;
-        const q = { activity: state.activity, replays: 0, clef: clefFor() };
-        if (state.activity === 'sing' && state.answerWith === 'sing') {
+    // The question's key (and, in Sing mode, the pitch of its tonic).
+    // Each question keeps its own Sing / Play choice, so a change in a test
+    // waits for the next question.
+    function chooseKey(q, previousKeyId) {
+        if (q.activity === 'sing' && q.answerWith === 'sing') {
             const voiceTonic = (cfg.voice && cfg.voice.tonic_midi) || 60;
             const near = M.singKeyNear(voiceTonic, MODE, Math.random, previousKeyId);
             q.key = CC.keyFor(near.keyId, MODE);
@@ -424,6 +426,36 @@
             q.key = pickKey(previousKeyId);
             q.soundTonic = null;
         }
+    }
+
+    /*
+     * A new key, or Sing / Play, chosen mid-question (agreed 12 Dec 2026):
+     * in practice an unanswered question is redrawn in the new key (the same
+     * tune) and played again; once answered, or in a test, it starts with the
+     * next question (a test question is never played again for free).
+     */
+    function applyNewChoice() {
+        const q = state.q;
+        if (!q || state.answered || state.part === 'test') return;
+        halt();
+        q.answerWith = state.answerWith;
+        chooseKey(q, q.key.id);
+        if (q.activity === 'which') {
+            renderLines();
+            playQuestion();
+        } else if (q.activity === 'change') {
+            renderChange();
+            playQuestion();
+        } else {
+            startSing(true);
+        }
+    }
+
+    function makeQuestion() {
+        const lv = level();
+        const previousKeyId = state.q ? state.q.key.id : null;
+        const q = { activity: state.activity, replays: 0, clef: clefFor(), answerWith: state.answerWith };
+        chooseKey(q, previousKeyId);
         if (state.activity === 'which') {
             Object.assign(q, M.whichLineQuestion(lv));
             q.meter = q.lines[0].meter;
@@ -465,19 +497,21 @@
     async function playQuestion() {
         const q = state.q;
         if (!q) return;
+        const gen = ++state.runGen;
+        const current = () => state.q === q && !state.answered && gen === state.runGen;
         if (state.activity === 'which') {
             const line = q.lines[q.answer];
             setStatus('Listen...');
             await playTimeline(timeline(q.meter, [{ clicks: true }, { melody: line, midis: midisFor(q, line) }]), q.meter);
-            if (state.q === q && !state.answered) setStatus('Which line was it?');
+            if (current()) setStatus('Which line was it?');
         } else if (state.activity === 'change') {
-            await playChange(q);
-            if (state.q === q && !state.answered) setStatus('Which note changed?');
+            await playChange(q, current);
+            if (current()) setStatus('Which note changed?');
         }
     }
 
     // The line as written, two beats' rest, then the changed line at the same tempo.
-    async function playChange(q) {
+    async function playChange(q, current) {
         const tl = timeline(q.meter, [
             { clicks: true }, { melody: q.written, midis: midisFor(q, q.written) },
             { rest: CHANGE_GAP_BEATS },
@@ -485,7 +519,7 @@
         ]);
         const secondStart = tl.starts[3];
         setStatus('First, as written...');
-        const timer = setTimeout(() => { if (state.q === q && !state.answered) setStatus('Now listen for the change...'); }, (secondStart * 1000) + 150);
+        const timer = setTimeout(() => { if (current()) setStatus('Now listen for the change...'); }, (secondStart * 1000) + 150);
         try {
             await playTimeline(tl, q.meter);
         } finally {
@@ -607,7 +641,7 @@
     // ------------------------------------------------------------------ Sing or play it back
 
     async function ensureMic() {
-        const range = state.answerWith === 'play' ? PLAY_RANGE : null;
+        const range = state.q && state.q.answerWith === 'play' ? PLAY_RANGE : null;
         if (state.mic === 'on') {
             Pitch.setRange(range);
             return Pitch.wake();
@@ -675,12 +709,13 @@
     async function startSing(again = false) {
         const q = state.q;
         if (!q || state.answered) return;
+        const gen = ++state.runGen;
         endRun();
         renderSingNotes(q);
         show('self-mark', false);
         hideFeedback();
         const useMic = await ensureMic();
-        if (state.q !== q) return;
+        if (state.q !== q || gen !== state.runGen) return;
         const midis = midisFor(q, q.melody);
         const tl = timeline(q.meter, [{ clicks: true }, { melody: q.melody, midis }, { clicks: true }]);
         const answerAt = tl.starts[2];
@@ -695,6 +730,7 @@
             if (tl.notes[i].part === 1) markSing(k, 'playing', true);
         });
         clearTimeout(timer);
+        if (gen !== state.runGen) return;   // started again (new key, or Sing / Play)
         Array.from($('sing-notes').children).forEach(el => el.classList.remove('playing'));
         if (state.q !== q || state.answered) return;
         Audio.stop();
@@ -706,7 +742,7 @@
         const matcher = new Core.SequenceMatcher(midis, { holdMs: 180, skipHoldMs: 250, toleranceCents: 50 });
         let lastProgress = performance.now();
         let started = false;
-        const verb = state.answerWith === 'sing' ? 'Sing' : 'Play';
+        const verb = q.answerWith === 'sing' ? 'Sing' : 'Play';
         const markResults = () => {
             matcher.results.forEach((r, k) => {
                 if (!r) return;
@@ -748,7 +784,7 @@
 
     // No mic: answer, then hear the tune again and say whether yours matched.
     function selfCheck(q, midis) {
-        const verb = state.answerWith === 'sing' ? 'Sing' : 'Play';
+        const verb = q.answerWith === 'sing' ? 'Sing' : 'Play';
         feedbackNeutral('<i class="fas fa-microphone-slash"></i><span>' + micMissingText() + '</span>');
         setStatus(verb + ' it now, then press "I\'ve finished".');
         $('stop-btn').innerHTML = '<i class="fas fa-check mr-2"></i>I\'ve finished';
@@ -790,7 +826,7 @@
         if (hits) hits.forEach((h, i) => { colours[i] = h ? COLOURS.right : COLOURS.wrong; });
         show('notation-section');
         Staff.draw($('notation-output'), q.key, notes, q.meter, { clef: q.clef, colours, showSolfa: true });
-        $('notation-caption').textContent = 'The tune' + (singing() ? '' : ' in ' + CC.keyLabel(q.key)) +
+        $('notation-caption').textContent = 'The tune' + (q.answerWith === 'sing' ? '' : ' in ' + CC.keyLabel(q.key)) +
             (hits ? ': notes in green were in tune, red ones were missed.' : '.');
         compareButtons([{ label: 'Hear the tune', melody: q.melody }]);
         finishAnswer(correct);
@@ -902,6 +938,7 @@
         show('next-btn', false);
         state.test = null;
         state.part = 'practise';
+        show('test-choice-note', false);
         renderLevels();
     }
 
@@ -915,9 +952,8 @@
         store(STORE.answerWith, state.answerWith);
         renderSettings();
         if (state.activity === 'sing') {
-            // A question already under way keeps its key; the next one uses the new choice.
             showPart();
-            if (state.mic === 'on') Pitch.setRange(state.answerWith === 'play' ? PLAY_RANGE : null);
+            applyNewChoice();
         }
     }));
     $('practise-btn').addEventListener('click', () => { if (!state.playing) startPractice(); });
@@ -928,7 +964,10 @@
     $('test-again-btn').addEventListener('click', () => { if (!state.playing) startTest(); });
     $('test-practise-btn').addEventListener('click', () => { if (!state.playing) startPractice(); });
     $('test-next-level-btn').addEventListener('click', () => selectLevel(state.level + 1));
-    $('key-select').addEventListener('change', () => store(STORE.key, $('key-select').value));
+    $('key-select').addEventListener('change', () => {
+        store(STORE.key, $('key-select').value);
+        applyNewChoice();
+    });
 
     let resetLevel = null;
     function openReset(n) {
