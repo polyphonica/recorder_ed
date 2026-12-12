@@ -122,6 +122,7 @@
         resetQuestionUi();
         renderResetLevel();
         ['question-count', 'round-score', 'round-result', 'next-level-btn', 'play-btn'].forEach(id => $(id).classList.add('hidden'));
+        if (window.AuralTeacherHelp) AuralTeacherHelp.show(false);
         $('start-round-btn').classList.remove('hidden');
         $('start-round-btn').innerHTML = '<i class="fas fa-play mr-2"></i>Start a round';
     }
@@ -217,6 +218,7 @@
         state.round = { q: 0, score: 0, recent: [], question: null, answered: false, keyId: null };
         $('start-round-btn').classList.add('hidden');
         ['round-result', 'next-level-btn'].forEach(id => $(id).classList.add('hidden'));
+        if (window.AuralTeacherHelp) AuralTeacherHelp.show(false);
         $('question-count').classList.remove('hidden');
         $('round-score').classList.remove('hidden');
         await nextQuestion();
@@ -334,6 +336,7 @@
         $('start-round-btn').innerHTML = '<i class="fas fa-rotate-right mr-2"></i>Play another round';
         $('start-round-btn').classList.remove('hidden');
         $('next-level-btn').classList.toggle('hidden', !(passed && next));
+        if (window.AuralTeacherHelp) AuralTeacherHelp.show(!passed);
         state.round = Object.assign(r, { finished: true });
     }
 

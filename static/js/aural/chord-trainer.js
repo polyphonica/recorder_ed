@@ -506,6 +506,7 @@
         el.className = 'alert mb-3 ' + (passed && saved ? 'alert-success' : 'alert-info');
         el.innerHTML = '<i class="fas ' + (passed ? 'fa-star' : 'fa-music') + '"></i><span>' + text + '</span>';
         $('test-next-level-btn').classList.toggle('hidden', !(passed && saved && next && next.open));
+        if (window.AuralTeacherHelp) AuralTeacherHelp.show(!passed);
         $('test-result').classList.remove('hidden');
         $('test-progress').classList.add('hidden');
         ['play-btn'].forEach(id => $(id).classList.add('hidden'));

@@ -1002,6 +1002,7 @@
         const el = $('test-result-text');
         el.className = 'alert mb-3 ' + (passed && saved ? 'alert-success' : 'alert-info');
         el.innerHTML = '<i class="fas ' + (passed ? 'fa-star' : 'fa-music') + '"></i><span>' + text + '</span>';
+        if (window.AuralTeacherHelp) AuralTeacherHelp.show(!passed);
         show('test-next-level-btn', passed && saved && !!next && next.open);
         show('test-result');
         show('test-progress', false);
